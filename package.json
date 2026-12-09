@@ -3,11 +3,37 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "description": "Plug-and-play MIT open-source 2D & 3D browser game engine and rule-guided workspace for AI coding harnesses and humans.",
+  "description": "One-click, any-harness AI game engine for Claude Code, Cursor, Codex, Windsurf, Copilot, and Gemini — build studio-quality 2D WebGL2 & 3D Three.js HTML5 browser games.",
+  "homepage": "https://antgames.ai",
   "repository": {
     "type": "git",
     "url": "https://github.com/daphne-capital/OpenGames.git"
   },
+  "bugs": {
+    "url": "https://github.com/daphne-capital/OpenGames/issues"
+  },
+  "keywords": [
+    "ai-game-engine",
+    "game-engine",
+    "browser-games",
+    "html5-games",
+    "webgl2",
+    "threejs",
+    "typescript",
+    "2d-game-engine",
+    "3d-game-engine",
+    "claude-code",
+    "cursor",
+    "codex",
+    "windsurf",
+    "github-copilot",
+    "gemini",
+    "ai-agents",
+    "agents-md",
+    "agent-skills",
+    "blender",
+    "indie-gamedev"
+  ],
   "scripts": {
     "serve": "node tools/serve.mjs",
     "test": "node tools/test-all.mjs",

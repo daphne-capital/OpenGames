@@ -100,74 +100,164 @@ Clone https://github.com/daphne-capital/OpenGames.git and use it to help me desi
 
 ## Sample Games on [antgames.ai](https://antgames.ai)
 
-Playable production releases and demos published at **[antgames.ai](https://antgames.ai)** *(note: GitHub's repo viewer strips raw `<iframe>` embeds for security; render via GitHub Pages / any HTML-Markdown viewer for inline play, or click any title link to play instantly)*:
+Click any game cover below to play directly in your browser on **[antgames.ai](https://antgames.ai)**:
 
 ### Production Releases
 
-- **[APOGEE KEEP](https://antgames.ai/play/apogee-keep/)** — *3D Tower Defense* — Build a 3D space station and hold off endless alien waves.
-  <iframe src="https://antgames.ai/play/apogee-keep/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="APOGEE KEEP"></iframe>
-
-- **[WARSHIP WORKSHOP](https://antgames.ai/play/warship-workshop/)** — *3D Strategy & Auto-Battler* — Design a warship, watch it fight, and climb a 1,000-place ladder with zero pay-to-win.
-  <iframe src="https://antgames.ai/play/warship-workshop/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="WARSHIP WORKSHOP"></iframe>
-
-- **[BRIDGE STRESS TEST](https://antgames.ai/play/bridge-stress-test/)** — *Physics Simulation* — Build a railway bridge across 60 levels, run trains over it, and watch what bends and breaks.
-  <iframe src="https://antgames.ai/play/bridge-stress-test/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="BRIDGE STRESS TEST"></iframe>
-
-- **[SCARECROW SMASHER](https://antgames.ai/play/scarecrow-smasher/)** — *3D Action Brawler* — Move-only iron-ball physics combat across waves, bosses, and 10 survival nights.
-  <iframe src="https://antgames.ai/play/scarecrow-smasher/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SCARECROW SMASHER"></iframe>
-
-- **[STAR AGAINST THE DARK](https://antgames.ai/play/star-against-the-dark/)** — *Cosmic Roguelite* — Play as a newborn star using orbiting worlds as weapons across 5 epochs and multi-phase bosses.
-  <iframe src="https://antgames.ai/play/star-against-the-dark/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STAR AGAINST THE DARK"></iframe>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/apogee-keep/"><img src="https://antgames.ai/games/apogee-keep/thumb.jpg" alt="APOGEE KEEP" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/apogee-keep/">APOGEE KEEP</a></b> · <i>3D Tower Defense</i><br>
+      Build a 3D orbital space station and hold off endless alien waves.<br>
+      <a href="https://antgames.ai/play/apogee-keep/">▶ Play Free</a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/warship-workshop/"><img src="https://antgames.ai/games/warship-workshop/thumb.jpg" alt="WARSHIP WORKSHOP" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/warship-workshop/">WARSHIP WORKSHOP</a></b> · <i>3D Strategy &amp; Auto-Battler</i><br>
+      Design a warship, watch it fight, and climb a 1,000-place ladder with zero pay-to-win.<br>
+      <a href="https://antgames.ai/play/warship-workshop/">▶ Play Free</a> · <a href="https://youtu.be/tVZazpR6cUA">🎬 Video Trailer</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/bridge-stress-test/"><img src="https://antgames.ai/games/bridge-stress-test/thumb.jpg" alt="BRIDGE STRESS TEST" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/bridge-stress-test/">BRIDGE STRESS TEST</a></b> · <i>Physics Simulation</i><br>
+      Build a railway bridge across 60 levels, run trains over it, and watch what bends and breaks.<br>
+      <a href="https://antgames.ai/play/bridge-stress-test/">▶ Play Free</a> · <a href="https://youtu.be/zS5S8DIAf80">🎬 Video Trailer</a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/scarecrow-smasher/"><img src="https://antgames.ai/games/scarecrow-smasher/thumb.jpg" alt="SCARECROW SMASHER" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/scarecrow-smasher/">SCARECROW SMASHER</a></b> · <i>3D Action Brawler</i><br>
+      Move-only iron-ball physics combat across waves, bosses, and 10 survival nights.<br>
+      <a href="https://antgames.ai/play/scarecrow-smasher/">▶ Play Free</a> · <a href="https://youtu.be/PKz33HRhq2Q">🎬 Video Trailer</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/star-against-the-dark/"><img src="https://antgames.ai/games/star-against-the-dark/thumb.jpg" alt="STAR AGAINST THE DARK" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/star-against-the-dark/">STAR AGAINST THE DARK</a></b> · <i>Cosmic Roguelite</i><br>
+      Play as a newborn star using orbiting worlds as weapons across 5 epochs and multi-phase bosses.<br>
+      <a href="https://antgames.ai/play/star-against-the-dark/">▶ Play Free</a> · <a href="https://youtu.be/MaLIMEL_olI">🎬 Video Trailer</a>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
+</table>
 
 ### Demos & Playable Slices
 
-- **[Wondersky School](https://antgames.ai/play/wondersky-school/)** — *Education Demo* — Fly across five sky islands to play and learn with 3D toys.
-  <iframe src="https://antgames.ai/play/wondersky-school/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="Wondersky School"></iframe>
-
-- **[Ghosts of Lanruo Temple](https://antgames.ai/play/youhun-game/)** — *RPG Demo* — Walk a haunted ink-painted land, fight ghosts, and finish quests.
-  <iframe src="https://antgames.ai/play/youhun-game/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="Ghosts of Lanruo Temple"></iframe>
-
-- **[LANTERN MILES](https://antgames.ai/play/lantern-miles/)** — *Strategy Demo* — Cross the fog, one hidden place at a time.
-  <iframe src="https://antgames.ai/play/lantern-miles/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="LANTERN MILES"></iframe>
-
-- **[PEPPERWIND](https://antgames.ai/play/pepperwind/)** — *Arcade Demo* — Steal every egg while hounds track your scent on the wind.
-  <iframe src="https://antgames.ai/play/pepperwind/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="PEPPERWIND"></iframe>
-
-- **[STEEL MAGNATE](https://antgames.ai/play/steel-magnate/)** — *Simulation Demo* — Build a steel town and produce the most steel before time runs out.
-  <iframe src="https://antgames.ai/play/steel-magnate/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STEEL MAGNATE"></iframe>
-
-- **[SUNPOND](https://antgames.ai/play/sunpond/)** — *Puzzle Demo* — Tap open flowers into your tub as the sun shifts with every pick.
-  <iframe src="https://antgames.ai/play/sunpond/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SUNPOND"></iframe>
-
-- **[TOUCHPAPER](https://antgames.ai/play/touchpaper/)** — *Puzzle Demo* — Drag firework bundles onto a barge and fill lines to ignite them.
-  <iframe src="https://antgames.ai/play/touchpaper/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="TOUCHPAPER"></iframe>
-
-- **[STEMPLE](https://antgames.ai/play/stemple/)** — *Puzzle Demo* — Dig for crystals while leaving pillars and props so the roof holds.
-  <iframe src="https://antgames.ai/play/stemple/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STEMPLE"></iframe>
-
-- **[TUMBLEHOME](https://antgames.ai/play/tumblehome/)** — *Puzzle Demo* — Stack falling cargo inside a ship's hold while keeping the vessel level.
-  <iframe src="https://antgames.ai/play/tumblehome/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="TUMBLEHOME"></iframe>
-
-- **[ORBIT WING](https://antgames.ai/play/orbit-wing/)** — *3D Action Slice* — Pilot your flagship, hack orbital beacons, and command a 3D wingman squadron.
-  <iframe src="https://antgames.ai/play/orbit-wing/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="ORBIT WING"></iframe>
-
-- **[VOID SPEARHEAD](https://antgames.ai/play/void-spearhead/)** — *3D Action Slice* — Pilot 3 flagships, command 8 AI wingmen, and chain synergies across 5 sectors.
-  <iframe src="https://antgames.ai/play/void-spearhead/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="VOID SPEARHEAD"></iframe>
-
-- **[HELIOGRAPH](https://antgames.ai/play/heliograph/)** — *Tower Defense Slice* — Aim mirrors so focused sunlight burns monsters along the road.
-  <iframe src="https://antgames.ai/play/heliograph/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="HELIOGRAPH"></iframe>
-
-- **[SCENTWRIGHT](https://antgames.ai/play/scentwright/)** — *Strategy Slice* — Paint scent trails on the ground to guide your ant colony.
-  <iframe src="https://antgames.ai/play/scentwright/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SCENTWRIGHT"></iframe>
-
-- **[SALLY PORT](https://antgames.ai/play/sallyport/)** — *Tower Defense Slice* — Hold the gate, fight off monster waves, and defeat 50 bosses.
-  <iframe src="https://antgames.ai/play/sallyport/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SALLY PORT"></iframe>
-
-- **[EQUAL HEROES ARENA](https://antgames.ai/play/equal-heroes-arena/)** — *Strategy Slice* — Draft a team of five from 100 equal-power heroes and watch them battle.
-  <iframe src="https://antgames.ai/play/equal-heroes-arena/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="EQUAL HEROES ARENA"></iframe>
-
-- **[JETSUN](https://antgames.ai/play/jetsun/)** — *Shoot 'em up Beta* — Fast aerial dogfighting and high-explosive runs.
-  <iframe src="https://antgames.ai/play/jetsun/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="JETSUN"></iframe>
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/orbit-wing/"><img src="https://antgames.ai/games/orbit-wing/thumb.jpg" alt="ORBIT WING" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/orbit-wing/">ORBIT WING</a></b> · <i>3D Action</i><br>
+      Pilot your flagship, hack beacons, and command a 3D squadron.<br>
+      <a href="https://antgames.ai/play/orbit-wing/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/void-spearhead/"><img src="https://antgames.ai/games/void-spearhead/thumb.jpg" alt="VOID SPEARHEAD" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/void-spearhead/">VOID SPEARHEAD</a></b> · <i>3D Action</i><br>
+      Pilot 3 flagships, command 8 AI wingmen, and chain synergies.<br>
+      <a href="https://antgames.ai/play/void-spearhead/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/jetsun/"><img src="https://antgames.ai/games/JetSun/thumb.jpg" alt="JETSUN" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/jetsun/">JETSUN</a></b> · <i>Shoot 'em up</i><br>
+      Fast aerial dogfighting and high-explosive runs.<br>
+      <a href="https://antgames.ai/play/jetsun/">▶ Play Demo</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/wondersky-school/"><img src="https://antgames.ai/games/wondersky-school/thumb.jpg" alt="Wondersky School" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/wondersky-school/">Wondersky School</a></b> · <i>Education</i><br>
+      Fly across five sky islands to play and learn with 3D toys.<br>
+      <a href="https://antgames.ai/play/wondersky-school/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/youhun-game/"><img src="https://antgames.ai/games/youhun-game/thumb.jpg" alt="Ghosts of Lanruo Temple" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/youhun-game/">Ghosts of Lanruo Temple</a></b> · <i>RPG</i><br>
+      Walk a haunted ink-painted land, fight ghosts, and finish quests.<br>
+      <a href="https://antgames.ai/play/youhun-game/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/pepperwind/"><img src="https://antgames.ai/games/pepperwind/thumb.jpg" alt="PEPPERWIND" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/pepperwind/">PEPPERWIND</a></b> · <i>Arcade</i><br>
+      Steal every egg while hounds track your scent on the wind.<br>
+      <a href="https://antgames.ai/play/pepperwind/">▶ Play Demo</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/lantern-miles/"><img src="https://antgames.ai/games/lantern-miles/thumb.jpg" alt="LANTERN MILES" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/lantern-miles/">LANTERN MILES</a></b> · <i>Strategy</i><br>
+      Cross the fog, one hidden place at a time.<br>
+      <a href="https://antgames.ai/play/lantern-miles/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/steel-magnate/"><img src="https://antgames.ai/games/steel-magnate/thumb.jpg" alt="STEEL MAGNATE" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/steel-magnate/">STEEL MAGNATE</a></b> · <i>Simulation</i><br>
+      Build a steel town and produce the most steel before time runs out.<br>
+      <a href="https://antgames.ai/play/steel-magnate/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/heliograph/"><img src="https://antgames.ai/games/heliograph/thumb.jpg" alt="HELIOGRAPH" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/heliograph/">HELIOGRAPH</a></b> · <i>Tower Defense</i><br>
+      Aim mirrors so focused sunlight burns monsters along the road.<br>
+      <a href="https://antgames.ai/play/heliograph/">▶ Play Demo</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/scentwright/"><img src="https://antgames.ai/games/scentwright/thumb.jpg" alt="SCENTWRIGHT" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/scentwright/">SCENTWRIGHT</a></b> · <i>Strategy</i><br>
+      Paint scent trails on the ground to guide your ant colony.<br>
+      <a href="https://antgames.ai/play/scentwright/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/sallyport/"><img src="https://antgames.ai/games/SallyPort/thumb.jpg" alt="SALLY PORT" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/sallyport/">SALLY PORT</a></b> · <i>Tower Defense</i><br>
+      Hold the gate, fight off monster waves, and defeat 50 bosses.<br>
+      <a href="https://antgames.ai/play/sallyport/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/equal-heroes-arena/"><img src="https://antgames.ai/games/equal-heroes-arena/thumb.jpg" alt="EQUAL HEROES ARENA" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/equal-heroes-arena/">EQUAL HEROES ARENA</a></b> · <i>Strategy</i><br>
+      Draft a team of five from 100 equal-power heroes and watch them battle.<br>
+      <a href="https://antgames.ai/play/equal-heroes-arena/">▶ Play Demo</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/sunpond/"><img src="https://antgames.ai/games/sunpond/thumb.jpg" alt="SUNPOND" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/sunpond/">SUNPOND</a></b> · <i>Puzzle</i><br>
+      Tap open flowers into your tub as the sun shifts with every pick.<br>
+      <a href="https://antgames.ai/play/sunpond/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/touchpaper/"><img src="https://antgames.ai/games/touchpaper/thumb.jpg" alt="TOUCHPAPER" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/touchpaper/">TOUCHPAPER</a></b> · <i>Puzzle</i><br>
+      Drag firework bundles onto a barge and fill lines to ignite them.<br>
+      <a href="https://antgames.ai/play/touchpaper/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/stemple/"><img src="https://antgames.ai/games/stemple/thumb.jpg" alt="STEMPLE" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/stemple/">STEMPLE</a></b> · <i>Puzzle</i><br>
+      Dig for crystals while leaving pillars and props so the roof holds.<br>
+      <a href="https://antgames.ai/play/stemple/">▶ Play Demo</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://antgames.ai/play/tumblehome/"><img src="https://antgames.ai/games/tumblehome/thumb.jpg" alt="TUMBLEHOME" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/tumblehome/">TUMBLEHOME</a></b> · <i>Puzzle</i><br>
+      Stack falling cargo inside a ship's hold while keeping the vessel level.<br>
+      <a href="https://antgames.ai/play/tumblehome/">▶ Play Demo</a>
+    </td>
+    <td width="33%" valign="top"></td>
+    <td width="33%" valign="top"></td>
+  </tr>
+</table>
 
 ---
 

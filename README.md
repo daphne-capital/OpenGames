@@ -1,26 +1,29 @@
 # OpenGames
 
-**Plug-and-play MIT open-source 2D & 3D TypeScript browser game engine, procedural/Blender art pipeline, and adversarial studio rules for AI coding agents and humans.**
+**Plug-and-play MIT open-source 2D & 3D TypeScript browser game engine, asset pipeline, and studio rules for AI coding agents.**  
+Live showcase & portal: **[antgames.ai](https://antgames.ai)**
 
-Paste a link to this repository into **any** AI coding harness (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Cline, GitHub Copilot, Aider) to go from a one-sentence idea—or an interactive 5-question design blueprint—to a **studio-crafted, asset-verified, blind-critiqued** 2D or 3D browser game, and scale all the way to multi-world releases packaged as a single HTML file, GitHub Pages site, PWA, itch.io archive, or web portal bundle.
+## What It Does
 
-- **Paste Link & Go Across Every Harness**: Driven by universal Markdown standing rules ([`AGENTS.md`](./AGENTS.md) + 6 progressive `agentskills.io` skills), `@engine` (`@engine/2d` & `@engine/3d`), and zero-server `node tools/*.mjs` scripts—zero external servers, zero cloud wizards, and zero API keys required.
-- **Anti-Rubbish Asset-First Studio Pipeline**: `polished` (default) and `flagship` builds are **structurally forbidden** from shipping raw SDF circles/boxes or primitive Three.js shape mashups. Agents craft sculpted `.glb.gz` models & pre-rendered lit sprite sheets via `tools/blender.mjs` (`og_blender_kit.py`), procedural PBR/terrain textures via `tools/art.mjs` / `bakeTerrain` / `bakeProceduralPbrMaterial`, or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` articulated rigs—and **prove every asset in `?scene=gallery` (`tools/gallery.mjs`) before assembling gameplay**.
-- **20-Stage Mechanical Gate + Fresh Blind Adversarial Critic**: Deterministic headless Node simulation runs 30 seconds of bot play in **`< 200 ms`** (`tools/sim.mjs`), followed by the **20-stage Chromium gate (`tools/review.mjs` / `tools/check.mjs`)** checking hero scale (`>= 48–64 px`), 5-layer depth, tight HDR bloom (`threshold >= 0.88`, `strength <= 0.26`), bespoke `mountHud`, and 3-minute progression—and a **mandatory fresh read-only critic subagent ([`opengames-critic`](./.agents/skills/opengames-critic/SKILL.md))** that enforces a 12-Point Automatic Rejection Rubric.
+Paste a link to this repository into **any** AI coding harness (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Windsurf, Cline, GitHub Copilot, Aider) to design, build, and verify real 2D or 3D browser games without shipping primitive programmer-art slop:
+
+- **Universal Rule-Driven Studio (`AGENTS.md` + 6 Skills)**: Works out of the box via Markdown rules—zero MCP servers, zero CLI wizards, and zero mandatory API keys.
+- **Anti-Rubbish Asset-First Pipeline**: Forces real sculpted `.glb.gz` meshes & lit sprite sheets (`tools/blender.mjs`), procedural PBR/terrain textures (`tools/art.mjs`, `@engine/2d`, `@engine/3d`), `>= 48–96 px` hero framing, tight HDR bloom, bespoke world-themed HUDs (`mountHud`), and a studio `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
+- **20-Stage Gate + Blind Critic**: Runs `< 200 ms` deterministic headless bot simulations (`tools/sim.mjs`), a 20-stage Chromium acceptance gate (`tools/review.mjs`), and a mandatory fresh read-only critic subagent (`opengames-critic`) before packaging standalone HTML5 builds (`tools/pack.mjs`).
 
 ---
 
-## How to Use (Copy-Paste Into Any AI Harness)
+## How to Use & Prompt Options
 
-Open any AI coding agent and paste either prompt with this repository's URL:
+Paste either prompt below into your AI coding agent (or clone locally with `git clone https://github.com/daphne-capital/OpenGames.git && cd OpenGames && npm install && npm run serve`):
 
-### Option A — One-Shot Studio Build Prompt (Skips Questions & Builds Immediately)
+### Option A — One-Shot Build Prompt (Skips Questions & Builds Immediately)
 
 ```text
 Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <neon-cyber | sunny-stylized | retro-crt | tactical-clean | orbital-hdr> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.
 ```
 
-> **Full Copy-Paste Example (English)**:
+> **Full Example (English)**:
 > ```text
 > Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" (3D chase-camera space dogfighter) with orbital-hdr style — pilot an armored interceptor through fractured planetary rings, boost-drift around basalt asteroids, dodge 0.7s-telegraphed carrier railgun beams, and chain plasma bursts across 3 escalating enemy waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
 > ```
@@ -32,8 +35,6 @@ Clone https://github.com/daphne-capital/OpenGames.git and use it to help me desi
 ```
 
 ### Multi-Language Prompt Options (中文 · Deutsch · 한국어 · Français · Español · Русский)
-
-Paste any language prompt below into your AI harness—the agent will communicate with you and localize the in-game UI (`--i18n`) in your chosen language:
 
 #### 中文 (Chinese)
 - **一键完整生成 (One-Shot)**:
@@ -97,290 +98,84 @@ Paste any language prompt below into your AI harness—the agent will communicat
 
 ---
 
-## Agent Bootstrap & Multi-Wave Studio Protocol
+## Sample Games on [antgames.ai](https://antgames.ai)
 
-When an AI harness receives a link to this repository, it executes this exact studio pipeline autonomously:
+Playable production releases and demos published at **[antgames.ai](https://antgames.ai)** *(note: GitHub's repo viewer strips raw `<iframe>` embeds for security; render via GitHub Pages / any HTML-Markdown viewer for inline play, or click any title link to play instantly)*:
 
-1. **Clone & Install**:
-   - If not already inside `OpenGames`, run `git clone <REPO_URL> opengames`, `cd opengames`, and `npm install` (`npm.cmd install` on Windows PowerShell if `.ps1` execution policies restrict `npm`).
-   - Read [`AGENTS.md`](./AGENTS.md) for standing workspace invariants.
-2. **Parse the 5 Prompt Slots (Never Nag When Already Answered!)**:
-   - **`game`**: `title`, kebab-case `slug`, `mode` (`2d` | `3d`), and `genre`
-   - **`style`**: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`) + palette/material direction
-   - **`gameplay`**: core verb, minute-1 hook, telegraphed enemies/hazards, win/lose condition → written into `games/<slug>/DESIGN.md`
-   - **`quality`** (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
-   - **`target`** (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
-   - **CRITICAL RULE**: If the user already specified `game` + `style` + `gameplay`, **do NOT ask redundant multiple-choice questions**—fill defaults (`polished`, `demo`, `en`) for omitted minor slots and start building! Only run the 5-Question Multiple-Choice Blueprint ([`opengames-kickoff`](./.agents/skills/opengames-kickoff/SKILL.md)) in one single batch for major axes left blank.
-3. **Scaffold & Execute in Three Deliberate Studio Waves (`<= 900` LOC per Domain Module)**:
-   ```bash
-   node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d> --preset <style> --music <mood> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
-   ```
-   - **Wave 1 — `DESIGN.md`, Real Assets & Gallery Proof**: Craft sculpted `.glb.gz` meshes / pre-rendered 2D lit sprite sheets (`node tools/blender.mjs` + `tools/blender/og_blender_kit.py`), textured terrain/PBR maps (`node tools/art.mjs`, `bakeTerrain`, `bakeProceduralPbrMaterial`), or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` articulated rigs with contact shadows. Wire `?scene=gallery`, run `node tools/gallery.mjs <slug> --json`, and **open `games/<slug>/.shots/gallery.png` with `Read` BEFORE assembling gameplay**.
-   - **Wave 2 — Pure Deterministic Sim, Telegraphed AI & Skill Bots**: Build pure `src/sim/` & `src/content/` (`ctx.rng`, `normalizeSafe2D`/`normalizeSafe3D`), enemy attacks with **`>= 0.5s` visual/audio wind-up telegraphs**, a 3-minute wave/mechanic progression arc, and skill-scaled `botInput` (`ctx.skill`). Verify in `< 200 ms` via `node tools/audit.mjs <slug> --json` and `node tools/sim.mjs <slug> --steps 1800 --bot --json`.
-   - **Wave 3 — 5-Layer World, Bespoke `mountHud` & Layered WebAudio**: Frame hero at **`>= 48 px`** (`>= 64–96 px` for action/platformers) at `1280×720`, assemble 5 depth layers with tight HDR bloom (`threshold >= 0.88`, `strength <= 0.26`), mount an art-directed world-themed HUD (`src/ui/hud.ts` via `cartridge.mountHud`), and choreograph layered procedural/custom WebAudio (`onAudio`).
-4. **20-Stage Mechanical Gate + Fresh Blind Adversarial Critic**:
-   - Run `node tools/build.mjs <slug> --json` and `node tools/review.mjs <slug> --json` (executes all **20 stages** of `check.mjs` and captures `.shots/review/{gallery,title-1280x720,busy-play-1280x720,film-3min,lang-xx}.png`).
-   - **Blind Critic Mandate**: The coding agent is **forbidden** from approving its own screenshots. Spawn a **fresh read-only subagent** loaded with [`opengames-critic`](./.agents/skills/opengames-critic/SKILL.md) to judge the `.shots/review/*.png` evidence pack against the **12-Point Automatic Rejection Rubric**. Rework every `REJECT` item before handoff!
-5. **Scale (`target: production`) & Export Anywhere**:
-   - When `target` is `production`, prove Stage 1 Demo FIRST, then **continue automatically without stopping** through Stage 2 (`ContentRegistry` multi-world/boss modules + `node tools/branch.mjs` parallel subagents), Stage 3 (`node tools/sim.mjs <slug> --sweep 100 --bot --json` + versioned `SaveStore` + `i18n`), and Stage 4 (`node tools/tour.mjs` + `node tools/review.mjs` + blind `opengames-critic` + `node tools/pack.mjs`).
-   - Export clean standalone artifacts anywhere:
-     ```bash
-     node tools/pack.mjs <slug> --target single --out <target-dir> --json
-     ```
-     (Supports `--target single | pages | itch | portal | pwa`.)
+### Production Releases
 
----
+- **[APOGEE KEEP](https://antgames.ai/play/apogee-keep/)** — *3D Tower Defense* — Build a 3D space station and hold off endless alien waves.
+  <iframe src="https://antgames.ai/play/apogee-keep/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="APOGEE KEEP"></iframe>
 
-## The 5 Non-Negotiable Anti-Rubbish Studio Mandates
+- **[WARSHIP WORKSHOP](https://antgames.ai/play/warship-workshop/)** — *3D Strategy & Auto-Battler* — Design a warship, watch it fight, and climb a 1,000-place ladder with zero pay-to-win.
+  <iframe src="https://antgames.ai/play/warship-workshop/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="WARSHIP WORKSHOP"></iframe>
 
-| # | Studio Mandate | Mechanical Enforcement & Critic Check |
-| :--- | :--- | :--- |
-| **1** | **Zero Primitive Placeholder Art** (`polished` & `flagship`) | `VisualMetrics.rawPrimitiveActors === 0`; real `.glb.gz` (`loadNormalizedGlb`), pre-rendered lit sprites (`blender.mjs`), baked PBR/terrain (`art.mjs` / `bakeTerrain` / `bakeProceduralPbrMaterial`), or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` rigs with ground shadows. |
-| **2** | **Asset Gallery Proof First** (`?scene=gallery`) | `node tools/gallery.mjs <slug> --json` renders every hero, enemy, boss, prop, tile, and VFX isolated on studio pedestals into `.shots/gallery.png` for inspection before gameplay assembly. |
-| **3** | **Framing, 5-Layer Depth, Tight HDR & Bespoke `mountHud`** | Hero `>= 48 px` (`>= 64–96 px` action/platformer) at `1280×720`; `depthLayers >= 5`; tight bloom `threshold >= 0.88`, `strength <= 0.26` (`<= 6%` white blowout); bespoke world-themed `mountHud` (`bespokeHudMounted === true`). |
-| **4** | **Multi-Wave Studio Architecture (`<= 900` LOC Cap)** | Up to `900` lines per focused domain module (`actors`, `terrain`, `shaders`, `levels`, `hud`, `audio`); pure deterministic `src/sim/` & `src/content/`; `>= 0.5s` enemy attack telegraphs; parallel subagent worktrees via `branch.mjs`. |
-| **5** | **20-Stage Gate + Fresh Blind `opengames-critic`** | All 20 `check.mjs` stages pass via `review.mjs` AND an independent read-only subagent scores `.shots/review/*.png` `APPROVE` across all 12 Rejection Rubric criteria. |
+- **[BRIDGE STRESS TEST](https://antgames.ai/play/bridge-stress-test/)** — *Physics Simulation* — Build a railway bridge across 60 levels, run trains over it, and watch what bends and breaks.
+  <iframe src="https://antgames.ai/play/bridge-stress-test/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="BRIDGE STRESS TEST"></iframe>
 
----
+- **[SCARECROW SMASHER](https://antgames.ai/play/scarecrow-smasher/)** — *3D Action Brawler* — Move-only iron-ball physics combat across waves, bosses, and 10 survival nights.
+  <iframe src="https://antgames.ai/play/scarecrow-smasher/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SCARECROW SMASHER"></iframe>
 
-## Manual Developer Quickstart
+- **[STAR AGAINST THE DARK](https://antgames.ai/play/star-against-the-dark/)** — *Cosmic Roguelite* — Play as a newborn star using orbiting worlds as weapons across 5 epochs and multi-phase bosses.
+  <iframe src="https://antgames.ai/play/star-against-the-dark/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STAR AGAINST THE DARK"></iframe>
 
-```bash
-git clone https://github.com/daphne-capital/OpenGames.git
-cd OpenGames
-npm install       # Windows PowerShell (restricted .ps1): npm.cmd install
-npm run serve     # Or: node tools/serve.mjs
+### Demos & Playable Slices
 
-# 1. Scaffold a 2D or 3D studio cartridge
-node tools/new-game.mjs star-drifter --title "Star Drifter" --mode 3d --preset orbital-hdr --music synthwave-pulse --quality flagship --target demo --json
+- **[Wondersky School](https://antgames.ai/play/wondersky-school/)** — *Education Demo* — Fly across five sky islands to play and learn with 3D toys.
+  <iframe src="https://antgames.ai/play/wondersky-school/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="Wondersky School"></iframe>
 
-# 2. Wave 1: Probe/run headless Blender & offline backdrop baker + capture ?scene=gallery proof
-node tools/blender.mjs probe --json
-node tools/art.mjs bake-backdrop --preset deep-nebula --out games/star-drifter/assets/textures/backdrop.png --json
-node tools/build.mjs star-drifter --json
-node tools/gallery.mjs star-drifter --json
+- **[Ghosts of Lanruo Temple](https://antgames.ai/play/youhun-game/)** — *RPG Demo* — Walk a haunted ink-painted land, fight ghosts, and finish quests.
+  <iframe src="https://antgames.ai/play/youhun-game/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="Ghosts of Lanruo Temple"></iframe>
 
-# 3. Wave 2: Fast deterministic inner loop (< 200 ms in pure Node)
-node tools/audit.mjs star-drifter --json
-node tools/sim.mjs star-drifter --steps 1800 --bot --json
+- **[LANTERN MILES](https://antgames.ai/play/lantern-miles/)** — *Strategy Demo* — Cross the fog, one hidden place at a time.
+  <iframe src="https://antgames.ai/play/lantern-miles/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="LANTERN MILES"></iframe>
 
-# 4. Wave 3 & Release Gate: Bundle + 20-stage review pack (headless Chromium)
-node tools/build.mjs star-drifter --json
-node tools/review.mjs star-drifter --json
-```
+- **[PEPPERWIND](https://antgames.ai/play/pepperwind/)** — *Arcade Demo* — Steal every egg while hounds track your scent on the wind.
+  <iframe src="https://antgames.ai/play/pepperwind/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="PEPPERWIND"></iframe>
 
----
+- **[STEEL MAGNATE](https://antgames.ai/play/steel-magnate/)** — *Simulation Demo* — Build a steel town and produce the most steel before time runs out.
+  <iframe src="https://antgames.ai/play/steel-magnate/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STEEL MAGNATE"></iframe>
 
-## The 4-Stage Progressive Ladder (`demo` $\rightarrow$ `production`)
+- **[SUNPOND](https://antgames.ai/play/sunpond/)** — *Puzzle Demo* — Tap open flowers into your tub as the sun shifts with every pick.
+  <iframe src="https://antgames.ai/play/sunpond/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SUNPOND"></iframe>
 
-| Stage | Milestone | Studio Workflow & Skills | CLI Commands |
-| :--- | :--- | :--- | :--- |
-| **Stage 1** | **Studio Playable Demo** *(Gate 1, default for `--target demo`)* | 5-slot prompt parser, `DESIGN.md`, Wave 1 assets + `gallery.mjs`, Wave 2 deterministic sim + telegraphs, Wave 3 5-layer depth + bespoke `mountHud` + WebAudio, `review.mjs` + blind `opengames-critic` | `new-game.mjs`, `blender.mjs`, `art.mjs`, `gallery.mjs`, `audit.mjs`, `sim.mjs`, `build.mjs`, `review.mjs` |
-| **Stage 2** | **Multi-World Content & Streaming Assets** | `ContentRegistry` worlds/biomes/bosses, normalized `.glb.gz`/PNG/OGG assets + `<script type="application/octet-stream">` progressive streaming, parallel subagent worktrees | `branch.mjs`, `blender.mjs`, `art.mjs`, `asset-norm.mjs` |
-| **Stage 3** | **100-Seed Balance, Saves, i18n & 60 FPS** | 100-seed deterministic bot sweeps across skill tiers (`ctx.skill`), versioned `SaveStore`, `GameMeta.strings` + `frame.t()`, `reducedMotion`, `QualityGovernor` | `sim.mjs --sweep 100 --bot`, `audit.mjs` |
-| **Stage 4** | **Full Tour, Blind Critique & Packaging** *(Gate 2, automatic end-state for `--target production`)* | Multi-stop visual/audio tour (`tour.mjs`), 20-stage `review.mjs`, fresh blind `opengames-critic` sign-off, standalone/portal export | `tour.mjs`, `review.mjs`, `pack.mjs --target single\|pages\|itch\|portal\|pwa` |
+- **[TOUCHPAPER](https://antgames.ai/play/touchpaper/)** — *Puzzle Demo* — Drag firework bundles onto a barge and fill lines to ignite them.
+  <iframe src="https://antgames.ai/play/touchpaper/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="TOUCHPAPER"></iframe>
+
+- **[STEMPLE](https://antgames.ai/play/stemple/)** — *Puzzle Demo* — Dig for crystals while leaving pillars and props so the roof holds.
+  <iframe src="https://antgames.ai/play/stemple/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="STEMPLE"></iframe>
+
+- **[TUMBLEHOME](https://antgames.ai/play/tumblehome/)** — *Puzzle Demo* — Stack falling cargo inside a ship's hold while keeping the vessel level.
+  <iframe src="https://antgames.ai/play/tumblehome/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="TUMBLEHOME"></iframe>
+
+- **[ORBIT WING](https://antgames.ai/play/orbit-wing/)** — *3D Action Slice* — Pilot your flagship, hack orbital beacons, and command a 3D wingman squadron.
+  <iframe src="https://antgames.ai/play/orbit-wing/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="ORBIT WING"></iframe>
+
+- **[VOID SPEARHEAD](https://antgames.ai/play/void-spearhead/)** — *3D Action Slice* — Pilot 3 flagships, command 8 AI wingmen, and chain synergies across 5 sectors.
+  <iframe src="https://antgames.ai/play/void-spearhead/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="VOID SPEARHEAD"></iframe>
+
+- **[HELIOGRAPH](https://antgames.ai/play/heliograph/)** — *Tower Defense Slice* — Aim mirrors so focused sunlight burns monsters along the road.
+  <iframe src="https://antgames.ai/play/heliograph/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="HELIOGRAPH"></iframe>
+
+- **[SCENTWRIGHT](https://antgames.ai/play/scentwright/)** — *Strategy Slice* — Paint scent trails on the ground to guide your ant colony.
+  <iframe src="https://antgames.ai/play/scentwright/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SCENTWRIGHT"></iframe>
+
+- **[SALLY PORT](https://antgames.ai/play/sallyport/)** — *Tower Defense Slice* — Hold the gate, fight off monster waves, and defeat 50 bosses.
+  <iframe src="https://antgames.ai/play/sallyport/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="SALLY PORT"></iframe>
+
+- **[EQUAL HEROES ARENA](https://antgames.ai/play/equal-heroes-arena/)** — *Strategy Slice* — Draft a team of five from 100 equal-power heroes and watch them battle.
+  <iframe src="https://antgames.ai/play/equal-heroes-arena/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="EQUAL HEROES ARENA"></iframe>
+
+- **[JETSUN](https://antgames.ai/play/jetsun/)** — *Shoot 'em up Beta* — Fast aerial dogfighting and high-explosive runs.
+  <iframe src="https://antgames.ai/play/jetsun/" width="100%" height="540" loading="lazy" allow="fullscreen; autoplay; gamepad" allowfullscreen title="JETSUN"></iframe>
 
 ---
 
-## Deterministic Studio `GameCartridge` Architecture
+## Limitations & Platform Adaptation
 
-Every title implements `GameCartridge<TWorld, TAction, TEvent, TRenderer>` ([`engine/core/types.ts`](./engine/core/types.ts)) and boots exclusively via `startGame(cartridge)`. Because `src/sim/` uses `ctx.rng` and `normalizeSafe2D` / `normalizeSafe3D` with zero DOM or browser globals, the exact same simulation runs at 10,000+ ticks/second in Node while the browser drives 5-layer HDR rendering, bespoke `mountHud` UI, `VisualMetrics` telemetry, and WebAudio:
-
-```ts
-import { defineGame, normalizeSafe2D, startGame } from '@engine';
-import type {
-  ActionBinding,
-  AudioDirectorInterface,
-  BespokeHudHandle,
-  GalleryEntrySpec,
-  HudMountContext,
-  InputSnapshot,
-  MutableBotInput,
-  RenderFrameContext,
-  SimInitContext,
-  SimTickContext,
-  VisualMetrics,
-  WorldInspection,
-} from '@engine';
-import { createStage2D, type Stage2D } from '@engine/2d';
-// For 3D Three.js games: import { createStage3D, loadNormalizedGlb, bakeProceduralPbrMaterial, THREE, type Stage3D } from '@engine/3d';
-import { drawArticulatedCraft, drawLayeredBackdrop } from './render/actors.ts';
-import { mountCockpitHud } from './ui/hud.ts';
-
-type Action = 'left' | 'right' | 'up' | 'down' | 'dash';
-type GameEvent = { readonly type: 'dash'; readonly id: string; readonly x: number; readonly y: number };
-
-interface World {
-  readonly scene: string | null;
-  score: number;
-  wave: number;
-  player: { readonly id: string; x: number; y: number; vx: number; vy: number; hp: number };
-}
-
-const actions: Record<Action, ActionBinding> = {
-  left:  { keys: ['KeyA', 'ArrowLeft'],  moveAxis: 'left' },
-  right: { keys: ['KeyD', 'ArrowRight'], moveAxis: 'right' },
-  up:    { keys: ['KeyW', 'ArrowUp'],    moveAxis: 'up' },
-  down:  { keys: ['KeyS', 'ArrowDown'],  moveAxis: 'down' },
-  dash:  { keys: ['Space'], mouseButtons: [0], gamepadButtons: [0], touchButton: { label: 'BOOST', slot: 0 } },
-};
-
-const gallery: readonly GalleryEntrySpec[] = [
-  { id: 'hero-interceptor', label: 'Vanguard Interceptor', category: 'hero' },
-  { id: 'enemy-lancer', label: ' Siege Lancer', category: 'enemy' },
-  { id: 'prop-relay-spire', label: 'Relay Spire', category: 'prop' },
-];
-
-export const cartridge = defineGame<World, Action, GameEvent, Stage2D | null>({
-  meta: {
-    id: 'aether-vanguard',
-    title: 'Aether Vanguard',
-    mode: '2d',
-    preset: 'orbital-hdr',
-    musicMood: 'synthwave-pulse',
-    quality: 'polished',
-    target: 'demo',
-    viewport: { width: 1280, height: 720, orientation: 'landscape' },
-  },
-  actions,
-  gallery,
-  createWorld(ctx: SimInitContext): World {
-    return {
-      scene: ctx.scene,
-      score: 0,
-      wave: 1,
-      player: { id: 'player', x: 0, y: 0, vx: 0, vy: 0, hp: 5 },
-    };
-  },
-  stepWorld(world: World, input: InputSnapshot<Action>, ctx: SimTickContext<GameEvent>): void {
-    if (world.scene === 'gallery') return;
-    const dir = normalizeSafe2D(input.moveX, input.moveY);
-    world.player.vx = dir.x * 310;
-    world.player.vy = dir.y * 310;
-    world.player.x += world.player.vx * ctx.dt;
-    world.player.y += world.player.vy * ctx.dt;
-    if (input.pressed('dash', 6)) {
-      world.score += 25;
-      ctx.emit({ type: 'dash', id: world.player.id, x: world.player.x, y: world.player.y });
-    }
-  },
-  botInput(_world: World, out: MutableBotInput<Action>, ctx): void {
-    out.setMove(Math.cos(ctx.time * 0.9), Math.sin(ctx.time * 1.2));
-    if (ctx.tick % 45 === 0) out.tap('dash');
-  },
-  inspect(world: World): WorldInspection {
-    return {
-      score: world.score,
-      wave: world.wave,
-      outcome: 'playing',
-      bounds: { minX: -520, maxX: 520, minY: -290, maxY: 290, plane: 'xy' },
-      entities: [{ id: world.player.id, tag: 'player', x: world.player.x, y: world.player.y, w: 68, h: 64, hp: world.player.hp, maxHp: 5 }],
-    };
-  },
-  setupRenderer(canvas, overlayCanvas, meta): Stage2D | null {
-    const stage = createStage2D(canvas, overlayCanvas, meta);
-    stage?.fitBounds({ minX: -520, maxX: 520, minY: -290, maxY: 290, plane: 'xy' }, 24);
-    return stage;
-  },
-  mountHud(ctx: HudMountContext): BespokeHudHandle<World> {
-    return mountCockpitHud(ctx);
-  },
-  visualMetrics(_world: World, _stage: Stage2D | null): Partial<VisualMetrics> {
-    return { depthLayers: 5, rawPrimitiveActors: 0, bloomThreshold: 0.9, bloomStrength: 0.22 };
-  },
-  render(world: World, frame: RenderFrameContext, stage: Stage2D | null, events: readonly GameEvent[]): void {
-    for (const ev of events) {
-      if (ev.type === 'dash') {
-        frame.juice.squash(world.player.id, 1.26, 0.78, 110);
-        frame.juice.shake(0.18);
-      }
-    }
-    if (!stage) return;
-    stage.beginFrame(frame);
-    drawLayeredBackdrop(stage, world, frame);       // Layers 1-3: sky, parallax structures, baked terrain + contact shadows
-    drawArticulatedCraft(stage, world.player, frame); // Layer 4-5: multi-part lit hull/sprite + crisp engine plume VFX
-    stage.endFrame(frame);
-  },
-  disposeRenderer(stage: Stage2D | null): void {
-    stage?.dispose();
-  },
-  onAudio(events: readonly GameEvent[], audio: AudioDirectorInterface): void {
-    for (const ev of events) {
-      if (ev.type === 'dash') audio.sfx('dash', { rateLimitMs: 60 });
-    }
-  },
-});
-
-startGame(cartridge);
-```
-
-### Built-In Presets & Procedural Audio Palettes
-
-- **`VisualPresetId`**: `'neon-cyber'` | `'sunny-stylized'` | `'retro-crt'` | `'tactical-clean'` | `'orbital-hdr'`
-- **`MusicMoodId`**: `'arcade-drive'` | `'synthwave-pulse'` | `'cozy-chiptune'` | `'tactical-ambient'`
-- **`SfxPresetId`**: `'jump'` | `'land'` | `'shoot'` | `'laser'` | `'hit'` | `'explosion'` | `'coin'` | `'powerup'` | `'dash'` | `'alarm'` | `'victory'` | `'gameover'` | `'uiClick'` | `'uiHover'`
-
----
-
-## Cross-Harness Compatibility Out of the Box
-
-Every major AI coding harness discovers the exact same studio mandates and skills automatically:
-
-| Harness | Discovery File(s) in Repo |
-| :--- | :--- |
-| **Codex / Universal `AGENTS.md` Harnesses** | [`AGENTS.md`](./AGENTS.md) + [`.agents/skills/*/SKILL.md`](./.agents/skills/) |
-| **Claude Code** | [`CLAUDE.md`](./CLAUDE.md) (`@AGENTS.md`) + [`.claude/skills/*/SKILL.md`](./.claude/skills/) |
-| **Gemini CLI / Antigravity** | [`GEMINI.md`](./GEMINI.md) (`@AGENTS.md`) + [`.agents/skills/*/SKILL.md`](./.agents/skills/) |
-| **Cursor** | [`.cursor/rules/opengames.mdc`](./.cursor/rules/opengames.mdc) (`alwaysApply: true`) |
-| **Windsurf** | [`.windsurf/rules/opengames.md`](./.windsurf/rules/opengames.md) |
-| **Cline** | [`.clinerules/opengames.md`](./.clinerules/opengames.md) |
-| **GitHub Copilot** | [`.github/copilot-instructions.md`](./.github/copilot-instructions.md) |
-| **Aider** | [`.aider.conf.yml`](./.aider.conf.yml) (`read: [AGENTS.md]`) |
-
----
-
-## CLI & `npm` Scripts Reference
-
-| Command | Description |
-| :--- | :--- |
-| `npm run serve` / `node tools/serve.mjs` | Launch local dev server for the arcade gallery and live cartridges |
-| `npm test` / `node --test` | Run engine and tooling unit tests |
-| `node tools/new-game.mjs <slug> --title "..." --mode <2d\|3d> --preset <id> --quality <tier> --target <scope>` | Scaffold a new 2D or 3D cartridge with `quality` and `target` metadata |
-| `node tools/blender.mjs <probe\|run\|sheet> ... [--json]` | Headless Blender 3D `.glb.gz` & 2D multi-angle lit sprite sheet pipeline (`tools/blender/og_blender_kit.py`) + `2048×512` 4-view render check |
-| `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | Offline WebGL2 FBM backdrop baker (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`) and optional BYOK image provider with anti-copycat hygiene |
-| `node tools/gallery.mjs <slug> [--json]` | Boot `?scene=gallery` and capture `games/<slug>/.shots/gallery.png` showcasing every actor/prop on studio pedestals |
-| `npm run audit` / `node tools/audit.mjs <slug\|--all> [--json]` | Enforce `<= 900`-line domain module cap, pure `src/sim/` & `src/content/`, bespoke `mountHud`, and `tsc --noEmit` |
-| `node tools/sim.mjs <slug> --steps 1800 --bot [--sweep 100] [--json]` | Headless Node simulation + determinism proof + 24×12 `asciiMinimap` |
-| `npm run build` / `node tools/build.mjs <slug\|--all> [--split] [--out ...] [--json]` | Bundle single-file (or split) HTML5 artifact + `<script type="application/octet-stream">` progressive asset streams |
-| `node tools/review.mjs <slug> [--json]` | Run full **20-stage** acceptance gate + generate `.shots/review/{gallery,title-1280x720,busy-play-1280x720,film-3min,lang-xx}.png` for `opengames-critic` |
-| `npm run check` / `node tools/check.mjs <slug\|--all> [--quick] [--json]` | 20-stage headless Chromium verification (`gallery-proof`, `hero-scale`, `anti-placeholder-and-bloom`, `progression-arc`, FPS, audio, viewports, fuzz, i18n) |
-| `node tools/asset-norm.mjs <slug> ... [--json]` | Normalize external/AI/Blender PNG/WebP, `.glb`/`.glb.gz`, and audio assets into budget-compliant streams |
-| `node tools/branch.mjs <create\|list\|merge\|clean> ... [--json]` | Isolated `.opengames/` git worktrees for parallel subagent wave/world scaling |
-| `node tools/tour.mjs <slug> [--json]` | Multi-stop visual & WebAudio RMS tour across campaign scenes and locales |
-| `node tools/pack.mjs <slug> --target <single\|pages\|itch\|portal\|pwa> [--out <dir>] [--json]` | Export standalone HTML, static site, PWA, itch.io zip, or portal bundle |
-| `npm run sync-rules` / `node tools/sync-rules.mjs --verify` | Verify `AGENTS.md` line budget, harness bridges, and `.agents/skills` ↔ `.claude/skills` mirrors |
-
----
-
-## Documentation & Skills Map
-
-- **Standing Studio Rules**: [`AGENTS.md`](./AGENTS.md)
-- **Progressive Agent Skills** (`agentskills.io` format in `.agents/skills/` & mirrored in `.claude/skills/`):
-  - [`opengames-kickoff`](./.agents/skills/opengames-kickoff/SKILL.md) — Link bootstrap, 5-slot prompt parser, 5-question blueprint, `DESIGN.md`, and Wave 1–3 studio execution plan
-  - [`opengames-engine`](./.agents/skills/opengames-engine/SKILL.md) — Deterministic `GameCartridge`, `900`-LOC domain modules, `Stage2D`/`Stage3D` lit & GLB pipelines, `gallery`, `mountHud`, and `VisualMetrics`
-  - [`opengames-feel`](./.agents/skills/opengames-feel/SKILL.md) — Hero framing (`>= 48–96 px`), 5-layer depth, tight HDR bloom, `>= 0.5s` enemy telegraphs, bespoke HUD craft, `JuiceInterface`, and layered WebAudio
-  - [`opengames-scale`](./.agents/skills/opengames-scale/SKILL.md) — `ContentRegistry` multi-world campaigns, `blender.mjs` / `art.mjs` / `asset-norm.mjs` + progressive streaming, `SaveStore`, and parallel `branch.mjs` worktrees
-  - [`opengames-publish`](./.agents/skills/opengames-publish/SKILL.md) — 20-stage `review.mjs` / `check.mjs` gate, multi-stop `tour.mjs`, blind critic sign-off, and `pack.mjs` (`single|pages|itch|portal|pwa`)
-  - [`opengames-critic`](./.agents/skills/opengames-critic/SKILL.md) — **Mandatory Fresh Blind Adversarial Visual & Gameplay Critic** enforcing the 12-Point Automatic Rejection Rubric
-- **Deep Reference Guides**:
-  - [`docs/API.md`](./docs/API.md) — Complete TypeScript contracts (`engine/core/types.ts`, `Stage2D`, `Stage3D`, `mountHud`, `VisualMetrics`) and CLI flags
-  - [`docs/FEEL.md`](./docs/FEEL.md) — Framing, 5-layer depth, tight HDR bloom, bespoke HUD design, `>= 0.5s` telegraphs, `JuiceInterface`, and WebAudio choreography
-  - [`docs/SCALING.md`](./docs/SCALING.md) — `ContentRegistry`, Blender & procedural PBR asset pipelines, progressive `<script type="application/octet-stream">` streaming, `SaveStore`, and `branch.mjs`
-  - [`docs/HARDENING.md`](./docs/HARDENING.md) — 100-seed sweeps, multi-skill bots, numerical safety, i18n (`frame.t`), accessibility, and `QualityGovernor` budgets
-  - [`docs/PUBLISH.md`](./docs/PUBLISH.md) — 20-stage `check.mjs` & `review.mjs` gate, blind critic handoff, `GameLifecycleHooks`, portal `meta.json` rules, `tour.mjs`, and `pack.mjs`
-
----
+- **Browser-First Output — You Must Adapt for Your Target Release Platform**: OpenGames outputs and verifies browser-based HTML5 / WebGL2 / Three.js builds (single-file HTML, static web, PWA, and basic zip archives). **You need to adapt and integrate the exported build yourself for whichever platform you wish to release to**—including native mobile wrappers and store signing for Google Play / Apple App Store (e.g., Capacitor/WebView, safe-area & lifecycle hooks), desktop/console wrappers and SDKs for Steam / Epic / consoles (e.g., Electron/Tauri, Steamworks achievements, cloud saves, controller certification), or third-party web portal SDKs (e.g., Poki, CrazyGames, WeChat Mini Games, ads, IAP, multiplayer backends, and regional privacy/age compliance).
+- **Local Tooling & Model Variance**: Headless 3D `.glb.gz` / turntable sprite generation requires Blender 5.x installed locally (falling back to procedural PBR and multi-part lit rigs when absent), and build depth still depends on the capability and context budget of the AI model/harness you run.
 
 ## License
 
-Released under the [MIT License](./LICENSE). Games you create in `games/<slug>/` and export with OpenGames are 100% yours to publish anywhere.
+MIT License ([`LICENSE`](./LICENSE)).

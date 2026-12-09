@@ -106,41 +106,40 @@ Click any game cover below to play directly in your browser on **[antgames.ai](h
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <a href="https://antgames.ai/play/apogee-keep/"><img src="https://antgames.ai/games/apogee-keep/thumb.jpg" alt="APOGEE KEEP" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/apogee-keep/">APOGEE KEEP</a></b> · <i>3D Tower Defense</i><br>
-      Build a 3D orbital space station and hold off endless alien waves.<br>
-      <a href="https://antgames.ai/play/apogee-keep/">▶ Play Free</a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://antgames.ai/play/warship-workshop/"><img src="https://antgames.ai/games/warship-workshop/thumb.jpg" alt="WARSHIP WORKSHOP" width="100%"></a><br>
+    <td colspan="2" width="100%" valign="top">
+      <a href="https://antgames.ai/play/warship-workshop/"><img src="https://antgames.ai/hero/warship-workshop-en.jpg" alt="WARSHIP WORKSHOP" width="1000"></a><br>
       <b><a href="https://antgames.ai/play/warship-workshop/">WARSHIP WORKSHOP</a></b> · <i>3D Strategy &amp; Auto-Battler</i><br>
-      Design a warship, watch it fight, and climb a 1,000-place ladder with zero pay-to-win.<br>
-      <a href="https://antgames.ai/play/warship-workshop/">▶ Play Free</a> · <a href="https://youtu.be/tVZazpR6cUA">🎬 Video Trailer</a>
+      Design a modular 3D warship, set its tactics, watch it fight, and climb a 1,000-place online ladder with zero pay-to-win.<br>
+      <a href="https://antgames.ai/play/warship-workshop/">▶ Play Free</a> · <a href="https://youtu.be/tVZazpR6cUA">🎬 Video Trailer</a> · <a href="https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop">📱 Google Play</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://antgames.ai/play/apogee-keep/"><img src="https://antgames.ai/games/apogee-keep/thumb.jpg" alt="APOGEE KEEP" width="100%"></a><br>
+      <b><a href="https://antgames.ai/play/apogee-keep/">APOGEE KEEP</a></b> · <i>3D Tower Defense</i><br>
+      Build a 3D orbital space station and hold off endless alien waves.<br>
+      <a href="https://antgames.ai/play/apogee-keep/">▶ Play Free</a> · <a href="https://play.google.com/store/apps/details?id=ai.antgames.apogeekeep">📱 Google Play</a>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://antgames.ai/play/bridge-stress-test/"><img src="https://antgames.ai/games/bridge-stress-test/thumb.jpg" alt="BRIDGE STRESS TEST" width="100%"></a><br>
       <b><a href="https://antgames.ai/play/bridge-stress-test/">BRIDGE STRESS TEST</a></b> · <i>Physics Simulation</i><br>
       Build a railway bridge across 60 levels, run trains over it, and watch what bends and breaks.<br>
-      <a href="https://antgames.ai/play/bridge-stress-test/">▶ Play Free</a> · <a href="https://youtu.be/zS5S8DIAf80">🎬 Video Trailer</a>
+      <a href="https://antgames.ai/play/bridge-stress-test/">▶ Play Free</a> · <a href="https://youtu.be/zS5S8DIAf80">🎬 Video Trailer</a> · <a href="https://play.google.com/store/apps/details?id=ai.antgames.bridgestresstest">📱 Google Play</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://antgames.ai/play/scarecrow-smasher/"><img src="https://antgames.ai/games/scarecrow-smasher/thumb.jpg" alt="SCARECROW SMASHER" width="100%"></a><br>
       <b><a href="https://antgames.ai/play/scarecrow-smasher/">SCARECROW SMASHER</a></b> · <i>3D Action Brawler</i><br>
       Move-only iron-ball physics combat across waves, bosses, and 10 survival nights.<br>
       <a href="https://antgames.ai/play/scarecrow-smasher/">▶ Play Free</a> · <a href="https://youtu.be/PKz33HRhq2Q">🎬 Video Trailer</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://antgames.ai/play/star-against-the-dark/"><img src="https://antgames.ai/games/star-against-the-dark/thumb.jpg" alt="STAR AGAINST THE DARK" width="100%"></a><br>
       <b><a href="https://antgames.ai/play/star-against-the-dark/">STAR AGAINST THE DARK</a></b> · <i>Cosmic Roguelite</i><br>
       Play as a newborn star using orbiting worlds as weapons across 5 epochs and multi-phase bosses.<br>
-      <a href="https://antgames.ai/play/star-against-the-dark/">▶ Play Free</a> · <a href="https://youtu.be/MaLIMEL_olI">🎬 Video Trailer</a>
+      <a href="https://antgames.ai/play/star-against-the-dark/">▶ Play Free</a> · <a href="https://youtu.be/MaLIMEL_olI">🎬 Video Trailer</a> · <a href="https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark">📱 Google Play</a>
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 

@@ -1,0 +1,257 @@
+import type { MusicMoodId, MusicState } from '../core/types.ts';
+
+interface MoodConfig {
+  readonly bpm: number;
+  readonly rootsMidi: readonly [number, number, number, number];
+  readonly chordOffsets: readonly [number, number, number, number];
+  readonly bassWave: OscillatorType;
+  readonly arpWave: OscillatorType;
+  readonly padWave: OscillatorType;
+  readonly minCutoff: number;
+  readonly maxCutoff: number;
+  readonly bassMask: number;
+  readonly kickMask: number;
+  readonly hatMask: number;
+}
+
+export const MUSIC_MOOD_IDS: readonly MusicMoodId[] = [
+  'arcade-drive', 'synthwave-pulse', 'cozy-chiptune', 'tactical-ambient',
+] as const;
+
+const MOODS: Readonly<Record<MusicMoodId, MoodConfig>> = {
+  'arcade-drive': {
+    bpm: 130, rootsMidi: [45, 41, 48, 43], chordOffsets: [0, 3, 7, 12],
+    bassWave: 'sawtooth', arpWave: 'square', padWave: 'triangle',
+    minCutoff: 950, maxCutoff: 4200,
+    bassMask: 0b1011_1010_1011_1010, kickMask: 0b1000_1000_1000_1000, hatMask: 0b0010_0010_0010_0010,
+  },
+  'synthwave-pulse': {
+    bpm: 108, rootsMidi: [40, 36, 43, 38], chordOffsets: [0, 3, 7, 10],
+    bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'sawtooth',
+    minCutoff: 800, maxCutoff: 3600,
+    bassMask: 0b1111_1111_1111_1111, kickMask: 0b1000_0000_1000_0000, hatMask: 0b0010_0010_0010_0010,
+  },
+  'cozy-chiptune': {
+    bpm: 116, rootsMidi: [48, 45, 41, 43], chordOffsets: [0, 4, 7, 12],
+    bassWave: 'triangle', arpWave: 'triangle', padWave: 'triangle',
+    minCutoff: 1100, maxCutoff: 4500,
+    bassMask: 0b1000_1010_1000_1010, kickMask: 0b1000_0000_1000_0000, hatMask: 0b0010_0000_0010_0010,
+  },
+  'tactical-ambient': {
+    bpm: 92, rootsMidi: [38, 34, 41, 36], chordOffsets: [0, 7, 10, 14],
+    bassWave: 'triangle', arpWave: 'sine', padWave: 'triangle',
+    minCutoff: 700, maxCutoff: 2800,
+    bassMask: 0b1000_0010_0000_1000, kickMask: 0b1000_0000_0010_0000, hatMask: 0b0000_0010_0000_0010,
+  },
+};
+
+export interface MusicSequencer {
+  update(state: MusicState): void;
+  stop(): void;
+  dispose(): void;
+}
+
+const midiToHz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
+const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
+
+export function createMusicSequencer(ctx: AudioContext, destination: AudioNode): MusicSequencer {
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 1600;
+  filter.Q.value = 1.1;
+
+  const outGain = ctx.createGain();
+  outGain.gain.value = 0.0001;
+  filter.connect(outGain);
+  outGain.connect(destination);
+
+  const hatLen = Math.max(64, Math.floor(ctx.sampleRate * 0.05));
+  const hatBuffer = ctx.createBuffer(1, hatLen, ctx.sampleRate);
+  const hatData = hatBuffer.getChannelData(0);
+  let seed = 0x517cc1b7;
+  for (let i = 0; i < hatLen; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    hatData[i] = (((seed >>> 0) / 0x80000000) - 1) * Math.pow(1 - i / hatLen, 2.2);
+  }
+
+  let mood: MusicMoodId = 'arcade-drive';
+  let bpm = MOODS[mood].bpm;
+  let intensity = 0.5;
+  let active = false;
+  let stepIndex = 0;
+  let nextNoteTime = 0;
+  let timerId: ReturnType<typeof setInterval> | null = null;
+  let pad1: OscillatorNode | null = null;
+  let pad2: OscillatorNode | null = null;
+  let padGain: GainNode | null = null;
+
+  const stopPad = (): void => {
+    const now = ctx.currentTime;
+    if (padGain) {
+      padGain.gain.cancelScheduledValues(now);
+      padGain.gain.setTargetAtTime(0.0001, now, 0.03);
+    }
+    const o1 = pad1;
+    const o2 = pad2;
+    pad1 = null;
+    pad2 = null;
+    padGain = null;
+    if (o1 || o2) {
+      setTimeout(() => {
+        try { o1?.stop(); o2?.stop(); o1?.disconnect(); o2?.disconnect(); } catch { /* noop */ }
+      }, 140);
+    }
+  };
+
+  const ensurePad = (cfg: MoodConfig, barRootMidi: number): void => {
+    const now = ctx.currentTime;
+    const f1 = midiToHz(barRootMidi + 12);
+    const f2 = midiToHz(barRootMidi + 12 + (cfg.chordOffsets[2] ?? 7));
+    if (!pad1 || !pad2 || !padGain) {
+      padGain = ctx.createGain();
+      padGain.gain.setValueAtTime(0.001, now);
+      padGain.gain.setTargetAtTime(0.14, now, 0.06);
+      padGain.connect(filter);
+      pad1 = ctx.createOscillator();
+      pad1.type = cfg.padWave;
+      pad1.frequency.setValueAtTime(f1, now);
+      pad1.detune.value = -5;
+      pad1.connect(padGain);
+      pad1.start(now);
+      pad2 = ctx.createOscillator();
+      pad2.type = 'triangle';
+      pad2.frequency.setValueAtTime(f2, now);
+      pad2.detune.value = 5;
+      pad2.connect(padGain);
+      pad2.start(now);
+    } else {
+      pad1.type = cfg.padWave;
+      pad1.frequency.setTargetAtTime(f1, now, 0.04);
+      pad2.frequency.setTargetAtTime(f2, now, 0.04);
+    }
+  };
+
+  const scheduleTone = (type: OscillatorType, freq: number, t: number, dur: number, peak: number): void => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(g);
+    g.connect(filter);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  };
+
+  const scheduleKick = (t: number, peak: number): void => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(128, t);
+    osc.frequency.exponentialRampToValueAtTime(44, t + 0.09);
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    osc.connect(g);
+    g.connect(filter);
+    osc.start(t);
+    osc.stop(t + 0.12);
+  };
+
+  const scheduleHat = (t: number, peak: number): void => {
+    const src = ctx.createBufferSource();
+    const hp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    src.buffer = hatBuffer;
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(5200, t);
+    g.gain.setValueAtTime(peak, t);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(outGain);
+    src.start(t);
+  };
+
+  const scheduleStep = (step: number, t: number): void => {
+    const cfg = MOODS[mood];
+    const stepDuration = 60 / bpm / 4;
+    const bar = Math.floor(step / 16) % 4;
+    const sub = step % 16;
+    const bit = 1 << (15 - sub);
+    const root = cfg.rootsMidi[bar] ?? 45;
+    if (sub === 0) ensurePad(cfg, root);
+
+    if ((cfg.bassMask & bit) !== 0 || (intensity > 0.6 && sub % 2 === 1 && sub > 11)) {
+      const oct = sub % 4 === 2 && intensity > 0.4 ? 12 : 0;
+      scheduleTone(cfg.bassWave, midiToHz(root + oct), t, stepDuration * 0.9, 0.23);
+    }
+    if (sub % 4 === 0 || (intensity > 0.25 && sub % 2 === 0) || (intensity > 0.65 && sub % 2 === 1)) {
+      const deg = cfg.chordOffsets[(sub + bar) % 4] ?? 0;
+      const highShift = intensity > 0.7 && sub % 4 === 3 ? 12 : 0;
+      scheduleTone(cfg.arpWave, midiToHz(root + 24 + deg + highShift), t, stepDuration * 0.78, 0.13 + intensity * 0.05);
+    }
+    if ((cfg.kickMask & bit) !== 0) scheduleKick(t, 0.24 + intensity * 0.06);
+    if ((cfg.hatMask & bit) !== 0 || (intensity > 0.55 && sub % 2 === 1)) scheduleHat(t, 0.05 + intensity * 0.04);
+  };
+
+  const tickLookahead = (): void => {
+    if (!active) return;
+    const stepDur = 60 / bpm / 4;
+    const now = ctx.currentTime;
+    if (nextNoteTime < now - 0.05) nextNoteTime = now;
+    while (nextNoteTime < now + 0.16) {
+      scheduleStep(stepIndex, nextNoteTime);
+      nextNoteTime += stepDur;
+      stepIndex = (stepIndex + 1) % 64;
+    }
+  };
+
+  const stop = (): void => {
+    active = false;
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    const now = ctx.currentTime;
+    outGain.gain.cancelScheduledValues(now);
+    outGain.gain.setTargetAtTime(0.0001, now, 0.04);
+    stopPad();
+  };
+
+  return {
+    update(state: MusicState): void {
+      if (state.mood !== undefined) {
+        mood = state.mood;
+        if (state.bpm === undefined) bpm = MOODS[mood].bpm;
+      }
+      if (state.bpm !== undefined) bpm = clamp(state.bpm, 60, 200);
+      if (state.intensity !== undefined) intensity = clamp(state.intensity, 0, 1);
+
+      const cfg = MOODS[mood];
+      const now = ctx.currentTime;
+      filter.frequency.setTargetAtTime(cfg.minCutoff + intensity * (cfg.maxCutoff - cfg.minCutoff), now, 0.08);
+      if (!(state.active ?? true)) {
+        stop();
+        return;
+      }
+      outGain.gain.cancelScheduledValues(now);
+      outGain.gain.setTargetAtTime(1.2, now, 0.05);
+      ensurePad(cfg, cfg.rootsMidi[Math.floor(stepIndex / 16) % 4] ?? 45);
+      if (!active) {
+        active = true;
+        nextNoteTime = now;
+        tickLookahead();
+        timerId = setInterval(tickLookahead, 40);
+      }
+    },
+    stop,
+    dispose(): void {
+      stop();
+      filter.disconnect();
+      outGain.disconnect();
+    },
+  };
+}

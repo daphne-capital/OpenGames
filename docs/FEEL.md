@@ -1,0 +1,197 @@
+# OpenGames Studio Feel Guide — Framing, 5-Layer Depth, Tight HDR, Bespoke HUD, Telegraphs & Audio
+
+Studio-grade browser games command instant visual authority at `1280×720` and hook players in the first 3 seconds through **heroic camera framing**, **5-layer lit depth**, **bespoke world-themed UI**, **fair `>= 0.5s` threat telegraphs**, **snappy controls**, and **musical WebAudio feedback**.
+
+---
+
+## 1. `1280×720` Framing, 5-Layer Depth & Tight HDR Bloom
+
+### Hero Screen Scale (`>= 48 px`, `>= 64–96 px` Action/Platformers)
+
+The single most common amateur defect in AI-generated games is zooming the camera so far out that the player becomes a `16px` ant floating in an empty void. Both `check.mjs` (`hero-scale`) and `opengames-critic` enforce strict minimum silhouette sizes at `1280×720`:
+- **Top-Down Arena, Tactical, Flight & Bullet-Heaven**: `VisualMetrics.heroScreenSizePx >= 48` (target `52–76 px`).
+- **Side-View Platformers, Brawlers & Character Action**: `VisualMetrics.heroScreenSizePx >= 64` (target `68–96 px`).
+- **How to Fix Small Scale**: Move the 3D camera closer (`fov: 42..50` with tight follow offset) or tighten 2D visible camera bounds (`stage.fitBounds(...)` with camera follow over a larger scrolled world) rather than shrinking actors to fit the whole level on one screen.
+
+### Mandatory 5 Visual Depth Layers (`depthLayers >= 5`)
+
+Never draw gameplay over a solid clear color or a raw debug grid (`debugGridActive` MUST be `false` in `polished` and `flagship` builds). Structure every scene into 5 distinct planes:
+1. **Layer 1 — Atmospheric Sky / Distant Vista**: Painted sky gradient, deep nebula starfield (`tools/art.mjs`), sunlit clouds, or cavernous vaulted backdrop with depth fog.
+2. **Layer 2 — Mid-Ground Parallax Scenery**: Architectural silhouettes, canyon ridges,industrial gantries, or floating dockyard structures scrolling at `0.25–0.6x` camera motion.
+3. **Layer 3 — Textured Playfield & Ground Contact Shadows**: Surface-textured floor or terrain (`bakeTerrain` in `Stage2D`, `bakeProceduralPbrMaterial` + `tools/art.mjs` maps in `Stage3D`) with subtle wear/decals AND soft dark elliptical contact shadows beneath every grounded or low-flying entity.
+4. **Layer 4 — Sculpted / Articulated Lit Actors**: Beveled `.glb.gz` meshes (`loadNormalizedGlb`), pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), or `>= 6–12`-part per-pixel-lit `gouache` / `gloss` articulated rigs with directional key + rim lighting.
+5. **Layer 5 — Crisp Foreground VFX & Selective HDR Accents**: Slash trails, muzzle sparks, directional hit bursts, and ground telegraph sigils.
+
+### Tight HDR Bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`)
+
+Loose bloom (`threshold < 0.7`, `strength > 0.5`) washes actors and text into a muddy radioactive white haze.
+- Configure `Stage2D` and `Stage3D` post-bloom with **`threshold >= 0.88`** and **`strength <= 0.26`** so **`<= 6%`** of viewport pixels clip near white.
+- Keep base material albedos in the `0.08–0.78` luminance range so shading and normal detail read clearly, pushing only compact high-energy details (thruster cores, plasma tips, parry sparks) above the `0.88` emissive threshold.
+
+---
+
+## 2. Bespoke World-Themed `mountHud` (`src/ui/hud.ts`)
+
+Generic cookie-cutter debug pills break immersion immediately and fail both `check.mjs` and `opengames-critic`. Every `polished` and `flagship` game MUST implement `cartridge.mountHud(ctx: HudMountContext)`:
+
+```ts
+import type { BespokeHudHandle, GameMode, HudMountContext, WorldInspection } from '@engine';
+import type { World } from '../sim/types.ts';
+
+export function mountHud(ctx: HudMountContext): BespokeHudHandle<World> {
+  const bar = document.createElement('div');
+  bar.className = 'aegis-mfd-hud';
+  bar.innerHTML = `
+    <div class="aegis-crest">
+      <div class="aegis-hull-label"></div>
+      <div class="aegis-hull-pip-track"></div>
+    </div>
+    <div class="aegis-wave-banner"></div>
+    <div class="aegis-controls">
+      <button type="button" data-act="pause" aria-label="Pause">II</button>
+      <button type="button" data-act="settings" aria-label="Settings">⚙</button>
+    </div>
+  `;
+  // Attach scoped <style> matching the world's material fiction (cockpit MFD, brass/wood, parchment, etc.)
+  // Remember pointer-events: auto ONLY on interactive buttons!
+  ctx.hudRoot.appendChild(bar);
+  bar.querySelector('[data-act="pause"]')?.addEventListener('click', () => ctx.openPause());
+  bar.querySelector('[data-act="settings"]')?.addEventListener('click', () => ctx.openSettings());
+
+  return {
+    update(world: World, insp: WorldInspection, mode: GameMode): void {
+      bar.style.display = mode === 'playing' ? 'flex' : 'none';
+      // Update segmented meters, combo multipliers, and localized wave callouts via ctx.t(...)
+      void world;
+      void insp;
+    },
+    dispose(): void {
+      bar.remove();
+    },
+  };
+}
+```
+
+### Bespoke HUD Craft Rules
+
+- **Diegetic Theme Alignment**: Angled holographic MFD brackets for `orbital-hdr`; cybernetic chamfered telemetry bars for `neon-cyber`; carved timber, brass rivets, or heraldic ribbons for `sunny-stylized`; recessed phosphor bezel counters for `retro-crt`; high-contrast mil-spec vector readouts for `tactical-clean`.
+- **Typography & Localization Headroom**: Minimum **`14–16 px`** logical font size at `1280×720`, CJK-safe font fallback stack, `30%` horizontal width headroom for localized strings (`ctx.t`), and an unobstructed center combat window.
+
+---
+
+## 3. Fair `>= 0.5s` Threat Telegraphs, Snappy Controls & 80/125 Hitboxes
+
+### Mandatory `>= 0.5s` (`>= 30` Ticks at 60 Hz) Enemy Telegraphs
+
+Players should never take unavoidable instant-hitscan or spawn-on-player damage:
+- Give every enemy dash, melee cleave, sniper laser, mortar blast, and boss attack an explicit `windupTicks >= 30` (`0.5–0.9s`) state in `src/sim/` before transitioning into active damage frames.
+- Render unmistakable visual + audio cues during `windupTicks`: a narrowing laser sightline, filling ground danger ring, rearing weapon animation with glowing core, and a pitched warning synth (`audio.sfx('alarm', { pitch: 1.2, volume: 0.45, rateLimitMs: 350 })`).
+
+### Input Buffering, Coyote Grace & Snappy Movement Curves
+
+```ts
+const JUMP_BUFFER_TICKS = 6; // 100 ms at 60 Hz
+const COYOTE_TICKS = 6;
+
+if (player.grounded) {
+  player.coyoteTicks = COYOTE_TICKS;
+} else if (player.coyoteTicks > 0) {
+  player.coyoteTicks -= 1;
+}
+
+if (input.pressed('jump', JUMP_BUFFER_TICKS) && player.coyoteTicks > 0) {
+  player.vy = -JUMP_VELOCITY;
+  player.grounded = false;
+  player.coyoteTicks = 0;
+  ctx.emit({ type: 'jump', entityId: player.id, x: player.x, y: player.y });
+}
+
+// Variable jump apex: cut upward velocity when button is released early
+if (input.released('jump') && player.vy < -JUMP_VELOCITY * 0.4) {
+  player.vy *= 0.5;
+}
+```
+
+### Hitbox Favoritism (The 80 / 125 Rule)
+
+- **Player hurtbox**: **`0.75–0.85x`** of rendered hero silhouette so close grazes feel thrilling rather than cheap.
+- **Enemy hurtbox**: **`1.05–1.15x`** of rendered enemy silhouette so player attacks connect crisply.
+- **Pickups & coins**: **`1.25x`** collection radius plus short-range magnetic attraction toward the hero.
+
+---
+
+## 4. Synchronized Camera & Entity Juice (`JuiceInterface`)
+
+| Gameplay Moment | `hitstop(ms)` | `shake(trauma)` | `flash(id, hex, ms)` | `squash(id, sx, sy, ms)` | `screenFlash(hex, alpha, ms)` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Jump / Dash Launch | `0` | `0.05` | — | `(0.76, 1.28, 110)` | — |
+| Land from Fall | `0` | `0.08` | — | `(1.24, 0.78, 95)` | — |
+| Standard Shot Hit | `0–16` | `0.12` | `(id, 0xffffff, 70)` | `(1.18, 0.84, 85)` | — |
+| Elite / Swarm Kill | `28–40` | `0.28` | `(id, 0xffffff, 90)` | `(1.32, 0.72, 120)` | — |
+| Player Takes Damage | `55` | `0.50` | `(player.id, 0xff3366, 150)` | `(1.28, 0.74, 140)` | `(0xff2255, 0.24, 150)` *(skip if `reducedMotion`)* |
+| Boss Phase / Kill | `90` | `0.75` | `(boss.id, 0xffffff, 220)` | `(1.42, 0.68, 200)` | `(0xffffff, 0.30, 200)` *(skip if `reducedMotion`)* |
+
+---
+
+## 5. Hostile vs. Hero Color & Silhouette Hierarchy
+
+Pair every `VisualPresetId` with unmistakable shape AND hue separation so `busy-play-1280x720.png` reads in `< 0.5s`:
+- **Hero & Friendly Projectiles**: Sleek forward-swept silhouette, cool/royal primary hue + crisp rim light (`#00f5ff` in `neon-cyber`, `#2563eb` in `sunny-stylized`, `#39ff14` in `retro-crt`, `#14b8a6` in `tactical-clean`, `#7dd3fc` in `orbital-hdr`).
+- **Enemies, Hostile Shots & Lethal Hazards**: Angular/horned/spiked silhouettes in a dedicated high-alert warm crimson/coral/vermilion family (`#ff2a85`, `#dc2626`, `#ff5722`, `#f43f5e`, `#fb7185`)—never reuse hostile hues for scenery props or pickups!
+- **Pickups & Objectives**: Rotating faceted crests/beacons in solar gold/amber/sky (`#ffe600`, `#f59e0b`, `#fff176`, `#38bdf8`, `#facc15`).
+
+---
+
+## 6. Layered WebAudio Choreography (`onAudio`)
+
+Avoid silent mixes, clipping, or monotonous single-pitch beep spam:
+
+```ts
+import type { AudioDirectorInterface } from '@engine';
+import type { GameEvent, World } from './sim/types.ts';
+
+export function handleAudio(
+  events: readonly GameEvent[],
+  audio: AudioDirectorInterface,
+  world: World
+): void {
+  for (const ev of events) {
+    const pan = 'x' in ev ? Math.max(-0.85, Math.min(0.85, ev.x / 520)) : 0;
+
+    switch (ev.type) {
+      case 'shoot':
+        audio.sfx('shoot', { pitch: 0.94 + (world.combo % 6) * 0.025, volume: 0.58, pan, rateLimitMs: 45 });
+        break;
+      case 'telegraphStart':
+        audio.sfx('alarm', { pitch: 1.18, volume: 0.45, pan, rateLimitMs: 320 });
+        break;
+      case 'enemyHit':
+        audio.sfx('hit', { pitch: 0.92 + Math.min(0.28, world.combo * 0.03), volume: 0.62, pan, rateLimitMs: 35 });
+        break;
+      case 'enemyKill':
+        audio.sfx('explosion', { pitch: ev.isElite ? 0.78 : 1.04, volume: 0.72, pan, rateLimitMs: 55 });
+        break;
+      case 'pickup':
+        audio.sfx('coin', { pitch: Math.min(1.55, 1.0 + world.streak * 0.05), volume: 0.65, pan });
+        break;
+      case 'dash':
+        audio.sfx('dash', { pan, rateLimitMs: 70 });
+        break;
+      case 'victory':
+        audio.sfx('victory');
+        break;
+      case 'gameover':
+        audio.sfx('gameover');
+        break;
+    }
+  }
+
+  const pressure = Math.min(1, world.enemies.length / 18 + (world.bossActive ? 0.45 : 0));
+  audio.setMusic({
+    mood: 'synthwave-pulse',
+    bpm: world.bossActive ? 136 : 122,
+    intensity: 0.32 + pressure * 0.68,
+    active: world.outcome === 'playing',
+  });
+}
+```

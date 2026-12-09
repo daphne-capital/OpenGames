@@ -1,0 +1,186 @@
+/**
+ * Versioned SaveStore backed by localStorage (`<gameId>.save.v<version>`)
+ * with transparent fallback to an in-memory Map in Node or `?dev=1` mode,
+ * plus safe recovery from corrupted JSON.
+ */
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface SaveStoreOptions<T> {
+  readonly gameId: string;
+  readonly version: number;
+  readonly defaults: T;
+  readonly devMode?: boolean;
+  readonly migrate?: (oldData: unknown, oldVersion: number) => T;
+  readonly storage?: StorageLike;
+}
+
+const sharedMemoryMap = new Map<string, string>();
+
+const memoryStorageBackend: StorageLike = {
+  getItem(key: string): string | null {
+    return sharedMemoryMap.get(key) ?? null;
+  },
+  setItem(key: string, value: string): void {
+    sharedMemoryMap.set(key, value);
+  },
+  removeItem(key: string): void {
+    sharedMemoryMap.delete(key);
+  },
+};
+
+function detectBrowserDevQuery(): boolean {
+  if (typeof window === 'undefined' || !window.location) {
+    return false;
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('dev') === '1' || params.get('dev') === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function resolveStorageBackend(devMode: boolean, explicitStorage?: StorageLike): {
+  readonly backend: StorageLike;
+  readonly isEphemeral: boolean;
+} {
+  if (devMode) {
+    const devMap = new Map<string, string>();
+    return {
+      isEphemeral: true,
+      backend: {
+        getItem: (k) => devMap.get(k) ?? null,
+        setItem: (k, v) => {
+          devMap.set(k, v);
+        },
+        removeItem: (k) => {
+          devMap.delete(k);
+        },
+      },
+    };
+  }
+
+  if (explicitStorage !== undefined) {
+    return { backend: explicitStorage, isEphemeral: false };
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const ls = window.localStorage;
+      const probeKey = '__opengames_probe__';
+      ls.setItem(probeKey, '1');
+      ls.removeItem(probeKey);
+      return { backend: ls, isEphemeral: false };
+    } catch {
+      return { backend: memoryStorageBackend, isEphemeral: true };
+    }
+  }
+
+  return { backend: memoryStorageBackend, isEphemeral: true };
+}
+
+function cloneData<T>(data: T): T {
+  return structuredClone(data);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function reconcileWithDefaults<T>(parsed: unknown, defaults: T): T | null {
+  if (isPlainRecord(defaults)) {
+    if (!isPlainRecord(parsed)) {
+      return null;
+    }
+    return { ...cloneData(defaults), ...parsed } as T;
+  }
+  if (Array.isArray(defaults)) {
+    return Array.isArray(parsed) ? (cloneData(parsed) as T) : null;
+  }
+  return typeof parsed === typeof defaults ? (parsed as T) : null;
+}
+
+export class SaveStore<T> {
+  readonly gameId: string;
+  readonly version: number;
+  readonly key: string;
+  readonly isEphemeral: boolean;
+  private readonly defaults: T;
+  private readonly migrateFn: ((oldData: unknown, oldVersion: number) => T) | undefined;
+  private readonly storage: StorageLike;
+
+  constructor(options: SaveStoreOptions<T>) {
+    this.gameId = options.gameId;
+    this.version = Math.max(1, Math.trunc(options.version));
+    this.key = `${this.gameId}.save.v${this.version}`;
+    this.defaults = cloneData(options.defaults);
+    this.migrateFn = options.migrate;
+
+    const dev = options.devMode ?? detectBrowserDevQuery();
+    const resolved = resolveStorageBackend(dev, options.storage);
+    this.storage = resolved.backend;
+    this.isEphemeral = resolved.isEphemeral;
+  }
+
+  load(): T {
+    try {
+      const raw = this.storage.getItem(this.key);
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw);
+        const merged = reconcileWithDefaults(parsed, this.defaults);
+        if (merged !== null) {
+          return merged;
+        }
+      } else if (this.migrateFn !== undefined && this.version > 1) {
+        for (let oldVer = this.version - 1; oldVer >= 1; oldVer--) {
+          const oldRaw = this.storage.getItem(`${this.gameId}.save.v${oldVer}`);
+          if (oldRaw !== null) {
+            const oldParsed: unknown = JSON.parse(oldRaw);
+            const migrated = this.migrateFn(oldParsed, oldVer);
+            const merged = reconcileWithDefaults(migrated, this.defaults);
+            if (merged !== null) {
+              this.save(merged);
+              return merged;
+            }
+          }
+        }
+      }
+    } catch {
+      // Corrupted JSON or blocked storage: safely fall back to cloned defaults.
+    }
+    return cloneData(this.defaults);
+  }
+
+  save(data: T): T {
+    const snapshot = cloneData(data);
+    try {
+      this.storage.setItem(this.key, JSON.stringify(snapshot));
+    } catch {
+      // Quota or permission errors must never crash gameplay.
+    }
+    return snapshot;
+  }
+
+  update(updater: (current: T) => T): T {
+    const next = updater(this.load());
+    return this.save(next);
+  }
+
+  reset(): T {
+    try {
+      this.storage.removeItem(this.key);
+    } catch {
+      // Ignore storage removal errors.
+    }
+    return cloneData(this.defaults);
+  }
+}
+
+export function createSaveStore<T>(options: SaveStoreOptions<T>): SaveStore<T> {
+  return new SaveStore<T>(options);
+}

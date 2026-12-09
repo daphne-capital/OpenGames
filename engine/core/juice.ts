@@ -1,0 +1,221 @@
+/**
+ * Deterministic visual game-feel ("juice") controller:
+ * hitstop, value-noise trauma camera shake, entity flash & squash/stretch, and screen flash.
+ * Pure TypeScript — zero DOM or non-deterministic clocks.
+ */
+
+import { clamp, lerp } from './math.ts';
+import { valueNoise2D } from './rng.ts';
+import type { EntityJuiceModifier, JuiceInterface } from './types.ts';
+
+export interface JuiceOptions {
+  readonly reducedMotion?: boolean;
+  readonly seed?: number;
+  readonly maxShakePx?: number;
+  readonly maxShakeAngleRad?: number;
+  readonly traumaDecayPerSec?: number;
+}
+
+interface EntityModifierState {
+  flashColor: number;
+  flashRemainingSec: number;
+  flashTotalSec: number;
+  startScaleX: number;
+  startScaleY: number;
+  squashRemainingSec: number;
+  squashTotalSec: number;
+}
+
+const IDENTITY_MODIFIER: EntityJuiceModifier = Object.freeze({
+  scaleX: 1,
+  scaleY: 1,
+  flashColor: 0xffffff,
+  flashMix: 0,
+});
+
+const ZERO_SHAKE = Object.freeze({ x: 0, y: 0, angle: 0 });
+const ZERO_SCREEN_FLASH = Object.freeze({ colorHex: 0x000000, alpha: 0 });
+
+export function createJuice(opts?: JuiceOptions): JuiceInterface {
+  const reducedMotion = Boolean(opts?.reducedMotion);
+  const seed = (opts?.seed ?? 0x51a7e) >>> 0;
+  const maxShakePx = opts?.maxShakePx ?? 16;
+  const maxShakeAngleRad = opts?.maxShakeAngleRad ?? 0.06;
+  const traumaDecay = opts?.traumaDecayPerSec ?? 1.8;
+
+  let hitstopRemainingSec = 0;
+  let trauma = 0;
+  let visualTimeSec = 0;
+
+  let screenColorHex = 0xffffff;
+  let screenPeakAlpha = 0;
+  let screenRemainingSec = 0;
+  let screenTotalSec = 0;
+
+  const entityStates = new Map<string, EntityModifierState>();
+
+  function getOrCreateEntity(entityId: string): EntityModifierState {
+    let state = entityStates.get(entityId);
+    if (state === undefined) {
+      state = {
+        flashColor: 0xffffff,
+        flashRemainingSec: 0,
+        flashTotalSec: 0,
+        startScaleX: 1,
+        startScaleY: 1,
+        squashRemainingSec: 0,
+        squashTotalSec: 0,
+      };
+      entityStates.set(entityId, state);
+    }
+    return state;
+  }
+
+  function hitstop(durationMs: number): void {
+    if (!Number.isFinite(durationMs) || durationMs <= 0) return;
+    const sec = durationMs / 1000;
+    if (sec > hitstopRemainingSec) {
+      hitstopRemainingSec = sec;
+    }
+  }
+
+  function shake(addedTrauma: number): void {
+    if (reducedMotion || !Number.isFinite(addedTrauma) || addedTrauma <= 0) {
+      return;
+    }
+    trauma = clamp(trauma + addedTrauma, 0, 1);
+  }
+
+  function flash(entityId: string, colorHex = 0xffffff, durationMs = 120): void {
+    if (!entityId || !Number.isFinite(durationMs) || durationMs <= 0) return;
+    const sec = durationMs / 1000;
+    const state = getOrCreateEntity(entityId);
+    state.flashColor = colorHex >>> 0;
+    state.flashRemainingSec = sec;
+    state.flashTotalSec = sec;
+  }
+
+  function squash(entityId: string, scaleX: number, scaleY: number, durationMs = 150): void {
+    if (!entityId || !Number.isFinite(durationMs) || durationMs <= 0) return;
+    const sec = durationMs / 1000;
+    const state = getOrCreateEntity(entityId);
+    const motionFactor = reducedMotion ? 0.35 : 1;
+    state.startScaleX = lerp(1, scaleX, motionFactor);
+    state.startScaleY = lerp(1, scaleY, motionFactor);
+    state.squashRemainingSec = sec;
+    state.squashTotalSec = sec;
+  }
+
+  function screenFlash(colorHex: number, alpha = 0.6, durationMs = 180): void {
+    if (!Number.isFinite(durationMs) || durationMs <= 0) return;
+    const maxAllowedAlpha = reducedMotion ? 0.15 : 1;
+    screenColorHex = colorHex >>> 0;
+    screenPeakAlpha = clamp(alpha, 0, maxAllowedAlpha);
+    screenTotalSec = durationMs / 1000;
+    screenRemainingSec = screenTotalSec;
+  }
+
+  function getEntityModifier(entityId: string): EntityJuiceModifier {
+    const state = entityStates.get(entityId);
+    if (state === undefined) {
+      return IDENTITY_MODIFIER;
+    }
+    const flashMix =
+      state.flashTotalSec > 0 && state.flashRemainingSec > 0
+        ? clamp(state.flashRemainingSec / state.flashTotalSec, 0, 1)
+        : 0;
+
+    let scaleX = 1;
+    let scaleY = 1;
+    if (state.squashTotalSec > 0 && state.squashRemainingSec > 0) {
+      const t = clamp(state.squashRemainingSec / state.squashTotalSec, 0, 1);
+      const ease = t * t;
+      scaleX = lerp(1, state.startScaleX, ease);
+      scaleY = lerp(1, state.startScaleY, ease);
+    }
+
+    return {
+      scaleX,
+      scaleY,
+      flashColor: state.flashColor,
+      flashMix,
+    };
+  }
+
+  function getShakeOffset(): { readonly x: number; readonly y: number; readonly angle: number } {
+    if (reducedMotion || trauma <= 0) {
+      return ZERO_SHAKE;
+    }
+    const intensity = trauma * trauma;
+    const x = maxShakePx * intensity * valueNoise2D(seed, visualTimeSec * 28, 11.3);
+    const y = maxShakePx * intensity * valueNoise2D(seed, visualTimeSec * 28, 47.9);
+    const angle = maxShakeAngleRad * intensity * valueNoise2D(seed, visualTimeSec * 24, 93.7);
+    return { x, y, angle };
+  }
+
+  function getScreenFlash(): { readonly colorHex: number; readonly alpha: number } {
+    if (screenRemainingSec <= 0 || screenTotalSec <= 0 || screenPeakAlpha <= 0) {
+      return ZERO_SCREEN_FLASH;
+    }
+    const ratio = clamp(screenRemainingSec / screenTotalSec, 0, 1);
+    return {
+      colorHex: screenColorHex,
+      alpha: screenPeakAlpha * ratio,
+    };
+  }
+
+  function stepVisuals(realDtSec: number): void {
+    if (!Number.isFinite(realDtSec) || realDtSec <= 0) return;
+    visualTimeSec += realDtSec;
+    trauma = Math.max(0, trauma - traumaDecay * realDtSec);
+
+    if (screenRemainingSec > 0) {
+      screenRemainingSec = Math.max(0, screenRemainingSec - realDtSec);
+    }
+
+    for (const [id, state] of entityStates) {
+      if (state.flashRemainingSec > 0) {
+        state.flashRemainingSec = Math.max(0, state.flashRemainingSec - realDtSec);
+      }
+      if (state.squashRemainingSec > 0) {
+        state.squashRemainingSec = Math.max(0, state.squashRemainingSec - realDtSec);
+      }
+      if (state.flashRemainingSec <= 0 && state.squashRemainingSec <= 0) {
+        entityStates.delete(id);
+      }
+    }
+  }
+
+  function consumeHitstop(simDtSec: number): boolean {
+    if (hitstopRemainingSec <= 0) {
+      return false;
+    }
+    const dt = Number.isFinite(simDtSec) && simDtSec > 0 ? simDtSec : 0;
+    hitstopRemainingSec = Math.max(0, hitstopRemainingSec - dt);
+    return true;
+  }
+
+  function reset(): void {
+    hitstopRemainingSec = 0;
+    trauma = 0;
+    visualTimeSec = 0;
+    screenRemainingSec = 0;
+    screenTotalSec = 0;
+    screenPeakAlpha = 0;
+    entityStates.clear();
+  }
+
+  return {
+    hitstop,
+    shake,
+    flash,
+    squash,
+    screenFlash,
+    getEntityModifier,
+    getShakeOffset,
+    getScreenFlash,
+    stepVisuals,
+    consumeHitstop,
+    reset,
+  };
+}

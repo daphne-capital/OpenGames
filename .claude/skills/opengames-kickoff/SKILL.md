@@ -1,0 +1,75 @@
+---
+name: opengames-kickoff
+description: Bootstrap from a repo link, parse the 5 prompt slots, run the 5-question multiple-choice kickoff only for blank axes, write DESIGN.md, and launch the 3-wave asset-first OpenGames studio workflow.
+license: MIT
+---
+
+# OpenGames Kickoff — Link Bootstrap, 5-Slot Prompt Parser & Multi-Wave Studio Plan
+
+Use this skill whenever the user pastes an OpenGames link or asks to design, scaffold, or remix a 2D or 3D browser game. Canonical one-shot prompt grammar:
+
+```text
+create <game> with <style> — <gameplay> — to <prototype|polished|flagship> quality, to <demo|production>
+```
+
+## 1. Link Bootstrap (If Not Already Inside `OpenGames`)
+
+If the user pasted an OpenGames repository URL outside the workspace:
+1. Clone into `opengames` (or the current empty directory): `git clone <REPO_URL> opengames` and `cd opengames`.
+2. Install dependencies: `npm install` (on Windows PowerShell where `.ps1` scripts are restricted, run `npm.cmd install`).
+3. Read `AGENTS.md` and proceed immediately to Section 2.
+
+## 2. Parse the 5 Prompt Slots (Skip Questions Already Answered!)
+
+Extract every design choice already stated in the user's prompt across these 5 canonical slots:
+
+1. **`game`**: `title`, kebab-case `slug`, `mode` (`2d` | `3d`), and `genre`
+2. **`style`**: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`) + custom palette, material, and HUD theme notes
+3. **`gameplay`**: core verb, minute-1 hook, telegraphed enemies/hazards (`>= 0.5s` wind-up), 3-minute escalation arc, win/lose rules (recorded in `games/<slug>/DESIGN.md`)
+4. **`quality`** (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
+5. **`target`** (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
+
+> **CRITICAL ANTI-NAGGING RULE**:
+> If the user already specified **`game` + `style` + `gameplay`** in their prompt (or asked for autonomous / zero-questions mode), **do NOT ask redundant multiple-choice questions**! Fill sensible defaults (`quality = polished`, `target = demo`, `lang = en`, matching `MusicMoodId`) for any minor omitted slot, print a concise 3-line studio blueprint summary, and start building Wave 1 immediately.
+
+## 3. 5-Question Multiple-Choice Blueprint (Only When Major Axes Are Blank)
+
+When major axes (`game`, `style`, or `gameplay`) are left open, ask **only the unresolved questions (up to 5) in ONE single batch**:
+- Prefer your harness's native interactive question tool (`ask_question`, `AskUserQuestion`, `request_user_input`, `AskQuestion`, `ask_followup_question`), placing your recommended option first.
+- In plain-text terminals without a question tool, print the **4-Line Quick Blueprint Card** accepting shorthand replies like `1a 2a 3a 4a 5a` (or `1a 2c 3a 4a` / `defaults`):
+
+```text
+Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a 5a`) or `defaults`:
+1. Dimension & Camera: (a*) 2D top-down arena  (b) 2D side-view platformer  (c) 3D isometric tactical  (d) 3D chase/flight
+2. Genre & Visuals:    (a*) Swarm Action [neon-cyber]  (b) Platformer [sunny-stylized]  (c) Defense [tactical-clean]  (d) Puzzle [retro-crt]  (e) Space [orbital-hdr]
+3. Controls, Music & Target: (4a*) Universal + arcade-drive  (4b) One-Hand + cozy-chiptune  (4c) Precision + synthwave-pulse  |  (5a*) Demo [polished]  (5b) Production [Stages 1-4]
+```
+
+### Full 5-Question Axis Options
+
+1. **Q1 — Dimension & Camera**: `2d` top-down arena | `2d` side-view platformer | `3d` isometric tactical | `3d` chase/flight
+2. **Q2 — Genre & Minute-1 Hook**: `Swarm Survivor / Action` | `Precision Platformer` | `Tower / Base Defense` | `Physics / Grid Puzzle` | `Flight / Space Combat`
+3. **Q3 — Visual Preset (`VisualPresetId`)**: `neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`
+4. **Q4 — Controls & Audio Mood**: `Universal KB+Mouse+Gamepad+Mobile Touch` | `Mouse/Tap One-Hand` | `KB+Gamepad Precision`; `MusicMoodId`: `arcade-drive` | `synthwave-pulse` | `cozy-chiptune` | `tactical-ambient`
+5. **Q5 — Scope, Quality & Language**: `demo` (3–10 min Escalating Slice) vs `production` (Multi-World + Boss Full Game, `polished` or `flagship`); `en` default vs `--i18n en,zh,...`
+
+## 4. Scaffold & Execute the 3-Wave Studio Pipeline (`quality` × `target`)
+
+1. **Scaffold the cartridge**:
+   ```bash
+   node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d> --preset <style> --music <mood> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
+   ```
+   (Add `--i18n en,zh,...` when multi-language is requested.)
+2. **Author `games/<slug>/DESIGN.md`**: Lock down the minute-1 hook, hero screen scale (`>= 48 px`, or `>= 64–96 px` for action/platformers at `1280×720`), 5 depth layers, tight HDR bloom budget (`threshold >= 0.88`, `strength <= 0.26`), actor asset roster (`GalleryEntrySpec[]`), bespoke `mountHud` theme, `>= 0.5s` enemy telegraph table, 3-minute wave/biome progression arc, and 4-device `ActionBinding` controls.
+3. **Execute Wave-by-Wave (`polished` & `flagship` NEVER ship primitive shapes!)**:
+   - **Wave 1 — Real Assets & Pedestal Gallery Proof**:
+     Build beveled/sculpted 3D `.glb.gz` meshes (`loadNormalizedGlb`) & pre-rendered 2D lit sprite sheets via `node tools/blender.mjs` (`tools/blender/og_blender_kit.py`), procedural PBR/terrain textures via `node tools/art.mjs` / `bakeTerrain` / `bakeProceduralPbrMaterial`, or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` articulated rigs with contact shadows. Implement `?scene=gallery`, run `node tools/gallery.mjs <slug> --json`, and **open `games/<slug>/.shots/gallery.png` with `Read` BEFORE assembling gameplay**.
+   - **Wave 2 — Pure Deterministic Sim, Telegraphed AI & Skill Bots**:
+     Implement pure `src/sim/` & `src/content/` (`<= 900` LOC per domain module), `>= 0.5s` enemy attack wind-up telegraphs, 3-minute progression escalation, and multi-skill `botInput` (`ctx.skill`). Pass `node tools/audit.mjs <slug> --json` and `node tools/sim.mjs <slug> --steps 1800 --bot --json`.
+   - **Wave 3 — 5-Layer World, Bespoke `mountHud`, WebAudio & Blind Critic Gate**:
+     Assemble the 5-layer lit renderer, world-themed `src/ui/hud.ts` (`cartridge.mountHud`), `visualMetrics`, and layered `onAudio` SFX + adaptive music. Pass `node tools/build.mjs <slug> --json` and `node tools/review.mjs <slug> --json` (20-stage `check.mjs`), then **spawn a fresh read-only subagent with `.agents/skills/opengames-critic/SKILL.md`** to audit `.shots/review/*.png` against the 12-Point Rejection Rubric!
+4. **Target Scope & External Export**:
+   - **`prototype`**: Greybox mechanics test only (`sim.mjs` + `check.mjs --quick`).
+   - **`target = demo`** *(Stage 1 / Gate 1)*: Deliver the blind-critic-approved 3–10 minute playable slice (`games/<slug>/dist/index.html`).
+   - **`target = production`** *(Stages 1 → 4 / Gate 2)*: Prove Stage 1 Demo FIRST, then **continue automatically without stopping** through Stage 2 (`opengames-scale`: `ContentRegistry` worlds/bosses + `branch.mjs` parallel subagents), Stage 3 (`sim.mjs --sweep 100` + `SaveStore` + `i18n`), and Stage 4 (`opengames-publish`: `tour.mjs` + 20-stage `review.mjs` + fresh blind `opengames-critic` + `pack.mjs`).
+   - **Export Anywhere**: `node tools/pack.mjs <slug> --target single --out <target-dir> --json` (or `--target pages|itch|portal|pwa`).

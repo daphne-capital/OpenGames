@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenGames — Local Gallery &amp; Live Demo Workbench</title>
+  <style>
+    :root {
+      --bg-0: #060912;
+      --bg-1: #0b1120;
+      --bg-2: #111a2e;
+      --bg-3: #18243d;
+      --border: #1e2d4a;
+      --border-hi: #334e7b;
+      --text-0: #f8fafc;
+      --text-1: #cbd5e1;
+      --text-2: #7c8fb5;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: var(--bg-0); color: var(--text-0);
+      font-family: var(--sans); font-size: 13px; overflow: hidden;
+    }
+    button, input, select, a.btn {
+      font-family: inherit; font-size: 12px; color: var(--text-0);
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 10px; outline: none; transition: border-color 0.14s, background 0.14s;
+    }
+    button, a.btn { cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    button:hover, a.btn:hover { border-color: var(--border-hi); background: var(--bg-3); }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #e0f2fe; }
+    button.active-warn { background: rgba(251, 191, 36, 0.16); border-color: var(--amber); color: #fef3c7; }
+    button.primary, a.btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: #38bdf8; font-weight: 600; }
+    button.primary:hover, a.btn.primary:hover { filter: brightness(1.1); }
+    input[type="text"], input[type="number"], select { padding: 5px 8px; background: var(--bg-0); }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 14px; background: var(--bg-1); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 3px;
+      background: linear-gradient(135deg, var(--accent), var(--emerald));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    }
+    .brand-sub { font-weight: 500; font-size: 12px; color: var(--text-2); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .workspace {
+      display: grid; grid-template-columns: 270px 1fr 340px; height: calc(100vh - 48px); overflow: hidden;
+    }
+    .workspace.gallery-only { grid-template-columns: 270px 1fr; }
+
+    /* Left Sidebar */
+    .sidebar {
+      background: var(--bg-1); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .filter-row { display: flex; gap: 5px; }
+    .filter-row button { flex: 1; justify-content: center; padding: 4px 6px; font-size: 11px; }
+    .game-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .game-item {
+      padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-2); cursor: pointer; transition: border-color 0.14s, transform 0.1s;
+    }
+    .game-item:hover { border-color: var(--border-hi); }
+    .game-item.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.09); }
+    .game-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .game-item-title { font-weight: 600; font-size: 13px; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badges { display: flex; gap: 4px; flex-wrap: wrap; }
+    .badge {
+      font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 1px 6px; border-radius: 999px; background: var(--bg-3); color: var(--text-1); border: 1px solid var(--border);
+    }
+    .badge.m-2d { color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
+    .badge.m-3d { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); }
+    .badge.st-release { color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
+    .game-item-sub { font-size: 11px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Gallery Grid View */
+    .gallery-panel { padding: 20px; overflow-y: auto; background: radial-gradient(circle at 50% 0%, #101b33, var(--bg-0) 65%); }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.16s, transform 0.16s;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .card-thumb {
+      height: 158px; background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .card-thumb-fallback {
+      font-family: var(--mono); font-size: 12px; color: var(--accent); text-align: center;
+      padding: 12px; opacity: 0.9;
+    }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .card-desc { font-size: 12px; color: var(--text-1); line-height: 1.45; margin: 0; flex: 1; }
+    .card-footer { display: flex; gap: 8px; margin-top: 4px; }
+
+    /* Center Stage */
+    .stage-col { display: flex; flex-direction: column; background: var(--bg-0); overflow: hidden; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 12px; background: var(--bg-1); border-bottom: 1px solid var(--border);
+    }
+    .tool-group { display: flex; align-items: center; gap: 4px; padding-right: 8px; border-right: 1px solid var(--border); }
+    .tool-group:last-child { border-right: none; padding-right: 0; }
+    .tool-label { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-2); margin-right: 2px; }
+    .stage-wrap {
+      flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; background: radial-gradient(circle at center, #0d1629 0%, #05070e 100%);
+    }
+    .iframe-shell {
+      position: relative; background: #000; border: 1px solid var(--border-hi);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7); border-radius: 6px; overflow: hidden;
+      transform-origin: center center;
+    }
+    .iframe-shell.fit { width: 100%; height: 100%; border: none; border-radius: 0; box-shadow: none; }
+    iframe#gameFrame { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+
+    /* Right Telemetry & ASCII Radar */
+    .inspector {
+      background: var(--bg-1); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 10px; gap: 10px;
+    }
+    .panel { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .panel-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-2); margin: 0 0 8px 0; display: flex; align-items: center; justify-content: space-between;
+    }
+    .radar-box {
+      font-family: var(--mono); font-size: 12px; line-height: 1.22; letter-spacing: 0.08em;
+      background: #040811; color: var(--emerald); border: 1px solid #13322b; border-radius: 6px;
+      padding: 8px 10px; margin: 0; white-space: pre; overflow-x: auto;
+      text-shadow: 0 0 6px rgba(52, 211, 153, 0.35);
+    }
+    .radar-legend { font-family: var(--mono); font-size: 10px; color: var(--text-2); margin-top: 6px; }
+    .hud-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .kv { background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+    .kv-k { font-size: 10px; color: var(--text-2); text-transform: uppercase; }
+    .kv-v { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .json-dump {
+      font-family: var(--mono); font-size: 11px; line-height: 1.35; color: var(--text-1);
+      background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px; margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .warn-pill { color: #000; background: var(--amber); padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+    .ok-pill { color: #032219; background: var(--emerald); padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+    .empty-state {
+      max-width: 520px; margin: 48px auto; text-align: center; padding: 28px;
+      background: var(--bg-1); border: 1px dashed var(--border-hi); border-radius: 12px;
+    }
+    .empty-state code {
+      display: block; margin-top: 10px; padding: 10px; border-radius: 6px;
+      background: var(--bg-0); font-family: var(--mono); color: var(--accent); font-size: 12px;
+    }
+    .howto-list { margin: 0; padding-left: 16px; color: var(--text-1); font-size: 12px; line-height: 1.45; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px solid rgba(30, 45, 74, 0.5); }
+    .ctrl-row:last-child { border-bottom: none; }
+    .ctrl-k { font-family: var(--mono); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>OpenGames</span>
+        <span class="brand-sub">Portal Gallery &amp; Live Demo Workbench</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnViewGallery" type="button">Gallery Grid</button>
+        <button id="btnViewWorkbench" type="button" class="active">Live Workbench</button>
+        <button id="btnRefreshCatalog" type="button" title="Rescan games/*/game.json">Refresh Catalog</button>
+        <a id="btnDownloadHtml" class="btn primary" href="#" download style="display:none;">Download Single-File HTML</a>
+      </div>
+    </header>
+
+    <div id="workspace" class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <input id="searchInput" type="text" placeholder="Filter games by title, genre, preset..." />
+          <div class="filter-row">
+            <button type="button" data-mode="all" class="mode-filter active">All</button>
+            <button type="button" data-mode="2d" class="mode-filter">2D</button>
+            <button type="button" data-mode="3d" class="mode-filter">3D</button>
+          </div>
+        </div>
+        <div id="gameList" class="game-list"></div>
+      </aside>
+
+      <!-- Gallery Grid View -->
+      <main id="galleryPanel" class="gallery-panel" style="display:none;">
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </main>
+
+      <!-- Live Workbench Center Stage -->
+      <main id="stageCol" class="stage-col">
+        <div class="toolbar">
+          <div class="tool-group">
+            <span class="tool-label">Viewport</span>
+            <button type="button" class="vp-btn active" data-vp="1280x720">Desktop 1280×720</button>
+            <button type="button" class="vp-btn" data-vp="844x390">Mobile 844×390</button>
+            <button type="button" class="vp-btn" data-vp="390x844">Portrait 390×844</button>
+            <button type="button" class="vp-btn" data-vp="fit">Fit</button>
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">Sim</span>
+            <button id="btnBot" type="button" title="Toggle autonomous botInput">Bot: OFF</button>
+            <button id="btnGod" type="button" title="Toggle God Mode invulnerability">God: OFF</button>
+            <button id="btnPause" type="button">Pause</button>
+            <button id="btnStepFrame" type="button" title="Step +1 tick (1/60s)">+1 Frame</button>
+            <button id="btnStepSec" type="button" title="Step +1.0 second">+1s</button>
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">Seed</span>
+            <input id="seedInput" type="number" value="42" style="width:70px;" />
+            <button id="btnRestartSeed" type="button">Restart</button>
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">Scene</span>
+            <input id="sceneInput" type="text" placeholder="scene id" style="width:86px;" />
+            <button id="btnJumpScene" type="button">Jump</button>
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">i18n</span>
+            <select id="langSelect"><option value="en">en</option></select>
+            <button id="btnPseudoLang" type="button" title="Toggle ?lang=xx box pseudolocale">?lang=xx</button>
+            <button id="btnRebuild" type="button" title="Bundle dist/index.html via esbuild">Rebuild</button>
+          </div>
+        </div>
+
+        <div id="stageWrap" class="stage-wrap">
+          <div id="emptyStage" class="empty-state" style="display:none;">
+            <h3 style="margin:0 0 8px 0;">No Games in Catalog Yet</h3>
+            <p style="color:var(--text-1);margin:0;">Scaffold your first 2D or 3D cartridge from the terminal:</p>
+            <code>node tools/new-game.mjs neon-drift --mode 2d --preset neon-cyber --json</code>
+          </div>
+          <div id="iframeShell" class="iframe-shell" style="width:1280px;height:720px;display:none;">
+            <iframe id="gameFrame" title="OpenGames Live Stage" allow="autoplay; fullscreen; gamepad"></iframe>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Live Telemetry & 24x12 ASCII Radar -->
+      <aside id="inspectorCol" class="inspector">
+        <section class="panel">
+          <div class="panel-title">
+            <span>24×12 ASCII Spatial Radar</span>
+            <span id="hookStatus" class="warn-pill">IDLE</span>
+          </div>
+          <pre id="asciiRadar" class="radar-box">........................
+........................
+........................
+........WAITING.........
+..........FOR...........
+.......CARTRIDGE........
+........................
+........................
+........................
+........................
+........................
+........................</pre>
+          <div class="radar-legend">@ Player · E Enemy · $ Pickup · * Goal · ! Hazard · # Solid · . Shot</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Live Telemetry HUD</span>
+            <span id="warnBadge" class="ok-pill">0 WARN</span>
+          </div>
+          <div id="hudGrid" class="hud-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>renderToText() JSON Snapshot</span>
+          </div>
+          <pre id="jsonDump" class="json-dump">{}</pre>
+        </section>
+
+        <section id="guidePanel" class="panel">
+          <div class="panel-title"><span>How to Play &amp; Controls</span></div>
+          <ol id="howToList" class="howto-list"></ol>
+          <div id="controlsList" style="margin-top:8px;"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="./catalog.js"></script>
+  <script>
+    (() => {
+      const state = {
+        games: Array.isArray(window.OPENGAMES_CATALOG) ? window.OPENGAMES_CATALOG : [],
+        filterText: '',
+        filterMode: 'all',
+        view: 'workbench',
+        selectedSlug: null,
+        viewport: '1280x720',
+        bot: false,
+        god: false,
+        paused: false,
+        lang: 'en',
+      };
+
+      const el = (id) => document.getElementById(id);
+      const workspace = el('workspace');
+      const gameList = el('gameList');
+      const galleryPanel = el('galleryPanel');
+      const galleryGrid = el('galleryGrid');
+      const stageCol = el('stageCol');
+      const inspectorCol = el('inspectorCol');
+      const stageWrap = el('stageWrap');
+      const iframeShell = el('iframeShell');
+      const emptyStage = el('emptyStage');
+      const gameFrame = el('gameFrame');
+      const btnDownload = el('btnDownloadHtml');
+
+      function getHook() {
+        try { return gameFrame.contentWindow && gameFrame.contentWindow.__GAME__; }
+        catch { return null; }
+      }
+
+      function currentGame() {
+        return state.games.find((g) => g.slug === state.selectedSlug || g.id === state.selectedSlug) || null;
+      }
+
+      function filteredGames() {
+        const q = state.filterText.trim().toLowerCase();
+        return state.games.filter((g) => {
+          if (state.filterMode !== 'all' && g.mode !== state.filterMode) return false;
+          if (!q) return true;
+          const hay = `${g.title} ${g.slug} ${g.genre} ${g.preset} ${g.description}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function setView(view) {
+        state.view = view;
+        el('btnViewGallery').classList.toggle('active', view === 'gallery');
+        el('btnViewWorkbench').classList.toggle('active', view === 'workbench');
+        if (view === 'gallery') {
+          workspace.classList.add('gallery-only');
+          galleryPanel.style.display = '';
+          stageCol.style.display = 'none';
+          inspectorCol.style.display = 'none';
+        } else {
+          workspace.classList.remove('gallery-only');
+          galleryPanel.style.display = 'none';
+          stageCol.style.display = '';
+          inspectorCol.style.display = '';
+          fitStageScale();
+        }
+      }
+
+      function fitStageScale() {
+        if (state.viewport === 'fit') {
+          iframeShell.classList.add('fit');
+          iframeShell.style.width = '100%';
+          iframeShell.style.height = '100%';
+          iframeShell.style.transform = 'none';
+          return;
+        }
+        iframeShell.classList.remove('fit');
+        const [w, h] = state.viewport.split('x').map(Number);
+        iframeShell.style.width = `${w}px`;
+        iframeShell.style.height = `${h}px`;
+        const rect = stageWrap.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - 24);
+        const availH = Math.max(120, rect.height - 24);
+        const scale = Math.min(1, availW / w, availH / h);
+        iframeShell.style.transform = `scale(${scale.toFixed(4)})`;
+      }
+
+      function syncToggleButtons() {
+        const bBot = el('btnBot');
+        bBot.textContent = `Bot: ${state.bot ? 'ON' : 'OFF'}`;
+        bBot.classList.toggle('active', state.bot);
+        const bGod = el('btnGod');
+        bGod.textContent = `God: ${state.god ? 'ON' : 'OFF'}`;
+        bGod.classList.toggle('active-warn', state.god);
+        const bPause = el('btnPause');
+        bPause.textContent = state.paused ? 'Resume' : 'Pause';
+        bPause.classList.toggle('active', state.paused);
+        el('btnPseudoLang').classList.toggle('active', state.lang === 'xx');
+      }
+
+      function buildIframeSrc(game) {
+        const params = new URLSearchParams();
+        params.set('dev', '1');
+        if (state.bot) { params.set('auto', '1'); params.set('bot', '1'); }
+        if (state.god) params.set('god', '1');
+        if (state.lang) params.set('lang', state.lang);
+        const seedVal = Number(el('seedInput').value);
+        if (Number.isFinite(seedVal)) params.set('seed', String(seedVal));
+        const sc = el('sceneInput').value.trim();
+        if (sc) params.set('scene', sc);
+        params.set('_t', String(Date.now()));
+        return `${game.distPath}?${params.toString()}`;
+      }
+
+      function loadSelectedGame() {
+        const game = currentGame();
+        if (!game) {
+          iframeShell.style.display = 'none';
+          emptyStage.style.display = '';
+          btnDownload.style.display = 'none';
+          return;
+        }
+        emptyStage.style.display = 'none';
+        iframeShell.style.display = '';
+        btnDownload.style.display = '';
+        btnDownload.href = game.distPath;
+        btnDownload.setAttribute('download', `${game.slug}.html`);
+
+        // Populate languages dropdown
+        const langs = Array.from(new Set([...(game.languages || ['en']), 'xx']));
+        if (!langs.includes(state.lang)) state.lang = langs[0] || 'en';
+        const sel = el('langSelect');
+        sel.innerHTML = '';
+        for (const code of langs) {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = code === 'xx' ? 'xx (box)' : code;
+          opt.selected = code === state.lang;
+          sel.appendChild(opt);
+        }
+
+        // Populate How to Play & Controls
+        const howTo = el('howToList');
+        howTo.innerHTML = '';
+        for (const step of game.howToPlay || []) {
+          const li = document.createElement('li');
+          li.textContent = step;
+          howTo.appendChild(li);
+        }
+        const ctrls = el('controlsList');
+        ctrls.innerHTML = '';
+        for (const c of game.controls || []) {
+          const row = document.createElement('div');
+          row.className = 'ctrl-row';
+          const kStr = Array.isArray(c.keys) ? c.keys.join(' / ') : c.keys;
+          row.innerHTML = `<span></span><span class="ctrl-k"></span>`;
+          row.children[0].textContent = c.action;
+          row.children[1].textContent = kStr;
+          ctrls.appendChild(row);
+        }
+
+        state.paused = false;
+        syncToggleButtons();
+        gameFrame.src = buildIframeSrc(game);
+        fitStageScale();
+      }
+
+      function selectGame(slug, switchToWorkbench = true) {
+        state.selectedSlug = slug;
+        const url = new URL(window.location.href);
+        url.searchParams.set('game', slug);
+        window.history.replaceState({}, '', url);
+        renderSidebar();
+        loadSelectedGame();
+        if (switchToWorkbench && state.view !== 'workbench') setView('workbench');
+      }
+
+      function renderSidebar() {
+        const list = filteredGames();
+        gameList.innerHTML = '';
+        for (const g of list) {
+          const div = document.createElement('div');
+          div.className = `game-item${g.slug === state.selectedSlug ? ' selected' : ''}`;
+          div.innerHTML = `
+            <div class="game-item-top">
+              <span class="game-item-title"></span>
+              <div class="badges">
+                <span class="badge m-${g.mode === '3d' ? '3d' : '2d'}">${g.mode}</span>
+                <span class="badge st-${g.stage}">${g.stage}</span>
+              </div>
+            </div>
+            <div class="game-item-sub"></div>
+          `;
+          div.querySelector('.game-item-title').textContent = g.title;
+          div.querySelector('.game-item-sub').textContent = `${g.genre} · ${g.preset}${g.distKb ? ` · ${g.distKb} KB` : ''}`;
+          div.addEventListener('click', () => selectGame(g.slug, true));
+          gameList.appendChild(div);
+        }
+
+        galleryGrid.innerHTML = '';
+        if (list.length === 0) {
+          galleryGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3 style="margin:0 0 8px 0;">No Matching Games</h3><p style="color:var(--text-1);margin:0;">Run <code>node tools/new-game.mjs &lt;slug&gt; --json</code> to create a game.</p></div>`;
+          return;
+        }
+        for (const g of list) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const thumbHtml = g.thumbPath
+            ? `<img src="${g.thumbPath}" alt="" loading="lazy" />`
+            : `<div class="card-thumb-fallback">[${g.mode.toUpperCase()} · ${g.preset}]<br/><strong>${g.slug}</strong></div>`;
+          card.innerHTML = `
+            <div class="card-thumb">${thumbHtml}</div>
+            <div class="card-body">
+              <div class="badges">
+                <span class="badge m-${g.mode === '3d' ? '3d' : '2d'}">${g.mode}</span>
+                <span class="badge">${g.genre}</span>
+                <span class="badge">${g.quality || 'polished'}</span>
+                <span class="badge st-${g.stage}">${g.target || g.stage}</span>
+              </div>
+              <h3 class="card-title"></h3>
+              <p class="card-desc"></p>
+              <div class="card-footer">
+                <button type="button" class="primary launch-btn" style="flex:1;justify-content:center;">Open Workbench</button>
+                <a class="btn dl-btn" download>HTML</a>
+              </div>
+            </div>
+          `;
+          card.querySelector('.card-title').textContent = g.title;
+          card.querySelector('.card-desc').textContent = g.description;
+          card.querySelector('.launch-btn').addEventListener('click', () => selectGame(g.slug, true));
+          const dl = card.querySelector('.dl-btn');
+          dl.href = g.distPath;
+          dl.setAttribute('download', `${g.slug}.html`);
+          galleryGrid.appendChild(card);
+        }
+      }
+
+      function renderHudEntries(snap) {
+        const grid = el('hudGrid');
+        const pairs = [
+          ['Mode', snap.mode],
+          ['Score', snap.score],
+          ['Tick / Time', `${snap.tick} (${Number(snap.time || 0).toFixed(1)}s)`],
+          ['Entities', Array.isArray(snap.entities) ? snap.entities.length : 0],
+          ['Seed / Lang', `${snap.seed} · ${snap.lang}`],
+        ];
+        if (snap.wave !== undefined) pairs.push(['Wave', snap.wave]);
+        if (snap.level !== undefined) pairs.push(['Level', snap.level]);
+        if (snap.objective) pairs.push(['Objective', snap.objective]);
+        if (snap.hud && typeof snap.hud === 'object') {
+          for (const [k, v] of Object.entries(snap.hud)) pairs.push([k, v]);
+        }
+        grid.innerHTML = '';
+        for (const [k, v] of pairs) {
+          const item = document.createElement('div');
+          item.className = 'kv';
+          item.innerHTML = `<div class="kv-k"></div><div class="kv-v"></div>`;
+          item.children[0].textContent = k;
+          item.children[1].textContent = String(v);
+          grid.appendChild(item);
+        }
+      }
+
+      function pollTelemetry() {
+        const hook = getHook();
+        const statusEl = el('hookStatus');
+        if (!hook || !hook.ready || typeof hook.renderToText !== 'function') {
+          statusEl.textContent = hook ? 'BOOTING' : 'IDLE';
+          statusEl.className = 'warn-pill';
+          return;
+        }
+        try {
+          const snap = hook.renderToText();
+          statusEl.textContent = 'READY';
+          statusEl.className = 'ok-pill';
+          if (Array.isArray(snap.asciiMinimap) && snap.asciiMinimap.length > 0) {
+            el('asciiRadar').textContent = snap.asciiMinimap.join('\n');
+          }
+          const wCount = Array.isArray(snap.warnings) ? snap.warnings.length : 0;
+          const wb = el('warnBadge');
+          wb.textContent = `${wCount} WARN`;
+          wb.className = wCount > 0 ? 'warn-pill' : 'ok-pill';
+          renderHudEntries(snap);
+          const compact = { ...snap };
+          delete compact.asciiMinimap;
+          el('jsonDump').textContent = JSON.stringify(compact, null, 2);
+        } catch {
+          statusEl.textContent = 'ERR';
+          statusEl.className = 'warn-pill';
+        }
+      }
+
+      async function refreshCatalog(useApi = false) {
+        if (useApi || state.games.length === 0) {
+          try {
+            const r = await fetch('/api/catalog', { cache: 'no-store' });
+            if (r.ok) {
+              const j = await r.json();
+              if (Array.isArray(j.entries)) state.games = j.entries;
+            }
+          } catch {
+            /* Static file hosting fallback uses window.OPENGAMES_CATALOG */
+          }
+        }
+        const fromQuery = new URLSearchParams(window.location.search).get('game');
+        if (!state.selectedSlug || !state.games.some((g) => g.slug === state.selectedSlug)) {
+          const hit = fromQuery && state.games.find((g) => g.slug === fromQuery || g.id === fromQuery);
+          state.selectedSlug = hit ? hit.slug : (state.games[0]?.slug ?? null);
+        }
+        renderSidebar();
+        loadSelectedGame();
+      }
+
+      // Wire UI controls
+      el('btnViewGallery').addEventListener('click', () => setView('gallery'));
+      el('btnViewWorkbench').addEventListener('click', () => setView('workbench'));
+      el('btnRefreshCatalog').addEventListener('click', () => refreshCatalog(true));
+      el('searchInput').addEventListener('input', (e) => { state.filterText = e.target.value; renderSidebar(); });
+
+      for (const btn of document.querySelectorAll('.mode-filter')) {
+        btn.addEventListener('click', () => {
+          for (const b of document.querySelectorAll('.mode-filter')) b.classList.remove('active');
+          btn.classList.add('active');
+          state.filterMode = btn.dataset.mode;
+          renderSidebar();
+        });
+      }
+
+      for (const btn of document.querySelectorAll('.vp-btn')) {
+        btn.addEventListener('click', () => {
+          for (const b of document.querySelectorAll('.vp-btn')) b.classList.remove('active');
+          btn.classList.add('active');
+          state.viewport = btn.dataset.vp;
+          fitStageScale();
+        });
+      }
+
+      el('btnBot').addEventListener('click', () => {
+        state.bot = !state.bot;
+        syncToggleButtons();
+        const h = getHook();
+        if (h?.setBot) h.setBot(state.bot);
+      });
+
+      el('btnGod').addEventListener('click', () => {
+        state.god = !state.god;
+        syncToggleButtons();
+        const h = getHook();
+        if (h?.setGod) h.setGod(state.god);
+      });
+
+      el('btnPause').addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncToggleButtons();
+        const h = getHook();
+        if (h?.setPaused) h.setPaused(state.paused);
+      });
+
+      el('btnStepFrame').addEventListener('click', () => {
+        const h = getHook();
+        if (!h) return;
+        state.paused = true;
+        syncToggleButtons();
+        h.setPaused?.(true);
+        h.step?.(1 / 60);
+        pollTelemetry();
+      });
+
+      el('btnStepSec').addEventListener('click', () => {
+        const h = getHook();
+        if (!h) return;
+        state.paused = true;
+        syncToggleButtons();
+        h.setPaused?.(true);
+        h.step?.(1);
+        pollTelemetry();
+      });
+
+      el('btnRestartSeed').addEventListener('click', () => {
+        const seed = Number(el('seedInput').value) || 42;
+        const h = getHook();
+        if (h?.restart) {
+          h.restart(seed);
+          h.setBot?.(state.bot);
+          h.setGod?.(state.god);
+          pollTelemetry();
+        } else {
+          loadSelectedGame();
+        }
+      });
+
+      el('btnJumpScene').addEventListener('click', () => {
+        const sc = el('sceneInput').value.trim();
+        if (!sc) return;
+        const h = getHook();
+        if (h?.setScene) {
+          h.setScene(sc);
+          pollTelemetry();
+        } else {
+          loadSelectedGame();
+        }
+      });
+
+      el('langSelect').addEventListener('change', (e) => {
+        state.lang = e.target.value;
+        syncToggleButtons();
+        loadSelectedGame();
+      });
+
+      el('btnPseudoLang').addEventListener('click', () => {
+        state.lang = state.lang === 'xx' ? 'en' : 'xx';
+        syncToggleButtons();
+        loadSelectedGame();
+      });
+
+      el('btnRebuild').addEventListener('click', async () => {
+        const g = currentGame();
+        if (!g) return;
+        const btn = el('btnRebuild');
+        btn.textContent = 'Building...';
+        try {
+          await fetch(`/api/build?slug=${encodeURIComponent(g.slug)}`);
+        } catch { /* static host fallback */ }
+        btn.textContent = 'Rebuild';
+        loadSelectedGame();
+      });
+
+      gameFrame.addEventListener('load', () => {
+        const h = getHook();
+        if (h) {
+          if (state.bot) h.setBot?.(true);
+          if (state.god) h.setGod?.(true);
+        }
+        pollTelemetry();
+      });
+
+      new ResizeObserver(() => fitStageScale()).observe(stageWrap);
+      setInterval(pollTelemetry, 100);
+      refreshCatalog();
+    })();
+  </script>
+</body>
+</html>

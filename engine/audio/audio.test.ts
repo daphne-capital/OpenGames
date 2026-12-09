@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { SfxPresetId } from '../core/types.ts';
+import { createAudioDirector } from './audio-director.ts';
+import { MUSIC_MOOD_IDS } from './music-sequencer.ts';
+import { SFX_PRESET_IDS, synthesizeSfxBuffer } from './sfx-presets.ts';
+
+const EXPECTED_PRESETS: readonly SfxPresetId[] = [
+  'jump',
+  'land',
+  'shoot',
+  'laser',
+  'hit',
+  'explosion',
+  'coin',
+  'powerup',
+  'dash',
+  'alarm',
+  'victory',
+  'gameover',
+  'uiClick',
+  'uiHover',
+];
+
+function analyzePcm(buf: Float32Array): { rms: number; peak: number; hasNonFinite: boolean } {
+  let sumSq = 0;
+  let peak = 0;
+  let hasNonFinite = false;
+  for (let i = 0; i < buf.length; i++) {
+    const v = buf[i] ?? 0;
+    if (!Number.isFinite(v)) {
+      hasNonFinite = true;
+      continue;
+    }
+    const a = Math.abs(v);
+    if (a > peak) peak = a;
+    sumSq += v * v;
+  }
+  const rms = buf.length > 0 ? Math.sqrt(sumSq / buf.length) : 0;
+  return { rms, peak, hasNonFinite };
+}
+
+describe('synthesizeSfxBuffer', () => {
+  it('covers all 14 SfxPresetId presets with rich, finite, clipping-free PCM', () => {
+    assert.equal(SFX_PRESET_IDS.length, 14);
+    assert.deepEqual(SFX_PRESET_IDS, EXPECTED_PRESETS);
+
+    for (const preset of EXPECTED_PRESETS) {
+      const pcm = synthesizeSfxBuffer(preset, 44100);
+      assert.ok(pcm instanceof Float32Array, `${preset} should return Float32Array`);
+      assert.ok(pcm.length > 500, `${preset} buffer should have audible length`);
+
+      const { rms, peak, hasNonFinite } = analyzePcm(pcm);
+      assert.equal(hasNonFinite, false, `${preset} must contain zero NaN/Infinity samples`);
+      assert.ok(rms > 0.02, `${preset} rms (${rms.toFixed(4)}) must exceed 0.02`);
+      assert.ok(peak < 0.85 && peak < 0.98, `${preset} peak (${peak.toFixed(4)}) must be < 0.85`);
+    }
+  });
+
+  it('respects pitch and volume options and remains deterministic', () => {
+    const a = synthesizeSfxBuffer('coin', 48000, { pitch: 1.2, volume: 0.5 });
+    const b = synthesizeSfxBuffer('coin', 48000, { pitch: 1.2, volume: 0.5 });
+    assert.deepEqual(a, b);
+
+    const { rms, peak, hasNonFinite } = analyzePcm(a);
+    assert.equal(hasNonFinite, false);
+    assert.ok(rms > 0.02);
+    assert.ok(peak < 0.5);
+
+    const muted = synthesizeSfxBuffer('jump', 22050, { volume: 0 });
+    assert.equal(analyzePcm(muted).peak, 0);
+  });
+});
+
+describe('createAudioDirector in Node', () => {
+  it('gracefully no-ops in headless Node without browser globals', () => {
+    assert.equal(MUSIC_MOOD_IDS.length, 4);
+    const audio = createAudioDirector({ muted: false });
+    audio.unlock();
+    audio.sfx('jump', { pan: -0.4, pitch: 1.05 });
+    audio.setMusic({ mood: 'arcade-drive', intensity: 0.7, active: true });
+    audio.setVolumes({ master: 0.6, music: 0.5, sfx: 0.8 });
+    assert.deepEqual(audio.getVolumes(), {
+      master: 0.6,
+      music: 0.5,
+      sfx: 0.8,
+      muted: false,
+    });
+    audio.stopMusic();
+    audio.dispose();
+  });
+});

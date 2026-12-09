@@ -1,0 +1,459 @@
+/**
+ * OpenGames Browser Runtime & Cartridge Entrypoint (`defineGame` + `startGame`).
+ * - `defineGame(cartridge)` is 100% pure & Node-safe for `tools/sim.mjs` and unit tests.
+ * - `startGame(cartridge)` boots the full browser loop, 4-device input, WebAudio, UI shell,
+ *   URL query sandbox (?dev=1&auto=1&bot=1&manual=1&seed=...), and window.__GAME__ hooks.
+ */
+
+import { createAudioDirector } from '../audio/audio-director.ts';
+import { createBotInputAdapter, createInputManager } from '../input/input-manager.ts';
+import { createI18n } from '../ui/i18n.ts';
+import { createGameShell } from '../ui/shell.ts';
+import { validateCartridge } from './diagnostics.ts';
+import { buildTextSnapshot, mountWindowHarness, PlayerStuckTracker } from './harness-bridge.ts';
+import { createJuice } from './juice.ts';
+import { EventQueue } from './pool.ts';
+import { createRng } from './rng.ts';
+import type {
+  BespokeHudHandle,
+  GameCartridge,
+  GameMode,
+  InputSnapshot,
+  QualityTier,
+  RenderFrameContext,
+  VisualMetrics,
+  VisualPresetId,
+  WindowGameHook,
+} from './types.ts';
+
+const MAX_ACCUM_STEPS = 5;
+
+export function defineGame<TWorld, TAction extends string = string, TEvent = unknown, TRenderer = unknown>(
+  cartridge: GameCartridge<TWorld, TAction, TEvent, TRenderer>,
+): GameCartridge<TWorld, TAction, TEvent, TRenderer> {
+  validateCartridge(cartridge);
+  return cartridge;
+}
+
+interface ParsedUrlFlags {
+  readonly dev: boolean;
+  readonly auto: boolean;
+  readonly bot: boolean;
+  readonly god: boolean;
+  readonly manual: boolean;
+  readonly mute: boolean;
+  readonly hud: boolean;
+  readonly ads: boolean;
+  readonly seed: number;
+  readonly ffSec: number;
+  readonly scene: string | null;
+  readonly quality: QualityTier | null;
+  readonly preset: VisualPresetId | null;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+function parseUrlFlags(search: string): ParsedUrlFlags {
+  const sp = new URLSearchParams(search);
+  const params: Record<string, string> = {};
+  sp.forEach((v, k) => { params[k] = v; });
+  const seedRaw = Number(sp.get('seed'));
+  const ffRaw = Number(sp.get('ff'));
+  const q = sp.get('quality');
+  const quality: QualityTier | null =
+    q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : null;
+  const p = sp.get('preset');
+  const preset: VisualPresetId | null =
+    p === 'neon-cyber' || p === 'sunny-stylized' || p === 'retro-crt' || p === 'tactical-clean' || p === 'orbital-hdr'
+      ? p
+      : null;
+  return {
+    dev: sp.get('dev') === '1',
+    auto: sp.get('auto') === '1',
+    bot: sp.get('bot') === '1',
+    god: sp.get('god') === '1' || sp.get('god') === '2',
+    manual: sp.get('manual') === '1',
+    mute: sp.get('mute') === '1',
+    hud: sp.get('hud') !== '0',
+    ads: sp.get('ads') !== '0',
+    seed: Number.isFinite(seedRaw) && sp.has('seed') ? (seedRaw >>> 0) : 1,
+    ffSec: Number.isFinite(ffRaw) && ffRaw > 0 ? Math.min(ffRaw, 600) : 0,
+    scene: sp.get('scene'),
+    quality,
+    preset,
+    params,
+  };
+}
+
+function ensureDomLayers(): { canvas: HTMLCanvasElement; overlay: HTMLCanvasElement; uiRoot: HTMLElement } {
+  let canvas = document.getElementById('game') as HTMLCanvasElement | null;
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'game';
+    document.body.appendChild(canvas);
+  }
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;z-index:1';
+
+  let overlay = document.getElementById('overlay') as HTMLCanvasElement | null;
+  if (!overlay) {
+    overlay = document.createElement('canvas');
+    overlay.id = 'overlay';
+    document.body.appendChild(overlay);
+  }
+  overlay.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2';
+
+  let uiRoot = document.getElementById('ui') as HTMLElement | null;
+  if (!uiRoot) {
+    uiRoot = document.createElement('div');
+    uiRoot.id = 'ui';
+    document.body.appendChild(uiRoot);
+  }
+  uiRoot.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+  document.documentElement.style.cssText = 'margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05070d';
+  document.body.style.cssText = 'margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05070d;user-select:none';
+  return { canvas, overlay, uiRoot };
+}
+
+export interface RunningGameHandle {
+  dispose(): void;
+}
+
+export function startGame<TWorld, TAction extends string = string, TEvent = unknown, TRenderer = unknown>(
+  cartridge: GameCartridge<TWorld, TAction, TEvent, TRenderer>,
+): RunningGameHandle {
+  validateCartridge(cartridge);
+  const flags = parseUrlFlags(window.location.search);
+  const tickRate = cartridge.meta.tickRate ?? 60;
+  const fixedDt = 1 / tickRate;
+  const activePreset: VisualPresetId = flags.preset ?? cartridge.meta.preset ?? 'neon-cyber';
+
+  const { canvas, overlay, uiRoot } = ensureDomLayers();
+  const i18n = createI18n(cartridge.meta, window.location.search);
+  const audio = createAudioDirector({ muted: flags.mute });
+  const input = createInputManager({ target: canvas, uiRoot, actions: cartridge.actions });
+  const botAdapter = createBotInputAdapter(cartridge.actions);
+
+  let seed = flags.seed;
+  let botEnabled = flags.bot;
+  let godEnabled = flags.god;
+  let activeScene = flags.scene;
+  let mode: GameMode = flags.auto ? 'playing' : 'title';
+  let tick = 0;
+  let simTime = 0;
+  let realTime = 0;
+  let accum = 0;
+  let rafId = 0;
+  let lastRafMs = 0;
+
+  let simRng = createRng(seed);
+  let botRng = createRng((seed ^ 0x9e3779b9) >>> 0);
+  const events = new EventQueue<TEvent>();
+  const recentEventLog: string[] = [];
+  const stuckTracker = new PlayerStuckTracker();
+  let juice = createJuice({ seed });
+
+  const createFreshWorld = (): TWorld => {
+    tick = 0;
+    simTime = 0;
+    accum = 0;
+    events.clear();
+    recentEventLog.length = 0;
+    stuckTracker.reset();
+    juice.reset();
+    input.reset();
+    botAdapter.reset();
+    simRng = createRng(seed);
+    botRng = createRng((seed ^ 0x9e3779b9) >>> 0);
+    return cartridge.createWorld({ seed, rng: simRng, godMode: godEnabled, scene: activeScene, params: flags.params });
+  };
+
+  let world = createFreshWorld();
+
+  const shell = createGameShell({
+    uiRoot,
+    canvas,
+    meta: cartridge.meta,
+    i18n,
+    audio,
+    initialMode: mode,
+    preset: activePreset,
+    quality: flags.quality ?? 'high',
+    hudVisible: flags.hud,
+    customHud: Boolean(cartridge.mountHud),
+    onStart: () => {
+      mode = 'playing';
+      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      cartridge.lifecycle?.onGameplayStart?.();
+    },
+    onPause: () => {
+      mode = 'paused';
+      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.2, active: true });
+      cartridge.lifecycle?.onGameplayStop?.();
+    },
+    onResume: () => {
+      mode = 'playing';
+      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      cartridge.lifecycle?.onGameplayStart?.();
+    },
+    onRestart: () => {
+      world = createFreshWorld();
+      mode = 'playing';
+      shell.setMode('playing', cartridge.inspect(world));
+      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      cartridge.lifecycle?.onGameplayStart?.();
+    },
+    onReducedMotionChange: (rm) => { juice = createJuice({ reducedMotion: rm, seed }); },
+  });
+
+  audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: mode === 'playing' ? 0.55 : 0.25, active: true });
+
+  const rendererState = cartridge.setupRenderer ? cartridge.setupRenderer(canvas, overlay, cartridge.meta) : (null as TRenderer);
+  document.getElementById('boot')?.remove();
+  if (cartridge.setupRenderer && rendererState === null) {
+    shell.showFatalError(i18n.t('noWebgl'));
+  }
+
+  let bespokeHud: BespokeHudHandle<TWorld> | null = null;
+  if (cartridge.mountHud) {
+    bespokeHud = cartridge.mountHud({
+      hudRoot: shell.customHudRoot,
+      get lang() { return i18n.getLang(); },
+      t: (k, vars) => i18n.t(k, vars),
+      openPause: () => shell.openPause(),
+      openSettings: () => shell.openSettingsModal(),
+      restart: () => shell.triggerRestart(),
+    });
+  }
+
+  const advanceOneTick = (): void => {
+    if (juice.consumeHitstop(fixedDt)) return;
+    let snap: InputSnapshot<TAction>;
+    if (botEnabled && cartridge.botInput) {
+      botAdapter.beginTick();
+      cartridge.botInput(world, botAdapter.mutable, { rng: botRng, tick, time: simTime, skill: 0.85 });
+      snap = botAdapter.commitTick(canvas.clientWidth || 1280, canvas.clientHeight || 720);
+    } else {
+      snap = input.poll();
+    }
+    cartridge.stepWorld(world, snap, {
+      tick,
+      dt: fixedDt,
+      time: simTime,
+      seed,
+      rng: simRng,
+      godMode: godEnabled,
+      emit: (ev) => {
+        events.emit(ev);
+        if (recentEventLog.length >= 16) recentEventLog.shift();
+        recentEventLog.push(typeof ev === 'string' ? ev : JSON.stringify(ev));
+      },
+    });
+    tick += 1;
+    simTime = tick * fixedDt;
+    const insp = cartridge.inspect(world);
+    stuckTracker.observe(insp.entities, mode === 'playing');
+    if (insp.outcome === 'gameover' || insp.outcome === 'victory') {
+      mode = insp.outcome;
+      audio.sfx(insp.outcome === 'victory' ? 'victory' : 'gameover');
+      shell.setMode(mode, insp);
+      cartridge.lifecycle?.onGameplayStop?.();
+    }
+  };
+
+  const drawFrame = (alpha: number, visualDt: number): void => {
+    juice.stepVisuals(visualDt);
+    const drained = events.drain();
+    if (drained.length > 0 && cartridge.onAudio) {
+      cartridge.onAudio(drained, audio, world);
+    }
+    const insp = cartridge.inspect(world);
+    shell.updateHud(insp);
+    bespokeHud?.update(world, insp, mode);
+    if (cartridge.render && (rendererState !== null || !cartridge.setupRenderer)) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, canvas.clientWidth || window.innerWidth || 1280);
+      const h = Math.max(1, canvas.clientHeight || window.innerHeight || 720);
+      const frame: RenderFrameContext = {
+        canvas,
+        overlayCanvas: overlay,
+        width: w,
+        height: h,
+        dpr,
+        alpha,
+        time: simTime,
+        realTime,
+        mode,
+        preset: activePreset,
+        quality: shell.getQuality(),
+        reducedMotion: shell.getReducedMotion(),
+        hudVisible: flags.hud,
+        juice,
+        lang: i18n.getLang(),
+        t: (k, vars) => i18n.t(k, vars),
+      };
+      cartridge.render(world, frame, rendererState as TRenderer, drained);
+    }
+  };
+
+  if (flags.ffSec > 0) {
+    mode = 'playing';
+    shell.setMode('playing');
+    const ffTicks = Math.round(flags.ffSec * tickRate);
+    for (let i = 0; i < ffTicks; i++) {
+      if (ffTicks - i === 12) events.clear();
+      advanceOneTick();
+    }
+  }
+  drawFrame(1, 0);
+
+  const onKeyPause = (e: KeyboardEvent): void => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (mode === 'playing') { mode = 'paused'; shell.setMode('paused', cartridge.inspect(world)); }
+      else if (mode === 'paused') { mode = 'playing'; shell.setMode('playing', cartridge.inspect(world)); }
+    }
+  };
+  const onVisChange = (): void => {
+    if (!flags.dev && document.hidden && mode === 'playing') {
+      mode = 'paused';
+      shell.setMode('paused', cartridge.inspect(world));
+    }
+  };
+  window.addEventListener('keydown', onKeyPause);
+  document.addEventListener('visibilitychange', onVisChange);
+
+  const hook: WindowGameHook = {
+    ready: true,
+    step(seconds: number) {
+      const totalTicks = Math.max(0, Math.round(seconds * tickRate));
+      if (mode === 'title' && flags.auto) { mode = 'playing'; shell.setMode('playing'); }
+      for (let i = 0; i < totalTicks; i++) {
+        if (totalTicks > 18 && totalTicks - i === 12) events.clear();
+        if (mode === 'playing') advanceOneTick();
+        else if ((mode === 'gameover' || mode === 'victory') && botEnabled) {
+          world = createFreshWorld();
+          mode = 'playing';
+          shell.setMode('playing');
+        }
+      }
+      realTime += Math.max(0, seconds);
+      drawFrame(1, Math.max(0, seconds));
+      return hook.info();
+    },
+    info() {
+      const insp = cartridge.inspect(world);
+      return {
+        gameId: cartridge.meta.id,
+        mode,
+        tick,
+        time: +simTime.toFixed(4),
+        lang: i18n.getLang(),
+        score: insp.score,
+        wave: insp.wave,
+        level: insp.level,
+        quality: shell.getQuality(),
+      };
+    },
+    renderToText() {
+      return buildTextSnapshot({
+        gameId: cartridge.meta.id,
+        mode,
+        tick,
+        time: simTime,
+        seed,
+        lang: i18n.getLang(),
+        inspection: cartridge.inspect(world),
+        recentEvents: recentEventLog,
+        stuckTicks: stuckTracker.stuckTicks,
+      });
+    },
+    visualMetrics(): VisualMetrics {
+      const hasStageMetrics = rendererState as { getVisualMetrics?: () => Partial<VisualMetrics>; stage?: { getVisualMetrics?: () => Partial<VisualMetrics> } } | null;
+      const fromStage = hasStageMetrics?.getVisualMetrics?.() ?? hasStageMetrics?.stage?.getVisualMetrics?.() ?? {};
+      const fromCart = rendererState !== null ? (cartridge.visualMetrics?.(world, rendererState) ?? {}) : {};
+      const insp = cartridge.inspect(world);
+      const player = insp.entities.find((e) => e.tag === 'player' && e.active !== false);
+      const vpW = Math.max(1, canvas.clientWidth || window.innerWidth || 1280);
+      const vpH = Math.max(1, canvas.clientHeight || window.innerHeight || 720);
+      const bw = Math.max(1e-3, insp.bounds.maxX - insp.bounds.minX);
+      const bh = Math.max(1e-3, insp.bounds.maxY - insp.bounds.minY);
+      const fitScale = Math.min(vpW / bw, vpH / bh);
+      const estW = player ? ((player.w ?? (player.radius !== undefined ? player.radius * 2 : 0)) * fitScale) : 0;
+      const estH = player ? ((player.h ?? (player.radius !== undefined ? player.radius * 2 : 0)) * fitScale) : 0;
+      const heroW = fromCart.heroScreenWidthPx ?? fromStage.heroScreenWidthPx ?? estW;
+      const heroH = fromCart.heroScreenHeightPx ?? fromStage.heroScreenHeightPx ?? estH;
+      return {
+        backend: fromCart.backend ?? fromStage.backend ?? cartridge.meta.mode,
+        heroScreenWidthPx: +heroW.toFixed(1),
+        heroScreenHeightPx: +heroH.toFixed(1),
+        heroScreenSizePx: +Math.max(heroW, heroH, fromCart.heroScreenSizePx ?? fromStage.heroScreenSizePx ?? 0).toFixed(1),
+        boundTextures: fromCart.boundTextures ?? fromStage.boundTextures ?? 0,
+        litMaterialsOrSubparts: fromCart.litMaterialsOrSubparts ?? fromStage.litMaterialsOrSubparts ?? 0,
+        rawPrimitiveActors: fromCart.rawPrimitiveActors ?? fromStage.rawPrimitiveActors ?? 0,
+        depthLayers: fromCart.depthLayers ?? fromStage.depthLayers ?? 1,
+        trianglesOrInstances: fromCart.trianglesOrInstances ?? fromStage.trianglesOrInstances ?? 0,
+        bloomThreshold: fromCart.bloomThreshold ?? fromStage.bloomThreshold ?? 0.9,
+        bloomStrength: fromCart.bloomStrength ?? fromStage.bloomStrength ?? 0.22,
+        debugGridActive: fromCart.debugGridActive ?? fromStage.debugGridActive ?? false,
+        bespokeHudMounted: Boolean(bespokeHud),
+      };
+    },
+    dispatchAction(action: string, durationMs = 100) {
+      if (mode === 'title') { mode = 'playing'; shell.setMode('playing'); }
+      input.injectSyntheticAction(action, Math.max(1, Math.round((durationMs / 1000) * tickRate)));
+    },
+    restart(newSeed?: number) {
+      if (newSeed !== undefined) seed = newSeed >>> 0;
+      world = createFreshWorld();
+      mode = 'playing';
+      shell.setMode('playing', cartridge.inspect(world));
+      drawFrame(1, 0);
+    },
+    setBot(enabled: boolean) { botEnabled = Boolean(enabled); },
+    setGod(enabled: boolean) { godEnabled = Boolean(enabled); },
+    setPaused(paused: boolean) {
+      mode = paused ? 'paused' : 'playing';
+      shell.setMode(mode, cartridge.inspect(world));
+    },
+    setScene(scene: string) {
+      activeScene = scene || null;
+      world = createFreshWorld();
+      mode = 'playing';
+      shell.setMode('playing', cartridge.inspect(world));
+      drawFrame(1, 0);
+    },
+    world: () => world,
+  };
+  mountWindowHarness(hook);
+
+  const onRaf = (nowMs: number): void => {
+    rafId = window.requestAnimationFrame(onRaf);
+    const rawDt = lastRafMs > 0 ? Math.min(0.25, Math.max(0, (nowMs - lastRafMs) / 1000)) : fixedDt;
+    lastRafMs = nowMs;
+    if (flags.manual) return;
+    realTime += rawDt;
+    if (mode === 'playing') {
+      accum += rawDt;
+      let steps = 0;
+      while (accum >= fixedDt && steps < MAX_ACCUM_STEPS) {
+        advanceOneTick();
+        accum -= fixedDt;
+        steps += 1;
+      }
+      if (steps === MAX_ACCUM_STEPS) accum = 0;
+    }
+    drawFrame(mode === 'playing' ? accum / fixedDt : 1, rawDt);
+  };
+  rafId = window.requestAnimationFrame(onRaf);
+
+  return {
+    dispose() {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyPause);
+      document.removeEventListener('visibilitychange', onVisChange);
+      bespokeHud?.dispose?.();
+      if (rendererState !== null) cartridge.disposeRenderer?.(rendererState);
+      input.dispose();
+      shell.dispose();
+      audio.dispose();
+    },
+  };
+}

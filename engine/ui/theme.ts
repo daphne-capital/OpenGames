@@ -1,0 +1,247 @@
+import type { VisualPresetId } from '../core/types.ts';
+
+export interface PresetThemeTokens {
+  readonly accent: string;
+  readonly accent2: string;
+  readonly accentInk: string;
+  readonly fg: string;
+  readonly muted: string;
+  readonly surface: string;
+  readonly surfaceStrong: string;
+  readonly btnBg: string;
+  readonly border: string;
+  readonly backdrop: string;
+  readonly glow: string;
+  readonly radius: string;
+  readonly radiusSm: string;
+  readonly font: string;
+}
+
+const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+
+export const VISUAL_PRESET_THEMES: Readonly<Record<VisualPresetId, PresetThemeTokens>> = {
+  'neon-cyber': {
+    accent: '#00f0ff',
+    accent2: '#ff2a85',
+    accentInk: '#04121c',
+    fg: '#f4f8ff',
+    muted: '#b8cae8',
+    surface: 'rgba(10, 15, 30, 0.80)',
+    surfaceStrong: 'rgba(10, 15, 30, 0.92)',
+    btnBg: 'rgba(22, 32, 58, 0.92)',
+    border: 'rgba(0, 240, 255, 0.36)',
+    backdrop: 'rgba(5, 8, 18, 0.62)',
+    glow: 'rgba(0, 240, 255, 0.35)',
+    radius: '16px',
+    radiusSm: '10px',
+    font: SANS_FONT,
+  },
+  'sunny-stylized': {
+    accent: '#ffb703',
+    accent2: '#38bdf8',
+    accentInk: '#141104',
+    fg: '#fffdf7',
+    muted: '#d6e2f0',
+    surface: 'rgba(18, 30, 48, 0.80)',
+    surfaceStrong: 'rgba(18, 30, 48, 0.92)',
+    btnBg: 'rgba(30, 46, 72, 0.94)',
+    border: 'rgba(255, 183, 3, 0.42)',
+    backdrop: 'rgba(10, 18, 32, 0.56)',
+    glow: 'rgba(255, 183, 3, 0.32)',
+    radius: '20px',
+    radiusSm: '12px',
+    font: SANS_FONT,
+  },
+  'retro-crt': {
+    accent: '#39ff88',
+    accent2: '#ffcc33',
+    accentInk: '#04160b',
+    fg: '#eafff2',
+    muted: '#a7dbb8',
+    surface: 'rgba(7, 17, 11, 0.86)',
+    surfaceStrong: 'rgba(7, 17, 11, 0.95)',
+    btnBg: 'rgba(14, 32, 21, 0.95)',
+    border: 'rgba(57, 255, 136, 0.45)',
+    backdrop: 'rgba(3, 10, 6, 0.68)',
+    glow: 'rgba(57, 255, 136, 0.30)',
+    radius: '8px',
+    radiusSm: '6px',
+    font: MONO_FONT,
+  },
+  'tactical-clean': {
+    accent: '#ff8a2b',
+    accent2: '#5cc8ff',
+    accentInk: '#170b02',
+    fg: '#f5f7fa',
+    muted: '#c0cad6',
+    surface: 'rgba(16, 21, 28, 0.84)',
+    surfaceStrong: 'rgba(16, 21, 28, 0.94)',
+    btnBg: 'rgba(28, 36, 48, 0.95)',
+    border: 'rgba(255, 138, 43, 0.40)',
+    backdrop: 'rgba(8, 11, 16, 0.64)',
+    glow: 'rgba(255, 138, 43, 0.28)',
+    radius: '10px',
+    radiusSm: '6px',
+    font: SANS_FONT,
+  },
+  'orbital-hdr': {
+    accent: '#7dd3fc',
+    accent2: '#fbbf24',
+    accentInk: '#06131f',
+    fg: '#f8fafc',
+    muted: '#cbd5e1',
+    surface: 'rgba(9, 13, 24, 0.82)',
+    surfaceStrong: 'rgba(9, 13, 24, 0.93)',
+    btnBg: 'rgba(20, 28, 48, 0.94)',
+    border: 'rgba(125, 211, 252, 0.38)',
+    backdrop: 'rgba(4, 6, 14, 0.64)',
+    glow: 'rgba(125, 211, 252, 0.32)',
+    radius: '16px',
+    radiusSm: '10px',
+    font: SANS_FONT,
+  },
+};
+
+const STYLE_ID = 'og-shell-theme';
+
+const SHELL_CSS = `
+.og-shell, .og-shell * { box-sizing: border-box; }
+.og-shell {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  font-family: var(--og-font, ${SANS_FONT}); font-size: 16px; line-height: 1.4;
+  color: var(--og-fg, #f8fafc); user-select: none; z-index: 10;
+}
+.og-hidden { display: none !important; }
+.og-hud {
+  position: absolute; top: 12px; left: 16px; right: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  pointer-events: none; z-index: 12;
+}
+.og-hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.og-chip {
+  background: var(--og-surface); border: 1px solid var(--og-border);
+  border-radius: var(--og-radius-sm); padding: 6px 12px; font-size: 16px; font-weight: 700;
+  color: var(--og-fg); backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0,0,0,0.32);
+  white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
+}
+.og-chip-accent { border-color: var(--og-accent); }
+.og-icon-btn {
+  pointer-events: auto; min-width: 44px; min-height: 40px; padding: 6px 12px;
+  font-size: 16px; font-weight: 800; font-family: inherit; color: var(--og-fg);
+  background: var(--og-surface-strong); border: 1px solid var(--og-border);
+  border-radius: var(--og-radius-sm); cursor: pointer; backdrop-filter: blur(10px);
+}
+.og-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: var(--og-backdrop); pointer-events: auto; overflow: hidden; z-index: 15;
+}
+.og-card {
+  width: min(520px, 92vw); max-height: calc(100% - 12px); overflow-y: auto;
+  background: var(--og-surface-strong); border: 1px solid var(--og-border);
+  border-radius: var(--og-radius); padding: 24px 26px; backdrop-filter: blur(16px);
+  box-shadow: 0 20px 52px rgba(0,0,0,0.6); display: flex; flex-direction: column;
+  gap: 14px; text-align: center;
+}
+.og-card-top { display: flex; justify-content: flex-end; gap: 8px; min-height: 0; }
+.og-title {
+  margin: 0; font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.12;
+  letter-spacing: -0.02em; color: var(--og-fg); text-shadow: 0 2px 18px var(--og-glow);
+}
+.og-subtitle { margin: 0; font-size: 18px; color: var(--og-muted); }
+.og-hint { margin: 0; font-size: 16px; font-weight: 700; color: var(--og-accent); }
+.og-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 2px; }
+.og-btn {
+  min-height: 46px; padding: 10px 22px; font-size: 17px; font-weight: 700; font-family: inherit;
+  border-radius: var(--og-radius-sm); border: 1px solid var(--og-border);
+  background: var(--og-btn-bg); color: var(--og-fg); cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.14s ease;
+}
+.og-btn:hover, .og-icon-btn:hover { border-color: var(--og-accent); }
+.og-btn:active, .og-icon-btn:active { transform: scale(0.97); }
+.og-btn-primary {
+  background: var(--og-accent); color: var(--og-accent-ink); border-color: transparent;
+  box-shadow: 0 4px 18px var(--og-glow);
+}
+.og-shell :focus-visible, .og-shell .og-focused {
+  outline: 3px solid var(--og-accent); outline-offset: 2px;
+}
+.og-shell .og-btn-primary:focus-visible, .og-shell .og-btn-primary.og-focused {
+  outline: 3px solid #ffffff; outline-offset: 3px;
+}
+.og-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.og-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 16px; font-weight: 600; color: var(--og-fg);
+}
+.og-slider { width: 170px; height: 24px; accent-color: var(--og-accent); cursor: pointer; }
+.og-select {
+  min-height: 38px; padding: 4px 10px; font-size: 16px; font-weight: 600; font-family: inherit;
+  color: var(--og-fg); background: var(--og-btn-bg); border: 1px solid var(--og-border);
+  border-radius: var(--og-radius-sm); cursor: pointer;
+}
+.og-check { width: 22px; height: 22px; accent-color: var(--og-accent); cursor: pointer; }
+.og-section-label { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: var(--og-accent); text-align: left; }
+.og-table { width: 100%; border-collapse: collapse; font-size: 16px; text-align: left; }
+.og-table td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 16px; }
+.og-kbd { font-family: ${MONO_FONT}; font-size: 16px; font-weight: 700; color: var(--og-accent); text-align: right; }
+.og-howto-list { margin: 0; padding-left: 20px; text-align: left; font-size: 16px; color: var(--og-muted); }
+.og-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+[data-og-mode]:not([data-og-mode="playing"]) .og-touch-layer { display: none !important; }
+.og-touch-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 11;
+  touch-action: none; user-select: none;
+}
+.og-touch-stick {
+  position: absolute; left: 22px; bottom: 22px; width: 122px; height: 122px; border-radius: 50%;
+  background: rgba(10, 16, 28, 0.46); border: 2px solid var(--og-border);
+  display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none;
+}
+.og-touch-knob {
+  width: 50px; height: 50px; border-radius: 50%; background: var(--og-accent); opacity: 0.86;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.45); pointer-events: none;
+}
+.og-touch-buttons {
+  position: absolute; right: 22px; bottom: 26px; display: flex; gap: 14px;
+  align-items: flex-end; pointer-events: none;
+}
+.og-touch-btn {
+  width: 66px; height: 66px; border-radius: 50%; background: rgba(10, 16, 28, 0.64);
+  border: 2px solid var(--og-accent); color: var(--og-fg); font-size: 16px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: auto; touch-action: none; user-select: none; cursor: pointer;
+}
+.og-touch-btn.og-active { background: var(--og-accent); color: var(--og-accent-ink); transform: scale(0.94); }
+`;
+
+export function applyVisualPreset(target: HTMLElement, preset: VisualPresetId = 'neon-cyber'): void {
+  const t = VISUAL_PRESET_THEMES[preset] ?? VISUAL_PRESET_THEMES['neon-cyber'];
+  target.dataset['ogPreset'] = preset;
+  const s = target.style;
+  s.setProperty('--og-accent', t.accent);
+  s.setProperty('--og-accent-2', t.accent2);
+  s.setProperty('--og-accent-ink', t.accentInk);
+  s.setProperty('--og-fg', t.fg);
+  s.setProperty('--og-muted', t.muted);
+  s.setProperty('--og-surface', t.surface);
+  s.setProperty('--og-surface-strong', t.surfaceStrong);
+  s.setProperty('--og-btn-bg', t.btnBg);
+  s.setProperty('--og-border', t.border);
+  s.setProperty('--og-backdrop', t.backdrop);
+  s.setProperty('--og-glow', t.glow);
+  s.setProperty('--og-radius', t.radius);
+  s.setProperty('--og-radius-sm', t.radiusSm);
+  s.setProperty('--og-font', t.font);
+}
+
+export function injectShellTheme(preset: VisualPresetId = 'neon-cyber', targetRoot?: HTMLElement): void {
+  if (typeof document === 'undefined') return;
+  if (!document.getElementById(STYLE_ID)) {
+    const styleEl = document.createElement('style');
+    styleEl.id = STYLE_ID;
+    styleEl.textContent = SHELL_CSS;
+    document.head.appendChild(styleEl);
+  }
+  const root = targetRoot ?? document.documentElement;
+  applyVisualPreset(root, preset);
+}

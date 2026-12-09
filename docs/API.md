@@ -1,0 +1,316 @@
+# OpenGames Engine & Studio CLI API Reference
+
+This document is the authoritative TypeScript and CLI contract reference for OpenGames (`engine/core/types.ts`, `@engine`, `@engine/2d`, `@engine/3d`, and `node tools/*.mjs`).
+
+---
+
+## 1. Module Imports, `<= 900` LOC Cap & TypeScript Compiler Rules
+
+`tsconfig.base.json` defines four path aliases and strict modern TypeScript settings:
+
+| Import Path | Target | Purpose |
+| :--- | :--- | :--- |
+| `@engine` | `./engine/index.ts` | `defineGame`, `startGame`, `normalizeSafe2D`, `normalizeSafe3D`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
+| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D` WebGL2 lit `gouache`/`gloss` + sprite atlas + `bakeTerrain` + tight HDR bloom 2D stage, `ParticleSystem2D`, `OverlayText2D`, 2D palettes |
+| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `loadNormalizedGlb`, `bakeProceduralPbrMaterial`, tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
+| `@engine/*` | `./engine/*` | Submodule access when extending engine internals |
+
+### Mandatory `tsconfig.base.json` & `audit.mjs` Rules
+
+- **Domain Module Budget (`<= 900` Lines)**: Focused domain modules (`actors.ts`, `terrain.ts`, `shaders.ts`, `levels/*.ts`, `hud.ts`, `audio.ts`) may scale cleanly up to **`900` lines** per `.ts` file so articulated rigs, procedural textures, and boss phases are never cramped.
+- **`verbatimModuleSyntax: true`**: Always import types with `import type { ... } from '@engine';`.
+- **`erasableSyntaxOnly: true`**: Do **not** use TypeScript `enum`, `namespace`, or constructor parameter properties (`constructor(public x: number)`). Use string-literal union types and plain interfaces/objects.
+- **`noUncheckedIndexedAccess: true`**: Array and record indexing returns `T | undefined`; always narrow before dereferencing (`const e = world.enemies[i]; if (!e) continue;`).
+- **Zero `any` / Zero `@ts-ignore` & Pure `src/sim/` + `src/content/`**: Never use `Math.random()`, wall-clock timers (`Date.now()`, `performance.now()`), DOM/storage globals, or value imports from `@engine/2d`, `@engine/3d`, render, UI, or audio inside `src/sim/` or `src/content/`.
+
+---
+
+## 2. Core Boot, Safe Vector Math & Registries (`@engine`)
+
+### `defineGame(cartridge)` & `startGame(cartridge)`
+
+```ts
+import { defineGame, startGame } from '@engine';
+import { cartridge } from './cartridge.ts';
+
+// Pure validation wrapper safe in headless Node (`tools/sim.mjs`):
+export const validated = defineGame(cartridge);
+
+// Browser entrypoint (`src/main.ts`):
+startGame(cartridge);
+```
+
+`startGame(cartridge)` owns the entire browser runtime:
+- Fixed-timestep simulation accumulator (`meta.tickRate ?? 60` Hz) with interpolation factor `frame.alpha`.
+- Universal 4-device input polling (Keyboard, Mouse, Gamepad, Touch virtual buttons/joystick).
+- Title, Pause, Game Over, Victory, Settings, Language switcher, and Bespoke `mountHud` container (`HudMountContext.hudRoot`).
+- First-gesture WebAudio unlock and `AudioDirectorInterface` routing.
+- Deterministic `window.__GAME__` (`WindowGameHook`) automation interface used by `tools/gallery.mjs`, `tools/check.mjs`, `tools/review.mjs`, and `tools/tour.mjs`.
+
+> [!IMPORTANT]
+> Never write a custom `requestAnimationFrame` loop or custom `window.__GAME__` assignment in cartridge code.
+
+### `normalizeSafe2D` & `normalizeSafe3D`
+
+Never divide vector components directly by `Math.hypot(...)` without guarding zero length (`0 / 0 === NaN`, which fails `tools/sim.mjs`). Always use the engine's safe normalizers inside `src/sim/`:
+
+```ts
+import { normalizeSafe2D, normalizeSafe3D } from '@engine';
+
+const dir2 = normalizeSafe2D(target.x - player.x, target.y - player.y);
+player.vx = dir2.x * SPEED;
+player.vy = dir2.y * SPEED;
+
+const dir3 = normalizeSafe3D(waypoint.x - ship.x, waypoint.y - ship.y, waypoint.z - ship.z);
+ship.vx = dir3.x * THRUST;
+ship.vy = dir3.y * THRUST;
+ship.vz = dir3.z * THRUST;
+```
+
+### `ContentRegistry` & `createSaveStore`
+
+- **`createRegistry<T>(kind)`**: Typed Stage 2 registry for modular biomes, enemy archetypes, weapons, bosses, and upgrades; throws structured `OpenGamesDiagnosticError` on missing or duplicate IDs.
+- **`createSaveStore({ gameId, version, defaults, migrate })`**: Versioned browser save persistence (placed in `src/persistence.ts` outside `src/sim/`) with automatic in-memory fallback in Node, `?dev=1`, and restricted portal iframes.
+
+---
+
+## 3. Preset, Quality, Scope & Tag Identifiers (`engine/core/types.ts`)
+
+```ts
+export type GameMode = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
+
+export type VisualPresetId =
+  | 'neon-cyber'
+  | 'sunny-stylized'
+  | 'retro-crt'
+  | 'tactical-clean'
+  | 'orbital-hdr';
+
+export type MusicMoodId =
+  | 'arcade-drive'
+  | 'synthwave-pulse'
+  | 'cozy-chiptune'
+  | 'tactical-ambient';
+
+export type SfxPresetId =
+  | 'jump' | 'land' | 'shoot' | 'laser' | 'hit' | 'explosion' | 'coin'
+  | 'powerup' | 'dash' | 'alarm' | 'victory' | 'gameover' | 'uiClick' | 'uiHover';
+
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
+export type CraftBar = 'prototype' | 'polished' | 'flagship';
+export type TargetScope = 'demo' | 'production';
+export type ActiveDevice = 'keyboard' | 'mouse' | 'gamepad' | 'touch';
+
+export type EntityTag =
+  | 'player' | 'enemy' | 'pickup' | 'goal' | 'hazard' | 'solid' | 'projectile' | 'prop';
+```
+
+---
+
+## 4. `GameCartridge`, `GalleryEntrySpec`, `mountHud` & `VisualMetrics`
+
+```ts
+export interface GameMeta {
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly genre?: string;
+  readonly description?: string;
+  readonly mode: '2d' | '3d';
+  readonly preset?: VisualPresetId;
+  readonly musicMood?: MusicMoodId;
+  readonly quality?: CraftBar;
+  readonly target?: TargetScope;
+  readonly tickRate?: 60 | 120;
+  readonly viewport?: {
+    readonly width: number;
+    readonly height: number;
+    readonly orientation?: 'landscape' | 'portrait' | 'any';
+  };
+  readonly howToPlay?: readonly string[];
+  readonly controlsHint?: readonly { readonly action: string; readonly keys: string }[];
+  readonly languages?: readonly string[];
+  readonly strings?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+export interface GalleryEntrySpec {
+  readonly id: string;
+  readonly label: string;
+  readonly category?: 'hero' | 'enemy' | 'boss' | 'prop' | 'terrain' | 'vfx';
+  readonly scene?: string;
+}
+
+export interface HudMountContext {
+  readonly hudRoot: HTMLElement;
+  readonly lang: string;
+  t(key: string, vars?: Readonly<Record<string, string | number>>): string;
+  openPause(): void;
+  openSettings(): void;
+  restart(): void;
+}
+
+export interface BespokeHudHandle<TWorld = unknown> {
+  update(world: TWorld, inspection: WorldInspection, mode: GameMode): void;
+  dispose?(): void;
+}
+
+export interface VisualMetrics {
+  readonly backend: '2d' | '3d' | 'custom';
+  readonly heroScreenWidthPx: number;
+  readonly heroScreenHeightPx: number;
+  readonly heroScreenSizePx: number;       // Must be >= 48px (>= 64-96px for action/platformers) at 1280x720
+  readonly boundTextures: number;
+  readonly litMaterialsOrSubparts: number;
+  readonly rawPrimitiveActors: number;     // Must be 0 for `polished` and `flagship`!
+  readonly depthLayers: number;            // Must be >= 5 for `polished` and `flagship`!
+  readonly trianglesOrInstances: number;
+  readonly bloomThreshold: number;         // Must be >= 0.88 (tight selective HDR)
+  readonly bloomStrength: number;          // Must be <= 0.26 (<= 6% white blowout)
+  readonly debugGridActive: boolean;       // Must be false for `polished` and `flagship`
+  readonly bespokeHudMounted: boolean;     // Must be true for `polished` and `flagship`
+}
+
+export interface GameCartridge<
+  TWorld = unknown,
+  TAction extends string = string,
+  TEvent = unknown,
+  TRenderer = unknown,
+> {
+  readonly meta: GameMeta;
+  readonly actions: Readonly<Record<TAction, ActionBinding>>;
+  readonly gallery?: readonly GalleryEntrySpec[];
+  createWorld(ctx: SimInitContext): TWorld;
+  stepWorld(world: TWorld, input: InputSnapshot<TAction>, ctx: SimTickContext<TEvent>): void;
+  botInput?(
+    world: TWorld,
+    out: MutableBotInput<TAction>,
+    ctx: { readonly rng: RngInterface; readonly tick: number; readonly time: number; readonly skill: number }
+  ): void;
+  inspect(world: TWorld): WorldInspection;
+  setupRenderer?(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta: GameMeta): TRenderer | null;
+  render?(world: TWorld, frame: RenderFrameContext, renderer: TRenderer, events: readonly TEvent[]): void;
+  disposeRenderer?(renderer: TRenderer): void;
+  mountHud?(ctx: HudMountContext): BespokeHudHandle<TWorld>;
+  visualMetrics?(world: TWorld, renderer: TRenderer): Partial<VisualMetrics>;
+  onAudio?(events: readonly TEvent[], audio: AudioDirectorInterface, world: TWorld): void;
+  readonly lifecycle?: GameLifecycleHooks;
+}
+```
+
+### Bespoke `mountHud` Contract (`src/ui/hud.ts`)
+
+When `cartridge.mountHud` is defined, `startGame` suppresses generic fallback `.og-chip` debug pills, sets `VisualMetrics.bespokeHudMounted = true`, and invokes `bespokeHud.update(world, inspection, mode)` every frame. Build world-themed DOM/SVG chrome inside `ctx.hudRoot` (remembering `pointer-events: auto` only on interactive Pause/Settings buttons, `>= 14–16 px` font sizes, and `ctx.t(...)` for localized labels).
+
+---
+
+## 5. Universal Input, Deterministic Context & `WorldInspection`
+
+### `ActionBinding`, `InputSnapshot<TAction>` & `MutableBotInput<TAction>`
+
+```ts
+export interface ActionBinding {
+  readonly keys?: readonly string[];
+  readonly mouseButtons?: readonly number[];
+  readonly gamepadButtons?: readonly number[];
+  readonly gamepadAxis?: { readonly index: number; readonly dir: -1 | 1; readonly threshold?: number };
+  readonly touchButton?: { readonly label: string; readonly slot?: number };
+  readonly moveAxis?: 'left' | 'right' | 'up' | 'down';
+}
+
+export interface InputSnapshot<TAction extends string = string> {
+  held(action: TAction): boolean;
+  pressed(action: TAction, bufferTicks?: number): boolean;
+  released(action: TAction): boolean;
+  axis(negative: TAction, positive: TAction): number;
+  readonly moveX: number;         // Normalized -1..1
+  readonly moveY: number;         // Normalized -1..1
+  readonly pointerX: number;
+  readonly pointerY: number;
+  readonly pointerNormX: number;  // Normalized 0..1
+  readonly pointerNormY: number;  // Normalized 0..1
+  readonly pointerDown: boolean;
+  readonly pointerPressed: boolean;
+  readonly activeDevice: ActiveDevice;
+}
+
+export interface MutableBotInput<TAction extends string = string> {
+  hold(action: TAction): void;
+  tap(action: TAction): void;
+  setMove(x: number, y: number): void;
+  setPointer(normX: number, normY: number, down?: boolean): void;
+}
+```
+
+### `RngInterface`, `SimInitContext`, `SimTickContext` & `WorldInspection`
+
+- **`RngInterface`**: `seed`, `next()`, `range(min, max)`, `int(minIncl, maxIncl)`, `chance(p)`, `pick(items)`, `weighted(items)`, `shuffle(items)`, `angle()`, `sign()`, `noise2D(x, y)`.
+- **`SimInitContext`**: `{ seed, rng, godMode, scene, params }` — support `ctx.scene === 'gallery'` for pedestal asset showcase as well as campaign level IDs!
+- **`SimTickContext<TEvent>`**: `{ tick, dt, time, seed, rng, godMode, emit(event) }`.
+- **`WorldInspection`**: `{ score, wave?, level?, objective?, outcome?, bounds, hud?, entities, extra? }`. Populate `w` / `h` (or `radius`) accurately on the `'player'` entity so `window.__GAME__.visualMetrics()` computes `heroScreenSizePx` accurately alongside stage metrics. For 3D `XZ` ground-plane arenas, set `bounds.plane = 'xz'` and populate `entity.z`.
+
+---
+
+## 6. Studio 2D & 3D Rendering APIs (`@engine/2d` & `@engine/3d`)
+
+### `Stage2D` (`@engine/2d`) — Sprites, Atlases, `bakeTerrain` & Lit `gouache` / `gloss` Materials
+
+`createStage2D(canvas, overlayCanvas, meta)` provides a dependency-free WebGL2 studio 2D renderer:
+- **Sprites & Texture Atlases**: Load pre-rendered multi-angle/multi-frame lit sprite sheets generated by `node tools/blender.mjs` or `node tools/art.mjs` via `loadImageAsset`, bind textures/atlases onto `Stage2D`, and draw textured sprites with normal/rim lighting, rotation, tint, and automatic `frame.juice.getEntityModifier(entityId)` squash/flash modifiers.
+- **Procedural Textured Playfields (`bakeTerrain`)**: Bake multi-octave noise, normal-lit stone/turf/metal/sand splat tiles, and ambient occlusion directly into cached GPU textures at setup time (`bakeTerrain`) so playfields have rich tactile surface grain without external downloads.
+- **Per-Pixel-Lit `gouache` & `gloss` Materials for Multi-Part Rigs**: When rendering procedural 2D actors (without external sprite sheets), construct articulated rigs from **`>= 6–12` subparts** shaded with `gouache` (warm painterly key/fill/rim diffuse shading) or `gloss` (anisotropic metallic/ceramic specular highlight + Fresnel rim) plus soft dark ground contact shadows—never flat unlit SDF circles or boxes!
+- **Tight HDR Post-Bloom, Particles & Overlay**: Configure tight selective bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`), `ParticleSystem2D`, `OverlayText2D`, and `getVisualMetrics()`.
+
+### `Stage3D` (`@engine/3d`) — `loadNormalizedGlb`, `bakeProceduralPbrMaterial` & Tight HDR
+
+`createStage3D(canvas, overlayCanvas, meta)` wraps Three.js with studio lighting, asset streaming, and dynamic quality control:
+- **`loadNormalizedGlb(assetIdOrUrl, opts?)`**: Streams `.glb` or gzipped `.glb.gz` 3D models seamlessly across local HTTP servers, `file://` single-file HTML builds (`<script type="application/octet-stream">` blocks), and static hosts, normalizing pivot/ground alignment, bounding-box unit scale, shadow flags, and PBR material properties automatically.
+- **`bakeProceduralPbrMaterial(spec)`**: Generates deterministic GPU/Canvas `MeshStandardMaterial` / `MeshPhysicalMaterial` texture sets (`map` albedo, `normalMap`, `roughnessMap`, `aoMap`, optional `emissiveMap`) for hulls, stone, asphalt, brushed metal, foliage, and energy surfaces without external texture bloat.
+- **Tight HDR Post-Pipeline (`PostPipeline3D` / `BloomSettings3D`)**: Keep `threshold >= 0.88` and `strength <= 0.26` so metallic speculars and engine plumes sparkle without washing out scene contrast.
+- **`TacticalOverlay3D`, `BurstParticles3D` & `QualityGovernor`**: Crisp DPR-scaled 3D-to-2D projected brackets/telegraphs, pooled GPU burst particles, `disposeObject3D` cleanup, and automatic 60 FPS quality tier governance.
+
+---
+
+## 7. Procedural & Custom WebAudio (`AudioDirectorInterface`) & `WindowGameHook`
+
+- **`AudioDirectorInterface`**: `sfx(preset, { pitch, volume, pan, rateLimitMs })`, `setMusic({ mood, bpm, intensity, active })`, `stopMusic()`, `setVolumes(...)`, `getVolumes()`, `unlock()`.
+- **`window.__GAME__` (`WindowGameHook`)**:
+  ```ts
+  export interface WindowGameHook {
+    ready: boolean;
+    step(seconds: number): Record<string, unknown>;
+    info(): Record<string, unknown>;
+    renderToText(): TextRenderSnapshot;
+    visualMetrics(): VisualMetrics;
+    dispatchAction(action: string, durationMs?: number): void;
+    restart(seed?: number): void;
+    setBot(enabled: boolean): void;
+    setGod(enabled: boolean): void;
+    setPaused(paused: boolean): void;
+    setScene(scene: string): void;
+    world(): unknown;
+  }
+  ```
+
+---
+
+## 8. CLI Studio Tooling Reference (`node tools/*.mjs`)
+
+Every CLI tool accepts `--json` for structured machine-readable diagnostics:
+
+| Command | Speed | Purpose |
+| :--- | :--- | :--- |
+| `node tools/new-game.mjs <slug> --title "..." --mode <2d\|3d> --preset <id> --music <mood> [--quality prototype\|polished\|flagship] [--target demo\|production] [--description "..."] [--i18n en,zh] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) with `quality` & `target` configuration |
+| `node tools/blender.mjs <probe\|run\|sheet> ... [--json]` | `1–6 s` | Runs headless Blender Python scripts importing `tools/blender/og_blender_kit.py` to build beveled `.glb.gz` 3D assets, pre-rendered multi-angle lit 2D sprite sheets, and `2048×512` 4-view proof renders |
+| `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | `< 1 s` | Bakes `1600×900` offline WebGL2 FBM backdrops (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`) and supports optional BYOK image synthesis with anti-copycat prompt hygiene |
+| `node tools/gallery.mjs <slug> [--json]` | `1–3 s` | Boots `?scene=gallery` at `1280×720` and captures `games/<slug>/.shots/gallery.png` isolating all heroes, enemies, bosses, props, tiles, and VFX on studio pedestals |
+| `node tools/audit.mjs <slug\|--all> [--json]` | `< 150 ms` | Enforces `<= 900`-line domain module cap, `src/sim/` & `src/content/` determinism purity, bespoke `mountHud` rules, and `tsc --noEmit` |
+| `node tools/sim.mjs <slug> [--steps 1800] [--bot] [--seed 42] [--scene <id>] [--sweep 100] [--json]` | `< 200 ms` | Deterministic headless Node simulation + `1x60` vs `2x30` determinism proof + 24×12 `asciiMinimap` |
+| `node tools/build.mjs <slug\|--all> [--dev] [--split] [--out dist/index.html] [--json]` | `< 500 ms` | Bundles single-file (or split) HTML5 artifact via `esbuild` + gzipped `<script type="application/octet-stream">` asset streams |
+| `node tools/review.mjs <slug> [--json]` | `3–8 s` | Runs all **20 stages** of `check.mjs` AND captures `.shots/review/{gallery,title-1280x720,busy-play-1280x720,film-3min,lang-xx}.png` + `report.json` for the blind `opengames-critic` subagent |
+| `node tools/check.mjs <slug\|--all> [--quick] [--quality ...] [--target ...] [--gpu auto\|gpu\|swiftshader] [--json]` | `3–7 s` | 20-stage headless Chromium acceptance gate (`gallery-proof`, `hero-scale`, `anti-placeholder-and-bloom`, `progression-arc`, FPS, WebAudio, gamepad, 4 viewports, fuzz, i18n) |
+| `node tools/asset-norm.mjs <slug> ... [--json]` | `< 1 s` | Validates and normalizes custom/AI/Blender PNG/WebP, `.glb`/`.glb.gz`, and audio clips into budget-compliant streams |
+| `node tools/branch.mjs <create\|list\|merge\|clean> ... [--json]` | `< 500 ms` | Manages isolated `.opengames/` git worktrees for parallel subagent multi-wave & multi-world development |
+| `node tools/tour.mjs <slug> [--lang en,zh] [--json]` | `4–10 s` | Multi-scene & multi-language visual + WebAudio RMS tour (`game.json` `dev.tour`) |
+| `node tools/pack.mjs <slug> --target <single\|pages\|itch\|portal\|pwa> [--out <dir>] [--json]` | `< 2 s` | Exports standalone single-file HTML, static site, itch.io zip, portal bundle, or offline PWA |
+| `node tools/serve.mjs` | Daemon | Local HTTP dev server for root arcade gallery (`index.html`) and all `games/<slug>/` cartridges |
+| `node tools/sync-rules.mjs [--verify] [--json]` | `< 100 ms` | Validates `AGENTS.md` line budget, cross-harness bridge files, and `.agents/skills` ↔ `.claude/skills` mirrors |

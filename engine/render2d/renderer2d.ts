@@ -1,0 +1,402 @@
+import type { GameMeta, RenderFrameContext, VisualMetrics, VisualPresetId, WorldBounds } from '../core/types.ts';
+import { OverlayText2D } from './glyphs.ts';
+import { VisualMetricsTracker2D } from './metrics2d.ts';
+import { PALETTES_2D, hexToRgba, lerpColorHex, writeHexRgba, type Palette2D } from './palettes.ts';
+import { ParticleSystem2D } from './particles2d.ts';
+import { allocFbo2D, initGpu2D, type FboTarget2D, type GpuState2D } from './shaders2d.ts';
+import {
+  SpriteBatch2D,
+  bakeProceduralAtlas2D,
+  createTextureFromSource2D,
+  type SpriteDrawOpts2D,
+  type Texture2DHandle,
+  type Texture2DOptions,
+  type TextureSource2D,
+} from './sprites2d.ts';
+import { bakeTerrainTexture2D, type TerrainKind2D } from './terrain2d.ts';
+
+export type Material2D = 'lit' | 'gouache' | 'gloss' | 'shadow' | 'emissive' | 'flat';
+
+export interface Camera2D { x: number; y: number; zoom: number; width: number; height: number; }
+export interface ShapeOpts2D {
+  readonly mat?: Material2D; readonly glow?: number; readonly outline?: number;
+  readonly outlineWidth?: number; readonly alpha?: number; readonly entityId?: string;
+}
+export interface RectOpts2D extends ShapeOpts2D {
+  readonly radius?: number; readonly rotation?: number; readonly anchor?: 'center' | 'topLeft';
+}
+export interface PolyOpts2D extends ShapeOpts2D { readonly chevron?: boolean; }
+export interface BeamOpts2D {
+  readonly glow?: number; readonly alpha?: number; readonly core?: number; readonly mat?: Material2D;
+}
+
+const STRIDE = 16;
+const MAT_ID: Readonly<Record<Material2D, number>> = { lit: 0, gouache: 1, gloss: 2, shadow: 3, emissive: 4, flat: 5 };
+
+interface DrawCmd2D { kind: 'sdf' | 'sprite'; start: number; count: number; tex: Texture2DHandle | null; }
+
+export class Stage2D {
+  readonly gl: WebGL2RenderingContext;
+  readonly canvas: HTMLCanvasElement;
+  readonly overlayCanvas: HTMLCanvasElement;
+  readonly isHdr: boolean;
+  readonly camera: Camera2D;
+  readonly particles: ParticleSystem2D;
+  readonly text: OverlayText2D;
+  readonly sprites: SpriteBatch2D;
+  preset: VisualPresetId;
+  debugGrid = false;
+  gridAlphaScale = 0;
+
+  private readonly gpu: GpuState2D;
+  private readonly textures = new Map<string, Texture2DHandle>();
+  private readonly metrics = new VisualMetricsTracker2D();
+  private readonly drawCmds: DrawCmd2D[] = [];
+  private readonly tmpPt = { x: 0, y: 0 };
+  private cssW: number;
+  private cssH: number;
+  private fbW = 0; private fbH = 0;
+  private shkX = 0; private shkY = 0; private shkA = 0;
+  private lastReal = -1; private frameDt = 1 / 60;
+  private frame: RenderFrameContext | null = null;
+  private instCap = 4096;
+  private instData = new Float32Array(4096 * STRIDE);
+  private instCount = 0;
+
+  constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta?: Partial<GameMeta>) {
+    this.gl = gl; this.canvas = canvas; this.overlayCanvas = overlayCanvas;
+    this.preset = meta?.preset ?? 'neon-cyber';
+    const vw = meta?.viewport?.width ?? (canvas.clientWidth || canvas.width || 1280);
+    const vh = meta?.viewport?.height ?? (canvas.clientHeight || canvas.height || 720);
+    this.cssW = vw; this.cssH = vh;
+    this.camera = { x: vw * 0.5, y: vh * 0.5, zoom: 1, width: vw, height: vh };
+    this.gpu = initGpu2D(gl, this.instData.byteLength, STRIDE * 4);
+    this.isHdr = this.gpu.isHdr;
+    this.sprites = new SpriteBatch2D(gl, 1024);
+    this.particles = new ParticleSystem2D(2048);
+    this.text = new OverlayText2D(overlayCanvas, (wx, wy, out) => this.worldToScreen(wx, wy, out));
+  }
+
+  get palette(): Palette2D { return PALETTES_2D[this.preset]; }
+
+  private getScale(): number {
+    const fit = Math.min(this.cssW / Math.max(1, this.camera.width), this.cssH / Math.max(1, this.camera.height));
+    return Math.max(1e-4, fit * Math.max(0.02, this.camera.zoom));
+  }
+
+  fitBounds(bounds: WorldBounds, padding = 0): void {
+    this.camera.x = (bounds.minX + bounds.maxX) * 0.5;
+    this.camera.y = (bounds.minY + bounds.maxY) * 0.5;
+    this.camera.width = Math.max(1, bounds.maxX - bounds.minX + padding * 2);
+    this.camera.height = Math.max(1, bounds.maxY - bounds.minY + padding * 2);
+    this.camera.zoom = 1;
+  }
+
+  worldToScreen(wx: number, wy: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+    const sc = this.getScale();
+    const dx = (wx - (this.camera.x - this.shkX / sc)) * sc, dy = (wy - (this.camera.y - this.shkY / sc)) * sc;
+    const c = Math.cos(this.shkA), s = Math.sin(this.shkA);
+    out.x = this.cssW * 0.5 + (dx * c - dy * s);
+    out.y = this.cssH * 0.5 + (dx * s + dy * c);
+    return out;
+  }
+
+  screenToWorld(sx: number, sy: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+    const sc = this.getScale(), rx = sx - this.cssW * 0.5, ry = sy - this.cssH * 0.5;
+    const c = Math.cos(this.shkA), s = Math.sin(this.shkA);
+    out.x = this.camera.x - this.shkX / sc + (rx * c + ry * s) / sc;
+    out.y = this.camera.y - this.shkY / sc + (-rx * s + ry * c) / sc;
+    return out;
+  }
+
+  private registerTexture(handle: Texture2DHandle): Texture2DHandle {
+    const prev = this.textures.get(handle.id);
+    if (prev && prev.tex !== handle.tex) this.gl.deleteTexture(prev.tex);
+    this.textures.set(handle.id, handle);
+    return handle;
+  }
+
+  loadTexture(id: string, source: TextureSource2D, opts?: Texture2DOptions): Texture2DHandle {
+    return this.registerTexture(createTextureFromSource2D(this.gl, id, source, opts));
+  }
+
+  bakeAtlas(id: string, w: number, h: number, painter: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, opts?: Texture2DOptions): Texture2DHandle {
+    return this.registerTexture(bakeProceduralAtlas2D(this.gl, id, w, h, painter, opts));
+  }
+
+  bakeTerrain(kind: TerrainKind2D, w = 512, h = 512, seed = 1337): Texture2DHandle {
+    return this.registerTexture(bakeTerrainTexture2D(this.gl, kind, w, h, seed));
+  }
+
+  markLayer(): void { this.metrics.markLayer(); }
+
+  private trackEntity(entityId: string | undefined, cx: number, cy: number, bHw: number, bHh: number, rot: number, radial: boolean, kind: 'sprite' | Material2D): void {
+    if (!entityId) return;
+    let scx = 0, scy = 0, extX = 0, extY = 0;
+    if (entityId === 'player') {
+      const pt = this.worldToScreen(cx, cy, this.tmpPt), sc = this.getScale();
+      scx = pt.x; scy = pt.y;
+      if (radial) { extX = bHw * sc; extY = bHh * sc; }
+      else {
+        const ang = rot + this.shkA, ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+        extX = (ca * bHw + sa * bHh) * sc; extY = (sa * bHw + ca * bHh) * sc;
+      }
+    }
+    this.metrics.recordEntity(entityId, scx, scy, extX, extY, kind);
+  }
+
+  private resizeFbos(fbW: number, fbH: number): void {
+    if (fbW === this.fbW && fbH === this.fbH) return;
+    this.fbW = fbW; this.fbH = fbH;
+    this.canvas.width = fbW; this.canvas.height = fbH;
+    const gl = this.gl, g = this.gpu;
+    const swap = (old: FboTarget2D, w: number, h: number): FboTarget2D => {
+      gl.deleteFramebuffer(old.fbo); gl.deleteTexture(old.tex);
+      const next = allocFbo2D(gl, Math.max(2, w), Math.max(2, h), this.isHdr);
+      if (!next) throw new Error('[Stage2D] Failed to resize FBO');
+      return next;
+    };
+    g.sceneRt = swap(g.sceneRt, fbW, fbH);
+    g.bloomARt = swap(g.bloomARt, fbW >> 1, fbH >> 1);
+    g.bloomBRt = swap(g.bloomBRt, fbW >> 1, fbH >> 1);
+  }
+
+  beginFrame(frame: RenderFrameContext): void {
+    this.frame = frame; this.preset = frame.preset;
+    const dpr = Math.min(frame.dpr || (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
+    this.cssW = Math.max(1, frame.width); this.cssH = Math.max(1, frame.height);
+    this.resizeFbos(Math.max(2, Math.round(this.cssW * dpr)), Math.max(2, Math.round(this.cssH * dpr)));
+    const rawDelta = this.lastReal >= 0 ? Math.max(0, frame.realTime - this.lastReal) : 1 / 60;
+    if (rawDelta > 0.5) this.text.endFrame(rawDelta);
+    this.frameDt = Math.min(0.05, rawDelta);
+    this.lastReal = frame.realTime;
+    const shk = frame.juice.getShakeOffset(), mul = frame.reducedMotion ? 0.2 : 1;
+    this.shkX = shk.x * mul; this.shkY = shk.y * mul; this.shkA = shk.angle * mul;
+    this.instCount = 0; this.drawCmds.length = 0;
+    this.sprites.begin();
+    this.metrics.resetFrame();
+    this.particles.beginFrame();
+    this.text.beginFrame(this.cssW, this.cssH, dpr);
+  }
+
+  private push(x: number, y: number, rot: number, shape: number, hw: number, hh: number, p1: number, hex: number, opts?: ShapeOpts2D): void {
+    const mat: Material2D = opts?.mat ?? 'lit';
+    this.metrics.commitDraw(mat === 'lit' || mat === 'gouache' || mat === 'gloss');
+    let col = mat === 'shadow' && hex === 0x000000 ? 0x02040a : hex;
+    let glow = mat === 'shadow' ? 0 : Math.max(0, opts?.glow ?? 0);
+    if (opts?.entityId && this.frame && mat !== 'shadow') {
+      const m = this.frame.juice.getEntityModifier(opts.entityId);
+      if (m.flashMix > 0.001) { col = lerpColorHex(col, m.flashColor, m.flashMix); glow += m.flashMix * 0.45; }
+    }
+    const bHw = shape === 1 ? hw + p1 : shape === 3 ? hw + hh : hw;
+    const bHh = shape === 1 ? hw + p1 : shape === 0 || shape === 4 || shape === 5 ? hw : hh;
+    this.trackEntity(opts?.entityId, x, y, bHw, bHh, rot, shape === 0 || shape === 1, mat);
+
+    if (this.instCount >= this.instCap) {
+      this.instCap *= 2;
+      const grown = new Float32Array(this.instCap * STRIDE);
+      grown.set(this.instData);
+      this.instData = grown;
+      this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.gpu.instBuf);
+      this.gl.bufferData(this.gl.ARRAY_BUFFER, this.instData.byteLength, this.gl.DYNAMIC_DRAW);
+    }
+    const idx = this.instCount, o = idx * STRIDE, d = this.instData;
+    const alpha = Math.max(0, Math.min(1, opts?.alpha ?? (mat === 'shadow' ? 0.35 : 1)));
+    const hdrGain = this.isHdr ? 1 + glow * 0.36 + (mat === 'emissive' ? 0.14 : 0) : 1 + Math.min(glow, 1) * 0.12;
+    d[o] = x; d[o + 1] = y; d[o + 2] = rot; d[o + 3] = shape + (MAT_ID[mat] << 4);
+    d[o + 4] = hw; d[o + 5] = hh; d[o + 6] = p1; d[o + 7] = glow;
+    writeHexRgba(d, o + 8, col, alpha, hdrGain);
+    const outW = (opts?.outline !== undefined || (opts?.outlineWidth ?? 0) > 0) ? (opts?.outlineWidth ?? 2) : 0;
+    writeHexRgba(d, o + 12, opts?.outline ?? 0xffffff, outW, this.isHdr ? 1.08 : 1);
+    this.instCount += 1;
+
+    const tail = this.drawCmds[this.drawCmds.length - 1];
+    if (tail && tail.kind === 'sdf') tail.count += 1;
+    else this.drawCmds.push({ kind: 'sdf', start: idx, count: 1, tex: null });
+  }
+
+  private scaleOf(id?: string): { sx: number; sy: number } {
+    if (!id || !this.frame) return { sx: 1, sy: 1 };
+    const m = this.frame.juice.getEntityModifier(id);
+    return { sx: m.scaleX, sy: m.scaleY };
+  }
+
+  drawSprite(tex: Texture2DHandle, x: number, y: number, w: number, h: number, opts?: SpriteDrawOpts2D): void {
+    this.metrics.commitDraw(true, tex.id);
+    const s = this.scaleOf(opts?.entityId), sw = w * s.sx, sh = h * s.sy;
+    const cx = opts?.anchor === 'topLeft' ? x + sw * 0.5 : x, cy = opts?.anchor === 'topLeft' ? y + sh * 0.5 : y;
+    let tint = opts?.tint ?? 0xffffff, glow = Math.max(0, opts?.glow ?? 0);
+    if (opts?.entityId && this.frame) {
+      const m = this.frame.juice.getEntityModifier(opts.entityId);
+      if (m.flashMix > 0.001) { tint = lerpColorHex(tint, m.flashColor, m.flashMix); glow += m.flashMix * 0.45; }
+    }
+    this.trackEntity(opts?.entityId, cx, cy, sw * 0.5, sh * 0.5, opts?.rotation ?? 0, false, 'sprite');
+    const idx = this.sprites.pushInstance(tex, cx, cy, sw, sh, { ...opts, anchor: 'center', tint, glow });
+    const tail = this.drawCmds[this.drawCmds.length - 1];
+    if (tail && tail.kind === 'sprite' && tail.tex && tail.tex.tex === tex.tex) tail.count += 1;
+    else this.drawCmds.push({ kind: 'sprite', start: idx, count: 1, tex });
+  }
+
+  drawCircle(x: number, y: number, radius: number, colorHex: number, opts?: ShapeOpts2D): void {
+    const s = this.scaleOf(opts?.entityId);
+    if (Math.abs(s.sx - 1) > 0.005 || Math.abs(s.sy - 1) > 0.005) {
+      const hw = radius * s.sx, hh = radius * s.sy;
+      this.push(x, y, 0, 2, hw, hh, Math.min(hw, hh), colorHex, opts);
+    } else this.push(x, y, 0, 0, radius, radius, 0, colorHex, opts);
+  }
+
+  drawRing(x: number, y: number, radius: number, thickness: number, colorHex: number, opts?: ShapeOpts2D): void {
+    const s = this.scaleOf(opts?.entityId);
+    this.push(x, y, 0, 1, radius * ((s.sx + s.sy) * 0.5), radius, Math.max(0.5, thickness * 0.5), colorHex, opts);
+  }
+
+  drawRect(x: number, y: number, w: number, h: number, colorHex: number, opts?: RectOpts2D): void {
+    const s = this.scaleOf(opts?.entityId);
+    const cx = opts?.anchor === 'topLeft' ? x + w * 0.5 : x, cy = opts?.anchor === 'topLeft' ? y + h * 0.5 : y;
+    this.push(cx, cy, opts?.rotation ?? 0, 2, w * 0.5 * s.sx, h * 0.5 * s.sy, opts?.radius ?? 0, colorHex, opts);
+  }
+
+  drawCapsule(x: number, y: number, length: number, radius: number, rotation: number, colorHex: number, opts?: ShapeOpts2D): void {
+    const s = this.scaleOf(opts?.entityId), r = radius * s.sy;
+    this.push(x, y, rotation, 3, Math.max(0, length * 0.5 * s.sx - r), r, 0, colorHex, opts);
+  }
+
+  drawPoly(x: number, y: number, radius: number, sides: number, rotation: number, colorHex: number, opts?: PolyOpts2D): void {
+    const s = this.scaleOf(opts?.entityId), r = radius * ((s.sx + s.sy) * 0.5);
+    this.push(x, y, rotation, sides <= 3 && (opts?.chevron ?? true) ? 4 : 5, r, r, Math.max(3, Math.round(sides)), colorHex, opts);
+  }
+
+  drawBeam(x1: number, y1: number, x2: number, y2: number, thickness: number, colorHex: number, opts?: BeamOpts2D): void {
+    const dx = x2 - x1, dy = y2 - y1;
+    this.push((x1 + x2) * 0.5, (y1 + y2) * 0.5, Math.atan2(dy, dx), 3, Math.hypot(dx, dy) * 0.5, Math.max(0.5, thickness * 0.5), opts?.core ?? 0.75, colorHex, { mat: opts?.mat ?? 'emissive', glow: opts?.glow ?? 0.9, alpha: opts?.alpha ?? 1 });
+  }
+
+  getVisualMetrics(): Partial<VisualMetrics> {
+    const cached = this.metrics.getLastSnapshot();
+    if (cached) return cached;
+    const pal = this.palette;
+    const doBloom = this.frame ? this.frame.quality !== 'low' && pal.bloomIntensity > 0.001 : true;
+    const gridOn = this.debugGrid || (this.gridAlphaScale > 0.01 && pal.gridAlpha > 0.01);
+    return this.metrics.buildSnapshot(this.textures.keys(), this.instCount + this.sprites.count, pal, doBloom ? pal.bloomIntensity : 0, gridOn);
+  }
+
+  endFrame(frame: RenderFrameContext): void {
+    const simStep = frame.mode === 'paused' ? 0 : this.frameDt;
+    if (!this.particles.wasStepped()) this.particles.step(simStep);
+    if (!this.particles.wasDrawn() && this.particles.activeCount > 0) {
+      this.markLayer();
+      this.particles.draw(this);
+    }
+
+    const gl = this.gl, g = this.gpu, pal = this.palette, sc = this.getScale();
+    const camX = this.camera.x - this.shkX / sc, camY = this.camera.y - this.shkY / sc;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, g.sceneRt.fbo);
+    gl.viewport(0, 0, g.sceneRt.w, g.sceneRt.h);
+    gl.disable(gl.BLEND);
+
+    const effGridAlpha = this.debugGrid
+      ? Math.max(pal.gridAlpha, 0.24) * Math.max(this.gridAlphaScale, 1)
+      : pal.gridAlpha * this.gridAlphaScale;
+    gl.useProgram(g.pBack.program);
+    const top = hexToRgba(pal.bgTop), bot = hexToRgba(pal.bgBottom);
+    const grd = hexToRgba(pal.grid, effGridAlpha), acc = hexToRgba(pal.accent), uB = g.pBack.u;
+    gl.uniform3f(uB['u_bgTop'] ?? null, top[0], top[1], top[2]);
+    gl.uniform3f(uB['u_bgBottom'] ?? null, bot[0], bot[1], bot[2]);
+    gl.uniform4f(uB['u_gridColor'] ?? null, grd[0], grd[1], grd[2], grd[3]);
+    gl.uniform3f(uB['u_accent'] ?? null, acc[0], acc[1], acc[2]);
+    gl.uniform2f(uB['u_camPos'] ?? null, camX, camY);
+    gl.uniform2f(uB['u_screen'] ?? null, this.cssW, this.cssH);
+    gl.uniform1f(uB['u_scale'] ?? null, sc);
+    gl.uniform1f(uB['u_camAngle'] ?? null, this.shkA);
+    gl.bindVertexArray(g.quadVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    if (this.drawCmds.length > 0) {
+      if (this.instCount > 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.instBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instData, 0, this.instCount * STRIDE);
+      }
+      this.sprites.upload();
+      const uS = g.pSdf.u, strideBytes = STRIDE * 4;
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const cmd of this.drawCmds) {
+        if (cmd.kind === 'sdf') {
+          const byteOffset = cmd.start * strideBytes;
+          gl.useProgram(g.pSdf.program);
+          gl.uniform2f(uS['u_camPos'] ?? null, camX, camY);
+          gl.uniform2f(uS['u_screen'] ?? null, this.cssW, this.cssH);
+          gl.uniform1f(uS['u_scale'] ?? null, sc);
+          gl.uniform1f(uS['u_camAngle'] ?? null, this.shkA);
+          gl.bindVertexArray(g.sdfVao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, g.instBuf);
+          for (let loc = 1; loc <= 4; loc += 1) {
+            gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, strideBytes, byteOffset + (loc - 1) * 16);
+          }
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cmd.count);
+        } else if (cmd.tex) {
+          this.sprites.drawRange(cmd.tex, cmd.start, cmd.count, camX, camY, this.cssW, this.cssH, sc, this.shkA, this.isHdr);
+        }
+      }
+      gl.bindVertexArray(null);
+      gl.disable(gl.BLEND);
+    }
+
+    const doBloom = frame.quality !== 'low' && pal.bloomIntensity > 0.001;
+    gl.bindVertexArray(g.quadVao);
+    if (doBloom) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, g.bloomARt.fbo);
+      gl.viewport(0, 0, g.bloomARt.w, g.bloomARt.h);
+      gl.useProgram(g.pExt.program);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.sceneRt.tex);
+      gl.uniform1i(g.pExt.u['u_tex'] ?? null, 0);
+      gl.uniform1f(g.pExt.u['u_threshold'] ?? null, pal.bloomThreshold);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.useProgram(g.pBlur.program);
+      gl.uniform1i(g.pBlur.u['u_tex'] ?? null, 0);
+      const passes = frame.quality === 'medium' ? 1 : 2, tx = 1 / g.bloomARt.w, ty = 1 / g.bloomARt.h;
+      for (let p = 0; p < passes; p += 1) {
+        const rad = p === 0 ? 1.0 : 2.0;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, g.bloomBRt.fbo); gl.bindTexture(gl.TEXTURE_2D, g.bloomARt.tex);
+        gl.uniform2f(g.pBlur.u['u_dir'] ?? null, tx * rad, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, g.bloomARt.fbo); gl.bindTexture(gl.TEXTURE_2D, g.bloomBRt.tex);
+        gl.uniform2f(g.pBlur.u['u_dir'] ?? null, 0, ty * rad); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    const bloomStrength = doBloom ? pal.bloomIntensity : 0;
+    const uC = g.pComp.u, fl = frame.juice.getScreenFlash();
+    const fc = hexToRgba(fl.colorHex, frame.reducedMotion ? fl.alpha * 0.35 : fl.alpha);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.fbW, this.fbH);
+    gl.useProgram(g.pComp.program);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.sceneRt.tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.bloomARt.tex);
+    gl.uniform1i(uC['u_scene'] ?? null, 0); gl.uniform1i(uC['u_bloom'] ?? null, 1);
+    gl.uniform1f(uC['u_bloomIntensity'] ?? null, bloomStrength);
+    gl.uniform1f(uC['u_vignette'] ?? null, pal.vignette); gl.uniform1f(uC['u_scanlines'] ?? null, pal.scanlines);
+    gl.uniform4f(uC['u_flash'] ?? null, fc[0], fc[1], fc[2], fc[3]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+
+    const gridOn = this.debugGrid || (this.gridAlphaScale > 0.01 && pal.gridAlpha > 0.01);
+    this.metrics.finalizeFrame(this.metrics.buildSnapshot(this.textures.keys(), this.instCount + this.sprites.count, pal, bloomStrength, gridOn));
+    this.text.endFrame(simStep); this.frame = null;
+  }
+
+  dispose(): void {
+    const gl = this.gl, g = this.gpu;
+    for (const tex of this.textures.values()) gl.deleteTexture(tex.tex);
+    this.textures.clear();
+    this.sprites.dispose();
+    for (const rt of [g.sceneRt, g.bloomARt, g.bloomBRt]) { gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex); }
+    gl.deleteBuffer(g.quadBuf); gl.deleteBuffer(g.instBuf);
+    gl.deleteVertexArray(g.quadVao); gl.deleteVertexArray(g.sdfVao);
+    for (const p of [g.pBack, g.pSdf, g.pExt, g.pBlur, g.pComp]) gl.deleteProgram(p.program);
+  }
+}
+
+export function createStage2D(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta?: Partial<GameMeta>): Stage2D | null {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  return gl ? new Stage2D(gl, canvas, overlayCanvas, meta) : null;
+}

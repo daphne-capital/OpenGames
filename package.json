@@ -1,0 +1,27 @@
+{
+  "name": "opengames",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Plug-and-play MIT open-source 2D & 3D browser game engine and rule-guided workspace for AI coding harnesses and humans.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daphne-capital/OpenGames.git"
+  },
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "test": "node tools/test-all.mjs",
+    "audit": "node tools/audit.mjs --all",
+    "build": "node tools/build.mjs --all",
+    "check": "node tools/check.mjs --all",
+    "sync-rules": "node tools/sync-rules.mjs --verify"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.174.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.51.0",
+    "three": "^0.174.0",
+    "typescript": "^5.8.0"
+  }
+}

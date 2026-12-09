@@ -1,0 +1,274 @@
+import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
+import { createMenuFocus } from '../input/menu-focus.ts';
+import type { I18nController } from './i18n.ts';
+import { applyVisualPreset, injectShellTheme } from './theme.ts';
+
+export interface GameShellOptions {
+  readonly uiRoot: HTMLElement;
+  readonly canvas?: HTMLElement;
+  readonly meta: GameMeta;
+  readonly i18n: I18nController;
+  readonly audio: AudioDirectorInterface;
+  readonly initialMode?: GameMode;
+  readonly preset?: VisualPresetId;
+  readonly quality?: QualityTier;
+  readonly reducedMotion?: boolean;
+  readonly hudVisible?: boolean;
+  readonly customHud?: boolean;
+  readonly onStart?: () => void;
+  readonly onPause?: () => void;
+  readonly onResume?: () => void;
+  readonly onRestart?: () => void;
+  readonly onQualityChange?: (quality: QualityTier) => void;
+  readonly onReducedMotionChange?: (reducedMotion: boolean) => void;
+}
+
+export interface GameShellController {
+  readonly shellEl: HTMLElement;
+  readonly customHudRoot: HTMLElement;
+  setMode(mode: GameMode, inspection?: WorldInspection): void;
+  getMode(): GameMode;
+  setPreset(preset: VisualPresetId): void;
+  updateHud(inspection: WorldInspection): void;
+  setHudVisible(visible: boolean): void;
+  openPause(): void;
+  openSettingsModal(): void;
+  triggerRestart(): void;
+  getQuality(): QualityTier;
+  getReducedMotion(): boolean;
+  showFatalError(message?: string): void;
+  dispose(): void;
+}
+
+const QUALITIES: readonly QualityTier[] = ['low', 'medium', 'high', 'ultra'];
+
+function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, children?: readonly (Node | string)[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (children) node.append(...children);
+  return node;
+}
+
+function mkBtn(cls: string, primary: boolean, onClick: (e: MouseEvent) => void): HTMLButtonElement {
+  const b = mk('button', cls); b.type = 'button';
+  if (primary) b.dataset['ogPrimary'] = 'true';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+const initHudVis = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  try { return new URLSearchParams(window.location.search).get('hud') !== '0'; } catch { return true; }
+};
+
+export function createGameShell(opts: GameShellOptions): GameShellController {
+  const { uiRoot, meta, i18n, audio } = opts;
+  let mode: GameMode = opts.initialMode ?? 'title';
+  let quality: QualityTier = opts.quality ?? 'high';
+  let reducedMotion = opts.reducedMotion ?? (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+  let hudVisible = opts.hudVisible ?? initHudVis();
+  let settingsOpen = false;
+  let fatalActive = false;
+  let lastInsp: WorldInspection | null = null;
+
+  const shellEl = mk('div', 'og-shell');
+  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', shellEl);
+  uiRoot.appendChild(shellEl);
+
+  const triggerStart = (): void => {
+    if (fatalActive) return;
+    audio.unlock(); audio.sfx('uiClick'); settingsOpen = false; mode = 'playing'; syncVis(false); opts.onStart?.();
+  };
+  const triggerRestart = (): void => {
+    if (fatalActive) return;
+    audio.unlock(); audio.sfx('uiClick'); settingsOpen = false; mode = 'playing'; syncVis(false); opts.onRestart?.();
+  };
+  const openSettings = (e: Event): void => {
+    e.stopPropagation(); audio.unlock(); audio.sfx('uiClick'); syncSliders(); settingsOpen = true; syncVis(true);
+  };
+
+  const hudLeft = mk('div', 'og-hud-group');
+  const pauseBtn = mkBtn('og-icon-btn', false, () => {
+    if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); }
+  });
+  pauseBtn.textContent = 'II';
+  const hudBar = mk('div', 'og-hud og-hidden', [hudLeft, pauseBtn]);
+  const hudChips = new Map<string, { el: HTMLElement; text: string }>();
+  const setChip = (key: string, text: string | null, accent = false): void => {
+    const cur = hudChips.get(key);
+    if (!text) { if (cur) { cur.el.remove(); hudChips.delete(key); } return; }
+    if (cur) { if (cur.text !== text) { cur.el.textContent = text; cur.text = text; } return; }
+    const el = mk('div', accent ? 'og-chip og-chip-accent' : 'og-chip', [text]);
+    hudLeft.appendChild(el); hudChips.set(key, { el, text });
+  };
+
+  const globeBtn = mkBtn('og-icon-btn', false, (e) => {
+    e.stopPropagation(); audio.unlock(); audio.sfx('uiClick');
+    i18n.setLang(i18n.languages[(i18n.languages.indexOf(i18n.lang) + 1) % i18n.languages.length] ?? 'en');
+  });
+  const titleTop = mk('div', 'og-card-top', [globeBtn]);
+  const titleH1 = mk('h1', 'og-title'); const titleSub = mk('p', 'og-subtitle'); const titleHint = mk('p', 'og-hint');
+  const playBtn = mkBtn('og-btn og-btn-primary', true, (e) => { e.stopPropagation(); triggerStart(); });
+  const titleSettingsBtn = mkBtn('og-btn', false, openSettings);
+  const titleCard = mk('div', 'og-card', [titleTop, titleH1, titleSub, titleHint, mk('div', 'og-actions', [playBtn, titleSettingsBtn])]);
+  const titleOverlay = mk('div', 'og-overlay', [titleCard]);
+  titleOverlay.addEventListener('click', () => { if (mode === 'title' && !settingsOpen) triggerStart(); });
+  const onCanvasClick = (): void => { if (mode === 'title' && !settingsOpen) triggerStart(); };
+  opts.canvas?.addEventListener('click', onCanvasClick);
+
+  const pauseH2 = mk('h2', 'og-title');
+  const resumeBtn = mkBtn('og-btn og-btn-primary', true, () => { audio.sfx('uiClick'); mode = 'playing'; syncVis(false); opts.onResume?.(); });
+  const restartBtn = mkBtn('og-btn', false, triggerRestart);
+  const pauseSettingsBtn = mkBtn('og-btn', false, openSettings);
+  const pauseCard = mk('div', 'og-card', [pauseH2, mk('div', 'og-actions', [resumeBtn, restartBtn, pauseSettingsBtn])]);
+  const pauseOverlay = mk('div', 'og-overlay og-hidden', [pauseCard]);
+
+  const settingsH2 = mk('h2', 'og-title');
+  const form = mk('div', 'og-form');
+  const makeSlider = (onVal: (v: number) => void) => {
+    const lbl = mk('span'); const inp = mk('input', 'og-slider');
+    inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.step = '5';
+    inp.addEventListener('input', () => onVal(Number(inp.value) / 100));
+    form.appendChild(mk('label', 'og-row', [lbl, inp]));
+    return { lbl, inp };
+  };
+  const masterS = makeSlider((v) => audio.setVolumes({ master: v, muted: false }));
+  const musicS = makeSlider((v) => audio.setVolumes({ music: v }));
+  const sfxS = makeSlider((v) => audio.setVolumes({ sfx: v }));
+
+  const qualLbl = mk('span'); const qualSel = mk('select', 'og-select');
+  qualSel.addEventListener('change', () => { quality = qualSel.value as QualityTier; opts.onQualityChange?.(quality); });
+  const rmLbl = mk('span'); const rmCheck = mk('input', 'og-check');
+  rmCheck.type = 'checkbox'; rmCheck.checked = reducedMotion;
+  rmCheck.addEventListener('change', () => { reducedMotion = rmCheck.checked; opts.onReducedMotionChange?.(reducedMotion); });
+  const langLbl = mk('span'); const langSel = mk('select', 'og-select');
+  langSel.addEventListener('change', () => i18n.setLang(langSel.value));
+  const langRow = mk('label', 'og-row', [langLbl, langSel]);
+  form.append(mk('label', 'og-row', [qualLbl, qualSel]), mk('label', 'og-row', [rmLbl, rmCheck]), langRow);
+
+  const howToHdr = mk('p', 'og-section-label'); const howToWrap = mk('div');
+  const settingsBackBtn = mkBtn('og-btn og-btn-primary', true, () => { settingsOpen = false; audio.sfx('uiClick'); syncVis(true); });
+  const settingsCard = mk('div', 'og-card', [settingsH2, form, howToHdr, howToWrap, mk('div', 'og-actions', [settingsBackBtn])]);
+  const settingsOverlay = mk('div', 'og-overlay og-hidden', [settingsCard]);
+
+  const resultsH2 = mk('h2', 'og-title'); const resultsStats = mk('div', 'og-stats');
+  const playAgainBtn = mkBtn('og-btn og-btn-primary', true, triggerRestart);
+  const resultsCard = mk('div', 'og-card', [resultsH2, resultsStats, mk('div', 'og-actions', [playAgainBtn])]);
+  const resultsOverlay = mk('div', 'og-overlay og-hidden', [resultsCard]);
+
+  const fatalMsg = mk('p', 'og-subtitle');
+  const fatalCard = mk('div', 'og-card', [mk('h2', 'og-title', ['WebGL2 Unavailable']), fatalMsg]);
+  const fatalOverlay = mk('div', 'og-overlay og-hidden', [fatalCard]);
+  const customHudRoot = mk('div', 'og-custom-hud og-hidden');
+  customHudRoot.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2';
+  shellEl.append(customHudRoot, hudBar, titleOverlay, pauseOverlay, settingsOverlay, resultsOverlay, fatalOverlay);
+
+  const syncSliders = (): void => {
+    const v = audio.getVolumes();
+    masterS.inp.value = String(Math.round((v.muted ? 0 : v.master) * 100));
+    musicS.inp.value = String(Math.round(v.music * 100));
+    sfxS.inp.value = String(Math.round(v.sfx * 100));
+  };
+
+  const renderResults = (): void => {
+    resultsH2.textContent = i18n.t(mode === 'victory' ? 'victory' : 'gameOver');
+    resultsStats.replaceChildren(mk('div', 'og-chip og-chip-accent', [`${i18n.t('score')}: ${lastInsp?.score ?? 0}`]));
+    if (lastInsp?.wave !== undefined) resultsStats.appendChild(mk('div', 'og-chip', [`${i18n.t('wave')}: ${lastInsp.wave}`]));
+    if (lastInsp?.level !== undefined) resultsStats.appendChild(mk('div', 'og-chip', [`${i18n.t('level')}: ${lastInsp.level}`]));
+    if (lastInsp?.hud) for (const [k, v] of Object.entries(lastInsp.hud)) resultsStats.appendChild(mk('div', 'og-chip', [`${k}: ${v}`]));
+  };
+
+  const updateHud = (insp: WorldInspection): void => {
+    lastInsp = insp;
+    setChip('__score', `${i18n.t('score')}: ${insp.score}`, true);
+    setChip('__wave', insp.wave !== undefined ? `${i18n.t('wave')}: ${insp.wave}` : null);
+    setChip('__level', insp.level !== undefined ? `${i18n.t('level')}: ${insp.level}` : null);
+    setChip('__obj', insp.objective ? insp.objective : null);
+    for (const k of Array.from(hudChips.keys())) if (!k.startsWith('__') && (!insp.hud || !(k in insp.hud))) setChip(k, null);
+    if (insp.hud) for (const [k, v] of Object.entries(insp.hud)) setChip(k, `${k}: ${v}`);
+  };
+
+  const renderStrings = (): void => {
+    const multi = i18n.languages.length > 1;
+    titleTop.classList.toggle('og-hidden', !multi); langRow.classList.toggle('og-hidden', !multi);
+    globeBtn.textContent = `🌐 ${i18n.lang.toUpperCase()}`; globeBtn.setAttribute('aria-label', i18n.t('language'));
+    titleH1.textContent = i18n.t('title');
+    const sub = meta.subtitle ? i18n.t('subtitle') : (meta.description ?? '');
+    titleSub.textContent = sub; titleSub.classList.toggle('og-hidden', !sub);
+    titleHint.textContent = i18n.t('pressToStart'); playBtn.textContent = i18n.t('play'); titleSettingsBtn.textContent = i18n.t('settings');
+    pauseBtn.setAttribute('aria-label', i18n.t('paused')); pauseH2.textContent = i18n.t('paused');
+    resumeBtn.textContent = i18n.t('resume'); restartBtn.textContent = i18n.t('restart'); pauseSettingsBtn.textContent = i18n.t('settings');
+    settingsH2.textContent = i18n.t('settings');
+    masterS.lbl.textContent = i18n.t('masterVol'); musicS.lbl.textContent = i18n.t('musicVol'); sfxS.lbl.textContent = i18n.t('sfxVol');
+    qualLbl.textContent = i18n.t('quality'); rmLbl.textContent = i18n.t('reducedMotion'); langLbl.textContent = i18n.t('language');
+    howToHdr.textContent = i18n.t('howToPlay'); settingsBackBtn.textContent = i18n.t('back'); playAgainBtn.textContent = i18n.t('playAgain');
+
+    qualSel.replaceChildren(...QUALITIES.map((q) => { const o = mk('option', undefined, [i18n.t(q)]); o.value = q; o.selected = q === quality; return o; }));
+    langSel.replaceChildren(...i18n.languages.map((c) => { const o = mk('option', undefined, [c.toUpperCase()]); o.value = c; o.selected = c === i18n.lang; return o; }));
+    const hints = meta.controlsHint?.length ? meta.controlsHint : [{ action: 'Move', keys: 'WASD / Arrows' }, { action: i18n.t('play'), keys: 'Space / Click' }];
+    const nodes: HTMLElement[] = [mk('table', 'og-table', hints.map((r) => mk('tr', undefined, [mk('td', undefined, [r.action]), mk('td', 'og-kbd', [r.keys])])))];
+    if (meta.howToPlay?.length) nodes.push(mk('ul', 'og-howto-list', meta.howToPlay.map((tip) => mk('li', undefined, [tip]))));
+    howToWrap.replaceChildren(...nodes);
+    if (mode === 'gameover' || mode === 'victory') renderResults();
+    if (lastInsp) updateHud(lastInsp);
+  };
+
+  const getActiveScope = (): HTMLElement | null =>
+    fatalActive ? fatalCard : settingsOpen ? settingsCard : mode === 'title' ? titleCard :
+    mode === 'paused' ? pauseCard : (mode === 'gameover' || mode === 'victory') ? resultsCard : null;
+
+  function syncVis(focusMenu: boolean): void {
+    uiRoot.dataset['ogMode'] = fatalActive ? 'fatal' : settingsOpen ? 'paused' : mode;
+    fatalOverlay.classList.toggle('og-hidden', !fatalActive);
+    settingsOverlay.classList.toggle('og-hidden', fatalActive || !settingsOpen);
+    titleOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || mode !== 'title');
+    pauseOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || mode !== 'paused');
+    resultsOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || (mode !== 'gameover' && mode !== 'victory'));
+    const showHud = !fatalActive && hudVisible && mode === 'playing';
+    hudBar.classList.toggle('og-hidden', Boolean(opts.customHud) || !showHud);
+    customHudRoot.classList.toggle('og-hidden', !opts.customHud || !showHud);
+    if (focusMenu) menuFocus.focusFirst(getActiveScope());
+  }
+
+  const menuFocus = createMenuFocus({
+    root: shellEl, getActiveScope,
+    onMoveFocus: () => audio.sfx('uiHover', { volume: 0.5 }),
+    onPrimaryFallback: () => { if (mode === 'title' && !settingsOpen) triggerStart(); else if (!settingsOpen && (mode === 'gameover' || mode === 'victory')) triggerRestart(); },
+    onEscape: () => {
+      if (fatalActive) return;
+      if (settingsOpen) { settingsOpen = false; audio.sfx('uiClick'); syncVis(true); }
+      else if (mode === 'playing') { mode = 'paused'; audio.sfx('uiClick'); syncVis(true); opts.onPause?.(); }
+      else if (mode === 'paused') { mode = 'playing'; audio.sfx('uiClick'); syncVis(false); opts.onResume?.(); }
+    },
+    onStartButton: () => {
+      if (fatalActive) return;
+      if (settingsOpen) { settingsOpen = false; syncVis(true); }
+      else if (mode === 'title') triggerStart();
+      else if (mode === 'playing') { mode = 'paused'; syncVis(true); opts.onPause?.(); }
+      else if (mode === 'paused') { mode = 'playing'; syncVis(false); opts.onResume?.(); }
+      else if (mode === 'gameover' || mode === 'victory') triggerRestart();
+    },
+  });
+
+  const unsubLang = i18n.onChange(() => renderStrings());
+  renderStrings(); syncSliders(); syncVis(true);
+
+  return {
+    shellEl, customHudRoot, getMode: (): GameMode => mode, updateHud,
+    setMode(nextMode: GameMode, insp?: WorldInspection): void {
+      if (insp) updateHud(insp);
+      mode = nextMode; settingsOpen = false;
+      if (mode === 'gameover' || mode === 'victory') renderResults();
+      syncVis(mode !== 'playing');
+    },
+    setPreset: (p: VisualPresetId): void => applyVisualPreset(shellEl, p),
+    setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
+    openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },
+    openSettingsModal(): void { audio.unlock(); audio.sfx('uiClick'); syncSliders(); settingsOpen = true; syncVis(true); },
+    triggerRestart,
+    getQuality: (): QualityTier => quality,
+    getReducedMotion: (): boolean => reducedMotion,
+    showFatalError(msg?: string): void { fatalActive = true; fatalMsg.textContent = msg ?? i18n.t('noWebgl'); syncVis(false); },
+    dispose(): void { unsubLang(); menuFocus.dispose(); opts.canvas?.removeEventListener('click', onCanvasClick); shellEl.remove(); },
+  };
+}

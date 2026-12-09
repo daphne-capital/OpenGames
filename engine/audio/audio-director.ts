@@ -1,0 +1,237 @@
+import type { AudioDirectorInterface, MusicState, SfxOptions, SfxPresetId, VolumeSettings } from '../core/types.ts';
+import { createMusicSequencer, type MusicSequencer } from './music-sequencer.ts';
+import { synthesizeSfxBuffer } from './sfx-presets.ts';
+
+export interface AudioDirector extends AudioDirectorInterface {
+  readonly context: AudioContext | null;
+  dispose(): void;
+}
+
+type AudioContextCtor = typeof AudioContext;
+
+function getAudioContextCtor(): AudioContextCtor | null {
+  if (typeof window === 'undefined') return null;
+  if (typeof AudioContext !== 'undefined') return AudioContext;
+  const win = window as typeof window & { webkitAudioContext?: AudioContextCtor };
+  return win.webkitAudioContext ?? null;
+}
+
+function isUrlMuted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get('mute') ?? params.get('muted');
+    return m === '1' || m === 'true';
+  } catch {
+    return false;
+  }
+}
+
+const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
+const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioDirector {
+  const Ctor = getAudioContextCtor();
+  let volumes: VolumeSettings = {
+    master: 0.9,
+    music: 0.8,
+    sfx: 0.9,
+    muted: Boolean(opts?.muted) || isUrlMuted(),
+  };
+
+  let ctx: AudioContext | null = null;
+  let masterGain: GainNode | null = null;
+  let musicGain: GainNode | null = null;
+  let sfxGain: GainNode | null = null;
+  let sequencer: MusicSequencer | null = null;
+  let desiredMusic: MusicState | null = null;
+  let unlocked = false;
+  let disposed = false;
+
+  const bufferCache = new Map<SfxPresetId, AudioBuffer>();
+  const lastSfxTime = new Map<SfxPresetId, number>();
+
+  const syncGains = (): void => {
+    if (!ctx || !masterGain || !musicGain || !sfxGain) return;
+    const t = ctx.currentTime;
+    masterGain.gain.setTargetAtTime(volumes.muted ? 0 : volumes.master, t, 0.015);
+    musicGain.gain.setTargetAtTime(volumes.music, t, 0.015);
+    sfxGain.gain.setTargetAtTime(volumes.sfx, t, 0.015);
+  };
+
+  const ensureContext = (): AudioContext | null => {
+    if (disposed || !Ctor) return null;
+    if (ctx) return ctx;
+    try {
+      ctx = new Ctor();
+    } catch {
+      return null;
+    }
+
+    musicGain = ctx.createGain();
+    sfxGain = ctx.createGain();
+    masterGain = ctx.createGain();
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 12;
+    compressor.ratio.value = 6;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.16;
+
+    const trimGain = ctx.createGain();
+    trimGain.gain.value = 0.55;
+
+    musicGain.connect(masterGain);
+    sfxGain.connect(masterGain);
+    masterGain.connect(compressor);
+    compressor.connect(trimGain);
+    trimGain.connect(ctx.destination);
+
+    musicGain.gain.value = volumes.music;
+    sfxGain.gain.value = volumes.sfx;
+    masterGain.gain.value = volumes.muted ? 0 : volumes.master;
+
+    sequencer = createMusicSequencer(ctx, musicGain);
+    if (desiredMusic && !volumes.muted) sequencer.update(desiredMusic);
+    return ctx;
+  };
+
+  let gpTimer: ReturnType<typeof setInterval> | null = null;
+
+  const cleanupUnlockHooks = (): void => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointerdown', handleUserGesture, true);
+      window.removeEventListener('keydown', handleUserGesture, true);
+      window.removeEventListener('touchstart', handleUserGesture, true);
+    }
+    if (gpTimer !== null) {
+      clearInterval(gpTimer);
+      gpTimer = null;
+    }
+  };
+
+  const unlock = (): void => {
+    if (disposed || !Ctor) return;
+    const audioCtx = ensureContext();
+    if (!audioCtx) return;
+    const onReady = (): void => {
+      unlocked = true;
+      cleanupUnlockHooks();
+      if (desiredMusic && !volumes.muted) sequencer?.update(desiredMusic);
+    };
+    if (audioCtx.state === 'suspended') {
+      void audioCtx.resume().then(onReady).catch(() => {});
+    } else if (audioCtx.state === 'running') {
+      onReady();
+    }
+  };
+
+  function handleUserGesture(): void {
+    unlock();
+  }
+
+  if (typeof window !== 'undefined' && Ctor) {
+    window.addEventListener('pointerdown', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('touchstart', handleUserGesture, { capture: true, passive: true });
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+      gpTimer = setInterval(() => {
+        if (unlocked || disposed) {
+          cleanupUnlockHooks();
+          return;
+        }
+        for (const pad of navigator.getGamepads()) {
+          if (pad && pad.buttons.some((b) => b.pressed)) {
+            unlock();
+            return;
+          }
+        }
+      }, 120);
+    }
+  }
+
+  const getPresetBuffer = (audioCtx: AudioContext, preset: SfxPresetId): AudioBuffer => {
+    const cached = bufferCache.get(preset);
+    if (cached) return cached;
+    const pcm = synthesizeSfxBuffer(preset, audioCtx.sampleRate);
+    const buf = audioCtx.createBuffer(1, pcm.length, audioCtx.sampleRate);
+    buf.getChannelData(0).set(pcm);
+    bufferCache.set(preset, buf);
+    return buf;
+  };
+
+  return {
+    get context(): AudioContext | null {
+      return ctx;
+    },
+    unlock,
+    sfx(preset: SfxPresetId, sfxOpts?: SfxOptions): void {
+      if (disposed || volumes.muted || !Ctor) return;
+      const limitMs = sfxOpts?.rateLimitMs ?? 35;
+      const now = nowMs();
+      const prev = lastSfxTime.get(preset);
+      if (prev !== undefined && now - prev < limitMs) return;
+      lastSfxTime.set(preset, now);
+
+      const audioCtx = ensureContext();
+      if (!audioCtx || !sfxGain) return;
+      if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+
+      const source = audioCtx.createBufferSource();
+      source.buffer = getPresetBuffer(audioCtx, preset);
+      const jitter = 1 + (Math.random() * 2 - 1) * 0.03;
+      source.playbackRate.value = clamp((sfxOpts?.pitch ?? 1) * jitter, 0.25, 4);
+
+      const voiceGain = audioCtx.createGain();
+      voiceGain.gain.value = clamp(sfxOpts?.volume ?? 1, 0, 1.5);
+      source.connect(voiceGain);
+
+      if (sfxOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.value = clamp(sfxOpts.pan, -1, 1);
+        voiceGain.connect(panner);
+        panner.connect(sfxGain);
+        source.onended = () => { source.disconnect(); voiceGain.disconnect(); panner.disconnect(); };
+      } else {
+        voiceGain.connect(sfxGain);
+        source.onended = () => { source.disconnect(); voiceGain.disconnect(); };
+      }
+      source.start();
+    },
+    setMusic(state: MusicState): void {
+      if (disposed) return;
+      desiredMusic = { ...desiredMusic, ...state, active: state.active ?? true };
+      if (!Ctor || volumes.muted) return;
+      if (ctx) sequencer?.update(desiredMusic);
+    },
+    stopMusic(): void {
+      if (desiredMusic) desiredMusic = { ...desiredMusic, active: false };
+      sequencer?.stop();
+    },
+    setVolumes(next: Partial<VolumeSettings>): void {
+      volumes = {
+        master: next.master !== undefined ? clamp(next.master, 0, 1) : volumes.master,
+        music: next.music !== undefined ? clamp(next.music, 0, 1) : volumes.music,
+        sfx: next.sfx !== undefined ? clamp(next.sfx, 0, 1) : volumes.sfx,
+        muted: next.muted !== undefined ? Boolean(next.muted) : volumes.muted,
+      };
+      syncGains();
+      if (volumes.muted) sequencer?.stop();
+      else if (ctx && desiredMusic && (desiredMusic.active ?? true)) sequencer?.update(desiredMusic);
+    },
+    getVolumes: (): VolumeSettings => ({ ...volumes }),
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      cleanupUnlockHooks();
+      sequencer?.dispose();
+      sequencer = null;
+      bufferCache.clear();
+      if (ctx) {
+        void ctx.close().catch(() => {});
+        ctx = null;
+      }
+    },
+  };
+}

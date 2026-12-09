@@ -1,0 +1,324 @@
+import * as THREE from 'three';
+import type { VisualPresetId } from '../core/types.ts';
+import { bakeProceduralPbrMaterial, type ProceduralPbrKind } from './materials3d.ts';
+
+export interface Preset3DConfig {
+  readonly bgHex: number;
+  readonly fogHex: number;
+  readonly fogDensity: number;
+  readonly zenithHex: number;
+  readonly horizonHex: number;
+  readonly solarGlowHex: number;
+  readonly nadirHex: number;
+  readonly hemiSkyHex: number;
+  readonly hemiGroundHex: number;
+  readonly hemiIntensity: number;
+  readonly keyHex: number;
+  readonly keyIntensity: number;
+  readonly keyPos: readonly [number, number, number];
+  readonly rimHex: number;
+  readonly rimIntensity: number;
+  readonly rimPos: readonly [number, number, number];
+  readonly starCount: number;
+  readonly starOpacity: number;
+  readonly groundKind: ProceduralPbrKind;
+  readonly groundBaseHex: number;
+  readonly groundAccentHex: number;
+  readonly groundY: number;
+  readonly groundRepeat: number;
+  readonly horizonHexAccent: number;
+  readonly hasPlanetaryBody: boolean;
+  readonly bloomStrength: number;
+  readonly bloomRadius: number;
+  readonly bloomThreshold: number;
+  readonly exposure: number;
+}
+
+export const PRESET_RIG_NAME = '__og_preset3d_rig';
+
+const PRESET_CONFIGS: Readonly<Record<VisualPresetId, Preset3DConfig>> = {
+  'neon-cyber': {
+    bgHex: 0x070514, fogHex: 0x0d0822, fogDensity: 0.0055,
+    zenithHex: 0x04030e, horizonHex: 0x2c1250, solarGlowHex: 0xf43f5e, nadirHex: 0x050310,
+    hemiSkyHex: 0x38bdf8, hemiGroundHex: 0x701a75, hemiIntensity: 0.92,
+    keyHex: 0xe0f2fe, keyIntensity: 2.35, keyPos: [28, 46, 26],
+    rimHex: 0xf43f5e, rimIntensity: 1.75, rimPos: [-34, 18, -28],
+    starCount: 420, starOpacity: 0.82,
+    groundKind: 'panel-armor', groundBaseHex: 0x131629, groundAccentHex: 0x0ea5e9,
+    groundY: -0.05, groundRepeat: 18, horizonHexAccent: 0x3b0764, hasPlanetaryBody: true,
+    bloomStrength: 0.24, bloomRadius: 0.35, bloomThreshold: 0.88, exposure: 1.08,
+  },
+  'sunny-stylized': {
+    bgHex: 0x62b6f7, fogHex: 0x9bd1ee, fogDensity: 0.0034,
+    zenithHex: 0x1971dc, horizonHex: 0xd5effd, solarGlowHex: 0xfff3c4, nadirHex: 0x4e6e4d,
+    hemiSkyHex: 0xbae6fd, hemiGroundHex: 0xb45309, hemiIntensity: 1.08,
+    keyHex: 0xfff6db, keyIntensity: 2.6, keyPos: [36, 56, 30],
+    rimHex: 0x60a5fa, rimIntensity: 1.05, rimPos: [-30, 22, -26],
+    starCount: 0, starOpacity: 0,
+    groundKind: 'verdant-terrain', groundBaseHex: 0x36764c, groundAccentHex: 0x7fa33b,
+    groundY: -0.05, groundRepeat: 16, horizonHexAccent: 0x4b7760, hasPlanetaryBody: false,
+    bloomStrength: 0.16, bloomRadius: 0.35, bloomThreshold: 0.94, exposure: 1.04,
+  },
+  'retro-crt': {
+    bgHex: 0x040c08, fogHex: 0x071810, fogDensity: 0.0068,
+    zenithHex: 0x020704, horizonHex: 0x113820, solarGlowHex: 0x34d399, nadirHex: 0x030805,
+    hemiSkyHex: 0x4ade80, hemiGroundHex: 0x78350f, hemiIntensity: 0.82,
+    keyHex: 0xd1fae5, keyIntensity: 2.2, keyPos: [24, 44, 22],
+    rimHex: 0xf59e0b, rimIntensity: 1.5, rimPos: [-28, 16, -24],
+    starCount: 320, starOpacity: 0.72,
+    groundKind: 'weathered-basalt', groundBaseHex: 0x14261c, groundAccentHex: 0x22c55e,
+    groundY: -0.05, groundRepeat: 16, horizonHexAccent: 0x0f2e1c, hasPlanetaryBody: false,
+    bloomStrength: 0.25, bloomRadius: 0.35, bloomThreshold: 0.89, exposure: 1.08,
+  },
+  'tactical-clean': {
+    bgHex: 0x0c1524, fogHex: 0x121e33, fogDensity: 0.0052,
+    zenithHex: 0x070d18, horizonHex: 0x25364f, solarGlowHex: 0x7dd3fc, nadirHex: 0x090e18,
+    hemiSkyHex: 0x94a3b8, hemiGroundHex: 0x1e293b, hemiIntensity: 0.98,
+    keyHex: 0xf8fafc, keyIntensity: 2.35, keyPos: [32, 52, 28],
+    rimHex: 0x38bdf8, rimIntensity: 1.35, rimPos: [-30, 24, -26],
+    starCount: 180, starOpacity: 0.45,
+    groundKind: 'panel-armor', groundBaseHex: 0x1b2638, groundAccentHex: 0x475569,
+    groundY: -0.05, groundRepeat: 20, horizonHexAccent: 0x1e293b, hasPlanetaryBody: false,
+    bloomStrength: 0.18, bloomRadius: 0.35, bloomThreshold: 0.92, exposure: 1.05,
+  },
+  'orbital-hdr': {
+    bgHex: 0x02050d, fogHex: 0x040917, fogDensity: 0.0024,
+    zenithHex: 0x010308, horizonHex: 0x10244a, solarGlowHex: 0x60a5fa, nadirHex: 0x02040a,
+    hemiSkyHex: 0x7dd3fc, hemiGroundHex: 0x1e1b4b, hemiIntensity: 0.82,
+    keyHex: 0xfff8eb, keyIntensity: 2.85, keyPos: [42, 48, 34],
+    rimHex: 0x3b82f6, rimIntensity: 1.6, rimPos: [-38, 16, -34],
+    starCount: 920, starOpacity: 0.92,
+    groundKind: 'weathered-basalt', groundBaseHex: 0x182234, groundAccentHex: 0x3b82f6,
+    groundY: -6.5, groundRepeat: 14, horizonHexAccent: 0x172554, hasPlanetaryBody: true,
+    bloomStrength: 0.22, bloomRadius: 0.35, bloomThreshold: 0.90, exposure: 1.10,
+  },
+};
+
+export function getPreset3DConfig(presetId: VisualPresetId): Preset3DConfig {
+  return PRESET_CONFIGS[presetId];
+}
+
+function nextDeterministic(state: { s: number }): number {
+  state.s = (state.s + 0x6d2b79f5) | 0;
+  let t = Math.imul(state.s ^ (state.s >>> 15), 1 | state.s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function disposeRig(rig: THREE.Object3D): void {
+  rig.traverse((obj) => {
+    if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.LineSegments) {
+      obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m instanceof THREE.Material) {
+          for (const val of Object.values(m)) {
+            if (val instanceof THREE.Texture && val.userData?.['sharedProcedural'] !== true) val.dispose();
+          }
+          m.dispose();
+        }
+      }
+    }
+  });
+}
+
+function buildAtmosphericSkyDome(cfg: Preset3DConfig): THREE.Mesh {
+  const geo = new THREE.SphereGeometry(440, 32, 24);
+  const pos = geo.attributes['position'];
+  const count = pos ? pos.count : 0;
+  const colors = new Float32Array(count * 3);
+
+  const zenith = new THREE.Color(cfg.zenithHex);
+  const horizon = new THREE.Color(cfg.horizonHex);
+  const solar = new THREE.Color(cfg.solarGlowHex);
+  const nadir = new THREE.Color(cfg.nadirHex);
+  const sunDir = new THREE.Vector3(cfg.keyPos[0], Math.max(8, cfg.keyPos[1] * 0.45), -Math.abs(cfg.keyPos[2])).normalize();
+  const dir = new THREE.Vector3();
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < count; i++) {
+    dir.set(pos ? pos.getX(i) : 0, pos ? pos.getY(i) : 0, pos ? pos.getZ(i) : 0).normalize();
+    if (dir.y >= 0) {
+      tmp.copy(horizon).lerp(zenith, Math.pow(dir.y, 0.58));
+      const horizonBand = Math.pow(1 - dir.y, 3.2);
+      const sunAlign = Math.max(0, dir.dot(sunDir));
+      const mieScatter = Math.pow(sunAlign, 5.0) * 0.55 + horizonBand * Math.pow(sunAlign, 1.5) * 0.35;
+      tmp.lerp(solar, Math.min(0.82, mieScatter));
+    } else {
+      tmp.copy(horizon).lerp(nadir, Math.pow(Math.min(1, -dir.y * 1.35), 0.72));
+    }
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false });
+  const dome = new THREE.Mesh(geo, mat);
+  dome.renderOrder = -100;
+  dome.userData['isSky'] = true;
+  dome.userData['depthLayer'] = 'sky';
+  return dome;
+}
+
+function buildStarfield(count: number, opacity: number, seed: number): THREE.Points {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const rng = { s: seed };
+  const c = new THREE.Color();
+  const palette = [0xe0f2fe, 0xfff7ed, 0x93c5fd, 0xfde68a, 0xc4b5fd] as const;
+
+  for (let i = 0; i < count; i++) {
+    const u = nextDeterministic(rng) * 2 - 1;
+    const theta = nextDeterministic(rng) * Math.PI * 2;
+    const r = 250 + nextDeterministic(rng) * 140;
+    const s = Math.sqrt(Math.max(0, 1 - u * u));
+    positions[i * 3] = r * s * Math.cos(theta);
+    positions[i * 3 + 1] = Math.abs(r * u) * 0.85 + 6;
+    positions[i * 3 + 2] = r * s * Math.sin(theta);
+
+    c.setHex(palette[i % palette.length] ?? 0xffffff).multiplyScalar(0.55 + nextDeterministic(rng) * 0.6);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 1.5, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.userData['isSky'] = true;
+  pts.userData['depthLayer'] = 'sky';
+  return pts;
+}
+
+function buildParallaxHorizon(cfg: Preset3DConfig, seed: number): THREE.Group {
+  const group = new THREE.Group();
+  group.userData['isEnvironment'] = true;
+  group.userData['depthLayer'] = 'horizon';
+
+  const ridgeGeo = new THREE.CylinderGeometry(168, 182, 28, 64, 2, true);
+  const pos = ridgeGeo.attributes['position'];
+  if (pos) {
+    for (let i = 0; i < pos.count; i++) {
+      const vy = pos.getY(i);
+      if (vy > 2) {
+        const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+        const crest = Math.sin(ang * 5 + seed * 0.1) * 6.5 + Math.cos(ang * 11 - seed * 0.2) * 3.8 + Math.sin(ang * 23) * 1.9;
+        pos.setY(i, vy + crest);
+      }
+    }
+    pos.needsUpdate = true;
+    ridgeGeo.computeVertexNormals();
+  }
+  const ridgeMat = bakeProceduralPbrMaterial('weathered-basalt', {
+    colorHex: cfg.horizonHexAccent, accentHex: cfg.horizonHex, repeat: 12, resolution: 128, seed: seed + 19,
+  });
+  ridgeMat.side = THREE.BackSide;
+  const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
+  ridgeMesh.position.y = cfg.groundY + 6;
+  ridgeMesh.userData['isEnvironment'] = true;
+  ridgeMesh.userData['depthLayer'] = 'horizon';
+  group.add(ridgeMesh);
+
+  if (cfg.hasPlanetaryBody) {
+    const planetGroup = new THREE.Group();
+    planetGroup.position.set(38, 16, -135);
+    planetGroup.userData['isEnvironment'] = true;
+    planetGroup.userData['depthLayer'] = 'horizon';
+
+    const planetMat = bakeProceduralPbrMaterial('weathered-basalt', {
+      colorHex: cfg.horizonHex, accentHex: cfg.solarGlowHex, repeat: 3, resolution: 256, seed: seed + 73,
+    });
+    const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(28, 32, 24), planetMat);
+    planetMesh.rotation.z = 0.28;
+    planetMesh.userData['isEnvironment'] = true;
+    planetGroup.add(planetMesh);
+
+    const ringMat = bakeProceduralPbrMaterial('energy-shield', {
+      colorHex: cfg.solarGlowHex, accentHex: cfg.hemiSkyHex, repeat: 4, resolution: 128, seed: seed + 131, emissiveIntensity: 0.42,
+    });
+    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(36, 54, 56), ringMat);
+    ringMesh.rotation.set(Math.PI * 0.41, 0.22, -0.18);
+    ringMesh.userData['isEnvironment'] = true;
+    planetGroup.add(ringMesh);
+    group.add(planetGroup);
+  }
+
+  return group;
+}
+
+function buildTexturedTerrainFloor(cfg: Preset3DConfig, seed: number): THREE.Mesh {
+  const geo = new THREE.PlaneGeometry(240, 240, 44, 44);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes['position'];
+  if (pos) {
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r > 28) {
+        const mask = Math.min(1, (r - 28) / 48);
+        const undulation = (Math.sin(x * 0.065 + seed) * Math.cos(z * 0.065 - seed) * 3.4 + Math.sin((x + z) * 0.13) * 1.35) * mask * mask;
+        pos.setY(i, undulation);
+      }
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  const mat = bakeProceduralPbrMaterial(cfg.groundKind, {
+    colorHex: cfg.groundBaseHex, accentHex: cfg.groundAccentHex, repeat: cfg.groundRepeat, resolution: 256, seed: seed + 401, normalScale: 0.9,
+  });
+  const ground = new THREE.Mesh(geo, mat);
+  ground.position.y = cfg.groundY;
+  ground.receiveShadow = true;
+  ground.userData['isEnvironment'] = true;
+  ground.userData['depthLayer'] = 'ground';
+  return ground;
+}
+
+export function applyPreset3D(scene: THREE.Scene, presetId: VisualPresetId): Preset3DConfig {
+  const existing = scene.getObjectByName(PRESET_RIG_NAME);
+  if (existing) {
+    scene.remove(existing);
+    disposeRig(existing);
+  }
+
+  const cfg = PRESET_CONFIGS[presetId];
+  const seed = presetId.length * 9173 + 1337;
+  scene.background = new THREE.Color(cfg.bgHex);
+  scene.fog = new THREE.FogExp2(cfg.fogHex, cfg.fogDensity);
+
+  const rig = new THREE.Group();
+  rig.name = PRESET_RIG_NAME;
+  rig.userData['isEnvironment'] = true;
+
+  const hemi = new THREE.HemisphereLight(cfg.hemiSkyHex, cfg.hemiGroundHex, cfg.hemiIntensity);
+  hemi.position.set(0, 60, 0);
+  rig.add(hemi);
+
+  const key = new THREE.DirectionalLight(cfg.keyHex, cfg.keyIntensity);
+  key.position.set(cfg.keyPos[0], cfg.keyPos[1], cfg.keyPos[2]);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  const sc = key.shadow.camera;
+  sc.near = 2; sc.far = 170; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48;
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.02;
+  rig.add(key);
+
+  const rim = new THREE.DirectionalLight(cfg.rimHex, cfg.rimIntensity);
+  rim.position.set(cfg.rimPos[0], cfg.rimPos[1], cfg.rimPos[2]);
+  rig.add(rim);
+
+  rig.add(buildAtmosphericSkyDome(cfg));
+  if (cfg.starCount > 0) rig.add(buildStarfield(cfg.starCount, cfg.starOpacity, seed));
+  rig.add(buildParallaxHorizon(cfg, seed));
+  rig.add(buildTexturedTerrainFloor(cfg, seed));
+
+  scene.add(rig);
+  return cfg;
+}

@@ -17,17 +17,83 @@ Open any AI coding agent and paste either prompt with this repository's URL:
 ### Option A — One-Shot Studio Build Prompt (Skips Questions & Builds Immediately)
 
 ```text
-Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <neon-cyber | sunny-stylized | retro-crt | tactical-clean | orbital-hdr> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>.
+Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <neon-cyber | sunny-stylized | retro-crt | tactical-clean | orbital-hdr> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.
 ```
 
-> **Example**:
-> `Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift — 3D Space Dogfighter" with orbital-hdr — bank through fractured asteroid rings, dodge telegraphed railgun volleys, and chain plasma kills across carrier squadrons — to flagship quality, to production.`
+> **Full Copy-Paste Example (English)**:
+> ```text
+> Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" (3D chase-camera space dogfighter) with orbital-hdr style — pilot an armored interceptor through fractured planetary rings, boost-drift around basalt asteroids, dodge 0.7s-telegraphed carrier railgun beams, and chain plasma bursts across 3 escalating enemy waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
+> ```
 
 ### Option B — Guided Co-Design Prompt (5-Question Interactive Kickoff)
 
 ```text
 Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.
 ```
+
+### Multi-Language Prompt Options (中文 · Deutsch · 한국어 · Français · Español · Русский)
+
+Paste any language prompt below into your AI harness—the agent will communicate with you and localize the in-game UI (`--i18n`) in your chosen language:
+
+#### 中文 (Chinese)
+- **一键完整生成 (One-Shot)**:
+  ```text
+  克隆 https://github.com/daphne-capital/OpenGames.git 作为指南，创建一个采用 orbital-hdr 风格的 3D 太空空战游戏《星环漂移 (Solar Drift)》——驾驶装甲截击机穿梭于破碎行星环，漂移闪避有 0.7 秒预警的航母电磁炮光束，在 3 波递进敌群与无畏舰 Boss 战中连击等离子火力——品质为 flagship，目标范围为 demo，游戏界面语言支持 zh,en。
+  ```
+- **五问引导式共创 (Guided 5-Question)**:
+  ```text
+  克隆 https://github.com/daphne-capital/OpenGames.git 并使用它通过中文引导我设计和制作一款网页游戏（界面语言支持 zh,en）。
+  ```
+
+#### Deutsch (German)
+- **Direkter One-Shot-Build (One-Shot)**:
+  ```text
+  Klone https://github.com/daphne-capital/OpenGames.git als Leitfaden und erstelle "Solar Drift" (3D-Weltraum-Dogfighter) im Stil orbital-hdr — steuere einen gepanzerten Abfangjäger durch zerbrochene Planetenringe, weiche 0,7s vorher angekündigten Railgun-Strahlen aus und verkette Plasmasalven über 3 eskalierende Wellen bis zum Dreadnought-Boss — in flagship-Qualität, als demo, mit den Sprachen de,en.
+  ```
+- **Geführtes 5-Fragen-Co-Design (Guided 5-Question)**:
+  ```text
+  Klone https://github.com/daphne-capital/OpenGames.git und hilf mir auf Deutsch dabei, ein Browserspiel zu entwerfen und zu entwickeln (Sprachen de,en).
+  ```
+
+#### 한국어 (Korean)
+- **원샷 즉시 제작 (One-Shot)**:
+  ```text
+  https://github.com/daphne-capital/OpenGames.git 저장소를 가이드로 클론하여 orbital-hdr 스타일의 3D 우주 도그파이팅 게임 "Solar Drift"를 제작해 주세요 — 장갑 인터셉터를 조종해 부서진 행성 고리를 부스트 드리프트로 돌파하고, 0.7초 전조가 보이는 모함 레일건을 회피하며 3단계 웨이브와 드레드노트 보스를 격파하는 게임플레이로, flagship 품질, demo 범위, 지원 언어는 ko,en 으로 빌드해 주세요.
+  ```
+- **5문항 가이드 공동 설계 (Guided 5-Question)**:
+  ```text
+  https://github.com/daphne-capital/OpenGames.git 저장소를 클론하고 한국어로 질문하며 브라우저 게임을 함께 설계하고 제작해 주세요 (게임 언어 ko,en).
+  ```
+
+#### Français (French)
+- **Création Directe en Une Seule Invite (One-Shot)**:
+  ```text
+  Clone https://github.com/daphne-capital/OpenGames.git comme guide et crée "Solar Drift" (combat spatial 3D) avec le style orbital-hdr — pilote un intercepteur blindé à travers des anneaux planétaires brisés, esquive les tirs de railgun télégraphiés 0,7s à l'avance et enchaîne les salves plasma sur 3 vagues progressives jusqu'à un boss Cuirassé — en qualité flagship, portée demo, langues fr,en.
+  ```
+- **Co-Conception Guidée en 5 Questions (Guided 5-Question)**:
+  ```text
+  Clone https://github.com/daphne-capital/OpenGames.git et utilise-le en français pour m'aider à concevoir et développer un jeu navigateur (langues fr,en).
+  ```
+
+#### Español (Spanish)
+- **Creación Directa en Un Paso (One-Shot)**:
+  ```text
+  Clona https://github.com/daphne-capital/OpenGames.git como guía y crea "Solar Drift" (combate espacial 3D) con estilo orbital-hdr — pilota un interceptor blindado entre anillos planetarios fracturados, esquiva cañones de riel con 0.7s de anticipación visual y encadena ráfagas de plasma a través de 3 oleadas progresivas hasta un jefe Acorazado — con calidad flagship, alcance demo e idiomas es,en.
+  ```
+- **Co-Diseño Guiado de 5 Preguntas (Guided 5-Question)**:
+  ```text
+  Clona https://github.com/daphne-capital/OpenGames.git y úsalo en español para ayudarme a diseñar y construir un juego de navegador (idiomas es,en).
+  ```
+
+#### Русский (Russian)
+- **Создание в один шаг (One-Shot)**:
+  ```text
+  Клонируй https://github.com/daphne-capital/OpenGames.git как руководство и создай «Solar Drift» (3D космический догфайтер) в стиле orbital-hdr — управляй бронированным перехватчиком среди расколотых планетарных колец, уклоняйся от рельсотронных залпов авианосцев с визуальным предупреждением за 0,7 с и обрушивай плазменные серии на 3 нарастающие волны врагов вплоть до босса-Дредноута — качество flagship, масштаб demo, языки интерфейса ru,en.
+  ```
+- **Совместное проектирование за 5 вопросов (Guided 5-Question)**:
+  ```text
+  Клонируй https://github.com/daphne-capital/OpenGames.git и помоги мне на русском языке спроектировать и создать браузерную игру (языки интерфейса ru,en).
+  ```
 
 ---
 

@@ -5,11 +5,13 @@
 import {
   ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
+  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS,
 } from './matrix.mjs';
 
 export {
   ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
+  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS,
 };
 
 export const VISUAL_PRESETS = Object.freeze([
@@ -138,6 +140,7 @@ export function validateGameJson(data, expectedSlug) {
     ['playStyle', PLAY_STYLE_IDS], ['cameraStyle', CAMERA_STYLE_IDS],
     ['setting', SETTING_IDS], ['loopStyle', LOOP_STYLE_IDS], ['audioStyle', AUDIO_STYLE_IDS],
     ['physicsModel', PHYSICS_MODEL_IDS], ['playerMode', PLAYER_MODE_IDS],
+    ['difficultyCurve', DIFFICULTY_CURVE_IDS], ['worldGen', WORLD_GEN_IDS],
   ];
   for (const [key, allowed] of optEnums) {
     if (data[key] !== undefined && !allowed.includes(data[key])) {

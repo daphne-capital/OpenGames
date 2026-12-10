@@ -94,6 +94,31 @@ export const PLAYER_MODE_IDS = [
 
 export type PlayerModeId = (typeof PLAYER_MODE_IDS)[number];
 
+export const DIFFICULTY_CURVE_IDS = [
+  'relaxed-cozy',
+  'steady-ramp',
+  'arcade-steep',
+  'punishing-precision',
+  'adaptive-dynamic',
+  'sandbox-peaceful',
+  'custom',
+] as const;
+
+export type DifficultyCurveId = (typeof DIFFICULTY_CURVE_IDS)[number];
+
+export const WORLD_GEN_IDS = [
+  'authored-levels',
+  'procedural-rooms',
+  'procedural-endless',
+  'open-chunked',
+  'arena-single',
+  'board-seeded',
+  'branching-nodes',
+  'custom',
+] as const;
+
+export type WorldGenId = (typeof WORLD_GEN_IDS)[number];
+
 export interface SettingRecipe {
   readonly id: SettingId;
   readonly label: string;
@@ -131,6 +156,22 @@ export interface PlayerModeRecipe {
   readonly label: string;
   readonly supportsMultiplayer: boolean;
   readonly botRole: string;
+}
+
+export interface DifficultyCurveRecipe {
+  readonly id: DifficultyCurveId;
+  readonly label: string;
+  readonly telegraphMinSec: number;
+  readonly hurtboxScale: number;
+  readonly allowUndo: boolean;
+  readonly pacingNote: string;
+}
+
+export interface WorldGenRecipe {
+  readonly id: WorldGenId;
+  readonly label: string;
+  readonly primitives: readonly string[];
+  readonly structureNote: string;
 }
 
 export const SETTING_RECIPES: Readonly<Record<SettingId, SettingRecipe>> = {
@@ -205,17 +246,42 @@ export const PLAYER_MODE_RECIPES: Readonly<Record<PlayerModeId, PlayerModeRecipe
   custom: { id: 'custom', label: 'Custom Player Structure', supportsMultiplayer: false, botRole: 'Automated verification bot via botInput' },
 };
 
+export const DIFFICULTY_CURVE_RECIPES: Readonly<Record<DifficultyCurveId, DifficultyCurveRecipe>> = {
+  'relaxed-cozy': { id: 'relaxed-cozy', label: 'Relaxed Cozy', telegraphMinSec: 0.85, hurtboxScale: 0.72, allowUndo: true, pacingNote: 'Gentle onboarding, forgiving timers, zero sudden spikes' },
+  'steady-ramp': { id: 'steady-ramp', label: 'Steady Studio Ramp', telegraphMinSec: 0.65, hurtboxScale: 0.78, allowUndo: false, pacingNote: 'Classic 3-minute wave/stage escalation with clear recovery breaths' },
+  'arcade-steep': { id: 'arcade-steep', label: 'Arcade Steep', telegraphMinSec: 0.55, hurtboxScale: 0.76, allowUndo: false, pacingNote: 'High-tempo score-chasing pressure ramping every 20-30s' },
+  'punishing-precision': { id: 'punishing-precision', label: 'Punishing Precision', telegraphMinSec: 0.50, hurtboxScale: 0.75, allowUndo: false, pacingNote: 'Lethal telegraphed patterns with instant zero-latency retries' },
+  'adaptive-dynamic': { id: 'adaptive-dynamic', label: 'Adaptive Director', telegraphMinSec: 0.60, hurtboxScale: 0.78, allowUndo: false, pacingNote: 'Deterministic intensity director scales spawns to player momentum' },
+  'sandbox-peaceful': { id: 'sandbox-peaceful', label: 'Sandbox Peaceful', telegraphMinSec: 0.80, hurtboxScale: 0.75, allowUndo: true, pacingNote: 'Zero fail-state stress; focus on mastery, creativity, and score goals' },
+  custom: { id: 'custom', label: 'Custom Pacing Curve', telegraphMinSec: 0.55, hurtboxScale: 0.78, allowUndo: false, pacingNote: 'Bespoke difficulty curve documented in DESIGN.md' },
+};
+
+export const WORLD_GEN_RECIPES: Readonly<Record<WorldGenId, WorldGenRecipe>> = {
+  'authored-levels': { id: 'authored-levels', label: 'Authored Hand-Crafted Stages', primitives: ['createRegistry'], structureNote: 'Curated stage registry with escalating set-pieces' },
+  'procedural-rooms': { id: 'procedural-rooms', label: 'Procedural Dungeon / Rooms', primitives: ['createRng', 'findPathGrid'], structureNote: 'Seeded connected room graph verified reachable via A*' },
+  'procedural-endless': { id: 'procedural-endless', label: 'Procedural Endless Stream', primitives: ['createRng', 'Pool'], structureNote: 'Deterministic chunk/wave spawner scaling with elapsed time' },
+  'open-chunked': { id: 'open-chunked', label: 'Open Chunked World', primitives: ['createRng', 'SpatialHash2D'], structureNote: 'Streamed biome chunks keyed by deterministic seed' },
+  'arena-single': { id: 'arena-single', label: 'Bounded Single Arena', primitives: ['SpatialHash2D'], structureNote: 'Focused enclosed arena with evolving hazards & lighting' },
+  'board-seeded': { id: 'board-seeded', label: 'Seeded Solvable Board', primitives: ['createRng'], structureNote: 'Deterministic board generator with anti-softlock reshuffle' },
+  'branching-nodes': { id: 'branching-nodes', label: 'Branching Run Node Map', primitives: ['createRng', 'createRegistry'], structureNote: 'Multi-path encounter map leading to elite/boss nodes' },
+  custom: { id: 'custom', label: 'Custom World Structure', primitives: ['createRng'], structureNote: 'Custom world layout defined in src/content/' },
+};
+
 const SETTING_SET: ReadonlySet<string> = new Set(SETTING_IDS);
 const LOOP_SET: ReadonlySet<string> = new Set(LOOP_STYLE_IDS);
 const AUDIO_SET: ReadonlySet<string> = new Set(AUDIO_STYLE_IDS);
 const PHYSICS_SET: ReadonlySet<string> = new Set(PHYSICS_MODEL_IDS);
 const PLAYER_SET: ReadonlySet<string> = new Set(PLAYER_MODE_IDS);
+const DIFFICULTY_SET: ReadonlySet<string> = new Set(DIFFICULTY_CURVE_IDS);
+const WORLDGEN_SET: ReadonlySet<string> = new Set(WORLD_GEN_IDS);
 
 export function isSettingId(v: string | undefined | null): v is SettingId { return typeof v === 'string' && SETTING_SET.has(v); }
 export function isLoopStyleId(v: string | undefined | null): v is LoopStyleId { return typeof v === 'string' && LOOP_SET.has(v); }
 export function isAudioStyleId(v: string | undefined | null): v is AudioStyleId { return typeof v === 'string' && AUDIO_SET.has(v); }
 export function isPhysicsModelId(v: string | undefined | null): v is PhysicsModelId { return typeof v === 'string' && PHYSICS_SET.has(v); }
 export function isPlayerModeId(v: string | undefined | null): v is PlayerModeId { return typeof v === 'string' && PLAYER_SET.has(v); }
+export function isDifficultyCurveId(v: string | undefined | null): v is DifficultyCurveId { return typeof v === 'string' && DIFFICULTY_SET.has(v); }
+export function isWorldGenId(v: string | undefined | null): v is WorldGenId { return typeof v === 'string' && WORLDGEN_SET.has(v); }
 
 const GENRE_DEFAULT_SETTING: Partial<Record<GenreId, SettingId>> = {
   'action-survivor': 'cyberpunk-metro', 'shmup-bullet-hell': 'sci-fi-space', 'brawler-beatemup': 'modern-urban',
@@ -283,4 +349,24 @@ export function inferPlayerModeForGenre(genre: GenreId, loop: LoopStyleId): Play
   if (loop === 'endless-score-chase' || loop === 'daily-challenge') return 'solo-endless';
   if (genre === 'custom') return 'custom';
   return 'solo-campaign';
+}
+
+export function inferDifficultyForGenreAndLoop(genre: GenreId, loop: LoopStyleId): DifficultyCurveId {
+  if (genre === 'sandbox-creative' || genre === 'visual-novel-narrative' || genre === 'tycoon-idle') return 'sandbox-peaceful';
+  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'city-base-builder') return 'relaxed-cozy';
+  if (genre === 'shmup-bullet-hell' || genre === 'fighting-duel' || genre === 'rhythm-music') return 'punishing-precision';
+  if (loop === 'endless-score-chase' || loop === 'wave-survival') return 'arcade-steep';
+  if (genre === 'custom') return 'custom';
+  return 'steady-ramp';
+}
+
+export function inferWorldGenForGenreAndLoop(genre: GenreId, loop: LoopStyleId): WorldGenId {
+  if (genre === 'card-deckbuilder') return 'branching-nodes';
+  if (genre === 'topdown-rpg-roguelike') return 'procedural-rooms';
+  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'board-tabletop') return 'board-seeded';
+  if (genre === 'sandbox-creative' || genre === 'city-base-builder') return 'open-chunked';
+  if (genre === 'action-survivor' || genre === 'fighting-duel' || genre === 'sports-arcade') return 'arena-single';
+  if (loop === 'endless-score-chase') return 'procedural-endless';
+  if (genre === 'custom') return 'custom';
+  return 'authored-levels';
 }

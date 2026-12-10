@@ -35,6 +35,8 @@ import {
 import {
   AUDIO_STYLE_IDS,
   AUDIO_STYLE_RECIPES,
+  DIFFICULTY_CURVE_IDS,
+  DIFFICULTY_CURVE_RECIPES,
   LOOP_STYLE_IDS,
   LOOP_STYLE_RECIPES,
   PHYSICS_MODEL_IDS,
@@ -43,18 +45,26 @@ import {
   PLAYER_MODE_RECIPES,
   SETTING_IDS,
   SETTING_RECIPES,
+  WORLD_GEN_IDS,
+  WORLD_GEN_RECIPES,
   inferAudioForArtAndSetting,
+  inferDifficultyForGenreAndLoop,
   inferLoopForGenre,
   inferPhysicsForGenreAndPlay,
   inferPlayerModeForGenre,
   inferSettingForGenre,
+  inferWorldGenForGenreAndLoop,
   isAudioStyleId,
+  isDifficultyCurveId,
   isLoopStyleId,
   isPhysicsModelId,
   isPlayerModeId,
   isSettingId,
+  isWorldGenId,
   type AudioStyleId,
   type AudioStyleRecipe,
+  type DifficultyCurveId,
+  type DifficultyCurveRecipe,
   type LoopStyleId,
   type LoopStyleRecipe,
   type PhysicsModelId,
@@ -63,6 +73,8 @@ import {
   type PlayerModeRecipe,
   type SettingId,
   type SettingRecipe,
+  type WorldGenId,
+  type WorldGenRecipe,
 } from './matrix-axes.ts';
 import type {
   ActiveDevice,
@@ -87,6 +99,8 @@ export interface GameMatrixInput {
   readonly audio?: AudioStyleId;
   readonly physics?: PhysicsModelId;
   readonly players?: PlayerModeId;
+  readonly difficulty?: DifficultyCurveId;
+  readonly worldGen?: WorldGenId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -122,6 +136,8 @@ export interface ComposedGameBlueprint {
   readonly audio: AudioStyleId;
   readonly physics: PhysicsModelId;
   readonly players: PlayerModeId;
+  readonly difficulty: DifficultyCurveId;
+  readonly worldGen: WorldGenId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -138,6 +154,7 @@ export interface ComposedGameBlueprint {
   readonly craftTargets: BlueprintCraftTargets;
   readonly enginePrimitives: readonly string[];
   readonly playbook: string;
+  readonly warnings: readonly string[];
   readonly recipes: {
     readonly genre: GenreRecipe;
     readonly art: ArtStyleRecipe;
@@ -148,6 +165,8 @@ export interface ComposedGameBlueprint {
     readonly audio: AudioStyleRecipe;
     readonly physics: PhysicsModelRecipe;
     readonly players: PlayerModeRecipe;
+    readonly difficulty: DifficultyCurveRecipe;
+    readonly worldGen: WorldGenRecipe;
   };
 }
 
@@ -161,6 +180,8 @@ export interface MatrixAxesSummary {
   readonly audioStyles: readonly AudioStyleId[];
   readonly physicsModels: readonly PhysicsModelId[];
   readonly playerModes: readonly PlayerModeId[];
+  readonly difficultyCurves: readonly DifficultyCurveId[];
+  readonly worldGens: readonly WorldGenId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -262,6 +283,14 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     input.players && isPlayerModeId(input.players) ? input.players : inferPlayerModeForGenre(genreId, loopId);
   const pm = PLAYER_MODE_RECIPES[playersId];
 
+  const difficultyId: DifficultyCurveId =
+    input.difficulty && isDifficultyCurveId(input.difficulty) ? input.difficulty : inferDifficultyForGenreAndLoop(genreId, loopId);
+  const df = DIFFICULTY_CURVE_RECIPES[difficultyId];
+
+  const worldGenId: WorldGenId =
+    input.worldGen && isWorldGenId(input.worldGen) ? input.worldGen : inferWorldGenForGenreAndLoop(genreId, loopId);
+  const wg = WORLD_GEN_RECIPES[worldGenId];
+
   const mode: GameRenderMode =
     input.mode
       ? input.mode
@@ -324,9 +353,24 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ...g.enginePrimitives,
       ...p.extraPrimitives,
       ...ph.primitives,
+      ...wg.primitives,
       ...(l.needsSaveStore ? ['createSaveStore'] : []),
     ]),
   );
+
+  const warnings: string[] = [];
+  if (c.requires3D && mode !== '3d' && mode !== 'custom') {
+    warnings.push(`Camera "${cameraId}" normally requires 3D rendering, but mode was forced to "${mode}".`);
+  }
+  if (p.pointerLock && mode !== '3d') {
+    warnings.push(`Play style "${playId}" enables pointerLock only in 3D mode (current mode="${mode}").`);
+  }
+  if ((physicsId === 'flight-6dof' || physicsId === 'vehicle-drift') && playId === 'turn-based') {
+    warnings.push(`Physics model "${physicsId}" paired with turn-based play — confirm discrete turn stepping is intentional.`);
+  }
+  if (a.pixelArt && mode === '3d') {
+    warnings.push(`Pixel-art style "${artId}" paired with 3D mode — consider nearest-neighbor textures or voxel/lowpoly shading.`);
+  }
 
   return {
     genre: genreId,
@@ -340,6 +384,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     audio: audioId,
     physics: physicsId,
     players: playersId,
+    difficulty: difficultyId,
+    worldGen: worldGenId,
     mode,
     preset,
     musicMood,
@@ -356,6 +402,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     craftTargets,
     enginePrimitives,
     playbook: g.playbook,
+    warnings,
     recipes: {
       genre: g,
       art: a,
@@ -366,6 +413,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       audio: au,
       physics: ph,
       players: pm,
+      difficulty: df,
+      worldGen: wg,
     },
   };
 }
@@ -381,6 +430,8 @@ export function listMatrixAxes(): MatrixAxesSummary {
     audioStyles: AUDIO_STYLE_IDS,
     physicsModels: PHYSICS_MODEL_IDS,
     playerModes: PLAYER_MODE_IDS,
+    difficultyCurves: DIFFICULTY_CURVE_IDS,
+    worldGens: WORLD_GEN_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

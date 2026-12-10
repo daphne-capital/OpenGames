@@ -25,6 +25,7 @@ import {
   isViewportOrientation,
 } from './genre-catalog.ts';
 import { composeGameBlueprint, listMatrixAxes } from './matrix.ts';
+import { suggestMatrixFromPrompt } from './matrix-prompt.ts';
 import { getPalette2DForArtStyle } from '../render2d/palettes.ts';
 import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '../render3d/presets3d.ts';
 
@@ -345,4 +346,41 @@ test('10-axis expansion: setting, progression loop, audio soundscape, physics mo
     const abs = path.join(repoRoot, pb);
     assert.equal(fs.existsSync(abs), true, `Genre "${id}" playbook not found on disk: ${pb}`);
   }
+});
+
+test('12-axis expansion: difficulty curves, worldGen, cross-axis warnings, and suggestMatrixFromPrompt', () => {
+  const axes = listMatrixAxes();
+  assert.equal(axes.difficultyCurves.length, 7);
+  assert.equal(axes.worldGens.length, 8);
+
+  const suggested = suggestMatrixFromPrompt(
+    'Create a dark gothic turn-based hex eldritch roguelike card deckbuilder with dark ambient audio and branching map',
+  );
+  assert.equal(suggested.art, 'dark-gothic');
+  assert.equal(suggested.genre, 'card-deckbuilder');
+  assert.equal(suggested.play, 'turn-based');
+  assert.equal(suggested.setting, 'horror-eldritch');
+  assert.equal(suggested.loop, 'roguelike-run');
+  assert.equal(suggested.audio, 'dark-ambient');
+  assert.equal(suggested.physics, 'hex-tactical');
+  assert.equal(suggested.worldGen, 'branching-nodes');
+
+  const bp = composeGameBlueprint(suggested);
+  assert.equal(bp.difficulty, 'steady-ramp');
+  assert.equal(bp.worldGen, 'branching-nodes');
+  assert.equal(bp.warnings.length, 0);
+
+  const portraitCozy = composeGameBlueprint(suggestMatrixFromPrompt('cozy pastel portrait match-3 puzzle'));
+  assert.equal(portraitCozy.art, 'cozy-pastel');
+  assert.equal(portraitCozy.genre, 'puzzle-match-logic');
+  assert.equal(portraitCozy.orientation, 'portrait');
+  assert.equal(portraitCozy.difficulty, 'relaxed-cozy');
+  assert.equal(portraitCozy.recipes.difficulty.allowUndo, true);
+
+  // Cross-axis mismatch emits helpful warnings without throwing
+  const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });
+  assert.ok(warned.warnings.some((w) => w.includes('first-person')));
+  const pixel3d = composeGameBlueprint({ art: 'pixel-8bit', mode: '3d', play: 'turn-based', physics: 'flight-6dof' });
+  assert.ok(pixel3d.warnings.some((w) => w.includes('pixel-8bit')));
+  assert.ok(pixel3d.warnings.some((w) => w.includes('flight-6dof')));
 });

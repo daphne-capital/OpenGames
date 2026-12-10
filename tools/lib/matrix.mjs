@@ -11,14 +11,18 @@ export {
 } from '../../engine/core/genre-catalog.ts';
 export {
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
+  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
+  DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
+export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
 import { CAMERA_STYLE_RECIPES, GENRE_RECIPES, PLAY_STYLE_RECIPES } from '../../engine/core/genre-catalog.ts';
 import {
-  AUDIO_STYLE_RECIPES, LOOP_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES, SETTING_RECIPES,
+  AUDIO_STYLE_RECIPES, DIFFICULTY_CURVE_RECIPES, LOOP_STYLE_RECIPES, PHYSICS_MODEL_RECIPES,
+  PLAYER_MODE_RECIPES, SETTING_RECIPES, WORLD_GEN_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 
@@ -131,6 +135,8 @@ function readAxes(bp) {
     audio: ax.audio ?? 'custom',
     physics: ax.physics ?? 'custom',
     players: ax.players ?? 'custom',
+    difficulty: ax.difficulty ?? 'custom',
+    worldGen: ax.worldGen ?? 'custom',
     mode: ax.mode ?? bp?.mode ?? '2d',
     orientation: ax.orientation ?? bp?.orientation ?? bp?.viewport?.orientation ?? 'landscape',
   };
@@ -157,6 +163,8 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const audR = blueprint?.recipes?.audio ?? AUDIO_STYLE_RECIPES[ax.audio] ?? AUDIO_STYLE_RECIPES.custom;
   const phyR = blueprint?.recipes?.physics ?? PHYSICS_MODEL_RECIPES[ax.physics] ?? PHYSICS_MODEL_RECIPES.custom;
   const plyR = blueprint?.recipes?.players ?? PLAYER_MODE_RECIPES[ax.players] ?? PLAYER_MODE_RECIPES.custom;
+  const difR = blueprint?.recipes?.difficulty ?? DIFFICULTY_CURVE_RECIPES[ax.difficulty] ?? DIFFICULTY_CURVE_RECIPES.custom;
+  const wgnR = blueprint?.recipes?.worldGen ?? WORLD_GEN_RECIPES[ax.worldGen] ?? WORLD_GEN_RECIPES.custom;
   const craft = blueprint?.craftTargets ?? {
     minFocalPx: genR.minFocalPx, minDepthLayers: genR.minDepthLayers,
     bloomStrength: artR.bloomStrength, bloomThreshold: artR.bloomThreshold, pixelArt: artR.pixelArt,
@@ -171,7 +179,7 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 10-Axis Composable Universal Matrix',
+    '## 2. 12-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
     `| **1. Art Style** | \`${ax.art}\` | ${artR.label} (preset \`${blueprint?.preset ?? artR.basePreset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
@@ -183,7 +191,9 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     `| **7. Progression Loop** | \`${ax.loop}\` | ${loopR.label} — ${loopR.winCondition} (${loopR.escalationCue}) |`,
     `| **8. Audio Soundscape** | \`${ax.audio}\` | ${audR.label} (music \`${blueprint?.musicMood ?? audR.musicMood}\`, ${audR.bpm} BPM, SFX: ${audR.sfxPalette.join(', ')}) |`,
     `| **9. Physics / Sim Model** | \`${ax.physics}\` | ${phyR.label} (${phyR.primitives.join(', ')}) |`,
-    `| **10. Player Structure** | \`${ax.players}\` | ${plyR.label} — ${plyR.botRole} |`, '',
+    `| **10. Player Structure** | \`${ax.players}\` | ${plyR.label} — ${plyR.botRole} |`,
+    `| **11. Difficulty Curve** | \`${ax.difficulty}\` | ${difR.label} (telegraph \`>= ${difR.telegraphMinSec}s\`, hurtbox \`${difR.hurtboxScale}x\`, undo \`${difR.allowUndo}\`) — ${difR.pacingNote} |`,
+    `| **12. World Structure** | \`${ax.worldGen}\` | ${wgnR.label} — ${wgnR.structureNote} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -200,11 +210,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 10 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 12 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
   return [
-    'OpenGames Universal 10-Axis Game Matrix:',
+    'OpenGames Universal 12-Axis Game Matrix:',
     `  1. Art Styles (${axes.artStyles.length}): ${axes.artStyles.join(', ')}`,
     `  2. Genres (${axes.genres.length}): ${axes.genres.join(', ')}`,
     `  3. Play Styles (${axes.playStyles.length}): ${axes.playStyles.join(', ')}`,
@@ -215,5 +225,7 @@ export function formatMatrixSummary() {
     `  8. Audio Soundscapes (${axes.audioStyles.length}): ${axes.audioStyles.join(', ')}`,
     `  9. Physics Models (${axes.physicsModels.length}): ${axes.physicsModels.join(', ')}`,
     `  10. Player Modes (${axes.playerModes.length}): ${axes.playerModes.join(', ')}`,
+    `  11. Difficulty Curves (${axes.difficultyCurves.length}): ${axes.difficultyCurves.join(', ')}`,
+    `  12. World Structures (${axes.worldGens.length}): ${axes.worldGens.join(', ')}`,
   ].join('\n');
 }

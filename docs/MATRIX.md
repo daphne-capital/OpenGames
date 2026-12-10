@@ -1,6 +1,6 @@
-# OpenGames 10-Axis Composable Universal Game Matrix
+# OpenGames 12-Axis Composable Universal Game Matrix
 
-OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, and **player structure** into ten independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` or compose defaults programmatically with `composeGameBlueprint(...)` — omitting any axis automatically resolves sensible defaults.
+OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, **player structure**, **difficulty curve**, and **world generation** into twelve independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix-prompt.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` (or `--from-prompt "..."`) or compose defaults programmatically with `composeGameBlueprint(...)`.
 
 Inspect the full live catalog from the CLI at any time:
 
@@ -131,21 +131,26 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 
 ---
 
-## Axes 6–10 — Universe, Loop, Audio, Physics & Player Structure (`engine/core/matrix-axes.ts`)
+## Axes 6–12 — Universe, Loop, Audio, Physics, Players, Difficulty & World Gen (`engine/core/matrix-axes.ts`)
 
 - **Axis 6 — 16 Settings / World Universes (`--setting` / `meta.setting`)**: `sci-fi-space`, `cyberpunk-metro`, `high-fantasy`, `dark-medieval`, `modern-urban`, `post-apocalyptic`, `historical-ancient`, `steampunk-clockwork`, `cozy-pastoral`, `underwater-abyss`, `microscopic-bio`, `mythic-eastern`, `western-frontier`, `horror-eldritch`, `abstract-geometric`, `custom` — defines prop vocabulary, lighting cues, and default art/audio pairing when omitted.
 - **Axis 7 — 11 Progression / Session Loops (`--loop` / `meta.loopStyle`)**: `endless-score-chase`, `wave-survival`, `roguelike-run`, `stage-campaign`, `puzzle-pack`, `match-versus`, `open-sandbox`, `narrative-chapters`, `daily-challenge`, `idle-prestige`, `custom` — defines win/loss rules, 3-minute escalation beats, and `createSaveStore` persistence guidance.
 - **Axis 8 — 11 Audio Soundscapes (`--audio` / `meta.audioStyle`)**: `arcade-synth`, `chiptune-8bit`, `synthwave-retro`, `lofi-cozy`, `acoustic-tabletop`, `dark-ambient`, `orchestral-epic`, `industrial-percussive`, `minimal-foley`, `silent-tactile`, `custom` — maps to `musicMood`, BPM, curated SFX palettes across all 22 `SfxPresetId`s, and harmonic `scaleHz` for `playTone`/`playChord`.
 - **Axis 9 — 12 Physics / Simulation Models (`--physics` / `meta.physicsModel`)**: `arcade-kinematic`, `platformer-gravity`, `topdown-steering`, `grid-discrete`, `hex-tactical`, `rigid-bounce`, `vehicle-drift`, `flight-6dof`, `turn-state-machine`, `card-rule-engine`, `none`, `custom` — injects matching `@engine` / `@engine/2d` / `@engine/3d` physics & pathing primitives into `DESIGN.md`.
 - **Axis 10 — 7 Player Structures (`--players` / `meta.playerMode`)**: `solo-endless`, `solo-campaign`, `vs-ai-duel`, `local-hotseat`, `local-coop-split`, `async-leaderboard`, `custom` — defines single-player vs local multiplayer seats and `botInput` verification role.
+- **Axis 11 — 7 Difficulty Curves (`--difficulty` / `meta.difficultyCurve`)**: `relaxed-cozy`, `steady-ramp`, `arcade-steep`, `punishing-precision`, `adaptive-dynamic`, `sandbox-peaceful`, `custom` — configures minimum telegraph wind-up (`0.50–0.85s`), hurtbox forgiveness (`0.72–0.78×`), undo allowance, and pacing notes.
+- **Axis 12 — 8 World Structures (`--world-gen` / `meta.worldGen`)**: `authored-levels`, `procedural-rooms`, `procedural-endless`, `open-chunked`, `arena-single`, `board-seeded`, `branching-nodes`, `custom` — configures level/world generation primitives and layout strategy.
 
 ---
 
 ## CLI Examples
 
 ```bash
-# 1. Inspect every valid ID across all 10 orthogonal axes
+# 1. Inspect every valid ID across all 12 orthogonal axes
 node tools/new-game.mjs --list-matrix --json
+
+# 2. Auto-compose all 12 axes directly from a plain-English prompt!
+node tools/new-game.mjs crypt-cards --title "Crypt Cards" --from-prompt "dark gothic turn-based eldritch card deckbuilder with branching map" --json
 
 # 2. Dark-Gothic Eldritch Roguelike SRPG (Isometric Hex Tactics)
 node tools/new-game.mjs ash-citadel --title "Ash Citadel" --genre-id tactical-srpg --art dark-gothic --setting horror-eldritch --loop roguelike-run --audio dark-ambient --physics hex-tactical --players solo-campaign --json

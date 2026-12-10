@@ -243,6 +243,8 @@ test('game-schema validates 5-axis matrix fields and matrix composer covers 6 di
     audioStyle: 'acoustic-tabletop',
     physicsModel: 'card-rule-engine',
     playerMode: 'solo-campaign',
+    difficultyCurve: 'steady-ramp',
+    worldGen: 'branching-nodes',
     mode: 'canvas2d',
     preset: 'custom',
     musicMood: 'tactical-ambient',
@@ -265,6 +267,8 @@ test('game-schema validates 5-axis matrix fields and matrix composer covers 6 di
   assert.equal(validateGameJson({ ...baseMeta, audioStyle: 'invalid-audio' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, physicsModel: 'invalid-phys' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, playerMode: 'invalid-players' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, difficultyCurve: 'invalid-diff' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, worldGen: 'invalid-worldgen' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, viewport: { width: 720, height: 1280, orientation: 'diagonal' } }, 'matrix-check').valid, false);
 
   const corners = [

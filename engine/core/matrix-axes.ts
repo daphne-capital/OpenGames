@@ -375,7 +375,8 @@ const GENRE_DEFAULT_SETTING: Partial<Record<GenreId, SettingId>> = {
   'topdown-rpg-roguelike': 'high-fantasy', 'visual-novel-narrative': 'mythic-eastern', 'racing-driving': 'cyberpunk-metro',
   'flight-space-sim': 'sci-fi-space', 'fps-tps-shooter': 'post-apocalyptic', 'rhythm-music': 'cyberpunk-metro',
   'sports-arcade': 'modern-urban', 'sandbox-creative': 'cozy-pastoral', 'horror-stealth': 'horror-eldritch',
-  'fighting-duel': 'mythic-eastern',
+  'fighting-duel': 'mythic-eastern', 'auto-battler': 'sci-fi-space', 'survival-crafting': 'post-apocalyptic',
+  'mystery-detective': 'modern-urban', 'arcade-pinball-breaker': 'cyberpunk-metro',
 };
 
 const GENRE_DEFAULT_LOOP: Partial<Record<GenreId, LoopStyleId>> = {
@@ -387,7 +388,8 @@ const GENRE_DEFAULT_LOOP: Partial<Record<GenreId, LoopStyleId>> = {
   'topdown-rpg-roguelike': 'roguelike-run', 'visual-novel-narrative': 'narrative-chapters', 'racing-driving': 'stage-campaign',
   'flight-space-sim': 'wave-survival', 'fps-tps-shooter': 'wave-survival', 'rhythm-music': 'stage-campaign',
   'sports-arcade': 'match-versus', 'sandbox-creative': 'open-sandbox', 'horror-stealth': 'stage-campaign',
-  'fighting-duel': 'match-versus',
+  'fighting-duel': 'match-versus', 'auto-battler': 'roguelike-run', 'survival-crafting': 'open-sandbox',
+  'mystery-detective': 'narrative-chapters', 'arcade-pinball-breaker': 'endless-score-chase',
 };
 
 const ART_DEFAULT_AUDIO: Partial<Record<ArtStyleId, AudioStyleId>> = {
@@ -417,8 +419,8 @@ export function inferPhysicsForGenreAndPlay(genre: GenreId, play: PlayStyleId): 
   if (genre === 'flight-space-sim') return 'flight-6dof';
   if (genre === 'racing-driving') return 'vehicle-drift';
   if (genre === 'tactical-srpg' || genre === 'board-tabletop') return 'hex-tactical';
-  if (genre === 'physics-contraption' || genre === 'sports-arcade') return 'rigid-bounce';
-  if (genre === 'visual-novel-narrative' || genre === 'tycoon-idle' || genre === 'word-trivia') return 'none';
+  if (genre === 'physics-contraption' || genre === 'sports-arcade' || genre === 'arcade-pinball-breaker') return 'rigid-bounce';
+  if (genre === 'visual-novel-narrative' || genre === 'tycoon-idle' || genre === 'word-trivia' || genre === 'mystery-detective') return 'none';
   if (play === 'precision-platformer') return 'platformer-gravity';
   if (play === 'turn-based') return 'turn-state-machine';
   if (play === 'pointer-tactile' || play === 'realtime-with-pause') return 'grid-discrete';

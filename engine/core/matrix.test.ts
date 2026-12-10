@@ -32,8 +32,8 @@ import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '
 test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match', () => {
   assert.equal(ART_STYLE_IDS.length, 21);
   assert.equal(new Set(ART_STYLE_IDS).size, 21);
-  assert.equal(GENRE_IDS.length, 26);
-  assert.equal(new Set(GENRE_IDS).size, 26);
+  assert.equal(GENRE_IDS.length, 30);
+  assert.equal(new Set(GENRE_IDS).size, 30);
   assert.equal(PLAY_STYLE_IDS.length, 14);
   assert.equal(new Set(PLAY_STYLE_IDS).size, 14);
   assert.equal(CAMERA_STYLE_IDS.length, 10);
@@ -339,13 +339,25 @@ test('10-axis expansion: setting, progression loop, audio soundscape, physics mo
   assert.equal(deck.players, 'solo-campaign');
   assert.ok(deck.recipes.audio.sfxPalette.includes('cardFlip'));
 
-  // Every single one of the 26 genres must map to an existing playbook file on disk
+  // Every single one of the 30 genres must map to an existing playbook file on disk
   const repoRoot = path.resolve(import.meta.dirname, '..', '..');
   for (const id of GENRE_IDS) {
     const pb = GENRE_RECIPES[id].playbook;
     const abs = path.join(repoRoot, pb);
     assert.equal(fs.existsSync(abs), true, `Genre "${id}" playbook not found on disk: ${pb}`);
   }
+
+  // Verify the 4 newest genres compose cleanly from prompt & direct ID
+  const ab = composeGameBlueprint(suggestMatrixFromPrompt('sci-fi auto-battler with cockpit hud'));
+  assert.equal(ab.genre, 'auto-battler');
+  assert.equal(ab.hudStyle, 'cockpit-mfd');
+  const det = composeGameBlueprint(suggestMatrixFromPrompt('noir mystery detective clue board'));
+  assert.equal(det.genre, 'mystery-detective');
+  assert.equal(det.art, 'noir-monochrome');
+  const pin = composeGameBlueprint(suggestMatrixFromPrompt('retro pinball brick breaker'));
+  assert.equal(pin.genre, 'arcade-pinball-breaker');
+  assert.equal(pin.physics, 'rigid-bounce');
+  assert.equal(pin.orientation, 'portrait');
 });
 
 test('14-axis expansion: difficulty, worldGen, hudStyle, tone, warnings, and suggestMatrixFromPrompt', () => {

@@ -42,7 +42,7 @@ Every art direction defines a complete visual recipe: shell `themeOverrides` (wi
 
 ---
 
-## Axis 2 — 26 Genres (`--genre-id` / `meta.genreId`)
+## Axis 2 — 30 Genres (`--genre-id` / `meta.genreId`)
 
 Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth thresholds), default play style, camera, art style, render mode, orientation, and opt-in genre playbook (`docs/genres/*.md`).
 
@@ -73,6 +73,10 @@ Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth
 | `sandbox-creative` | `physics-builder` | `physics-sandbox` | `orbital-3d` | `voxel-blocky` | `3d` | `landscape` | `36px / 3` | `docs/genres/physics-sandbox.md` |
 | `horror-stealth` | `avatar-action` | `realtime-action` | `top-down` | `dark-gothic` | `2d` | `landscape` | `48px / 5` | `docs/genres/stealth-horror.md` |
 | `fighting-duel` | `avatar-action` | `realtime-action` | `side-view` | `ink-cel-manga` | `2d` | `landscape` | `64px / 5` | `docs/genres/brawler-fighting.md` |
+| `auto-battler` | `tactical-strategy` | `drag-and-drop` | `isometric` | `tactical-clean` | `3d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
+| `survival-crafting` | `avatar-action` | `realtime-action` | `top-down` | `pixel-16bit` | `2d` | `landscape` | `48px / 5` | `docs/genres/narrative-rpg.md` |
+| `mystery-detective` | `narrative-rpg` | `narrative-choice` | `fixed-board` | `noir-monochrome` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/narrative-rpg.md` |
+| `arcade-pinball-breaker` | `avatar-action` | `realtime-action` | `vertical-scroll` | `retro-crt` | `2d` | `portrait` | `48px / 5` | `docs/genres/physics-sandbox.md` |
 | `custom` | `custom` | `custom` | `custom` | `custom` | `canvas2d` | `landscape` | `36px / 3` | `docs/API.md` |
 
 ---

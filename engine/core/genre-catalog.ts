@@ -1,6 +1,6 @@
 /**
  * Comprehensive Universal Genre, Play Style, Camera, and Viewport Catalog.
- * Covers 26 game genres, 14 play styles, 10 camera perspectives, and 3 viewport orientations.
+ * Covers 30 game genres, 14 play styles, 10 camera perspectives, and 3 viewport orientations.
  * Pure TypeScript data — zero DOM or renderer dependencies.
  */
 
@@ -33,6 +33,10 @@ export const GENRE_IDS = [
   'sandbox-creative',
   'horror-stealth',
   'fighting-duel',
+  'auto-battler',
+  'survival-crafting',
+  'mystery-detective',
+  'arcade-pinball-breaker',
   'custom',
 ] as const;
 
@@ -231,6 +235,10 @@ const RAW_GENRES: Readonly<Record<GenreId, GRow>> = {
   'sandbox-creative': ['Creative Sandbox', 'physics-builder', 'physics-sandbox', 'orbital-3d', '3d', 'voxel-blocky', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/physics-sandbox.md', ['createStage3D', 'createInstancedGlbBatch', 'createSaveStore', 'createRegistry']],
   'horror-stealth': ['Stealth Horror', 'avatar-action', 'realtime-action', 'top-down', '2d', 'dark-gothic', 'tactical-ambient', 'landscape', 48, 5, true, 'docs/genres/stealth-horror.md', ['Tilemap2D', 'findPathGrid', 'createFsm', 'createJuice']],
   'fighting-duel': ['Fighting Duel', 'avatar-action', 'realtime-action', 'side-view', '2d', 'ink-cel-manga', 'arcade-drive', 'landscape', 64, 5, true, 'docs/genres/brawler-fighting.md', ['createFsm', 'createJuice', 'overlapAABB2D', 'ParticleSystem2D']],
+  'auto-battler': ['Auto-Battler', 'tactical-strategy', 'drag-and-drop', 'isometric', '3d', 'tactical-clean', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['createRegistry', 'createTurnQueue', 'SpatialHash2D', 'createFsm']],
+  'survival-crafting': ['Survival Crafting', 'avatar-action', 'realtime-action', 'top-down', '2d', 'pixel-16bit', 'tactical-ambient', 'landscape', 48, 5, true, 'docs/genres/narrative-rpg.md', ['SpatialHash2D', 'createRegistry', 'createSaveStore', 'Tilemap2D']],
+  'mystery-detective': ['Mystery Detective', 'narrative-rpg', 'narrative-choice', 'fixed-board', 'canvas2d', 'noir-monochrome', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/narrative-rpg.md', ['createFsm', 'createSaveStore', 'createStageCanvas2D', 'bakeProceduralSurface']],
+  'arcade-pinball-breaker': ['Pinball & Breaker', 'avatar-action', 'realtime-action', 'vertical-scroll', '2d', 'retro-crt', 'arcade-drive', 'portrait', 48, 5, false, 'docs/genres/physics-sandbox.md', ['overlapCircleCircle2D', 'overlapCircleAABB2D', 'createJuice', 'ParticleSystem2D']],
   custom: ['Custom Game', 'custom', 'custom', 'custom', 'canvas2d', 'custom', 'none', 'landscape', 36, 3, false, 'docs/API.md', ['defineGame', 'createRng', 'createJuice', 'createSaveStore']],
 };
 

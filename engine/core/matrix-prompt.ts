@@ -53,6 +53,10 @@ const ART_RULES: readonly Rule<ArtStyleId>[] = [
 ];
 
 const GENRE_RULES: readonly Rule<GenreId>[] = [
+  [/\b(?:auto[- ]?battler|autobattler|auto[- ]?chess|tft|warship workshop)\b/i, 'auto-battler'],
+  [/\b(?:survival[- ]?craft(?:ing)?|crafting survival|gather and craft|base survival)\b/i, 'survival-crafting'],
+  [/\b(?:detective|mystery|whodunit|deduction|clue board|investigation)\b/i, 'mystery-detective'],
+  [/\b(?:pinball|brick[- ]?breaker|arkanoid|breakout|pachinko)\b/i, 'arcade-pinball-breaker'],
   [/\b(?:deckbuilder|deck[- ]?building|card[- ]?battler|cards?|solitaire)\b/i, 'card-deckbuilder'],
   [/\b(?:bullet[- ]?hell|shmup|danmaku|shoot[- ]?em[- ]?up)\b/i, 'shmup-bullet-hell'],
   [/\b(?:tower[- ]?defense|\btd\b)\b/i, 'tower-defense'],
@@ -76,7 +80,7 @@ const GENRE_RULES: readonly Rule<GenreId>[] = [
   [/\b(?:sandbox|creative|voxel builder|toybox)\b/i, 'sandbox-creative'],
   [/\b(?:word|trivia|crossword|anagram|quiz)\b/i, 'word-trivia'],
   [/\b(?:match[- ]?3|puzzle|sudoku|tetris|sokoban|cluster)\b/i, 'puzzle-match-logic'],
-  [/\b(?:sports|soccer|tennis|golf|hockey|basketball|pinball)\b/i, 'sports-arcade'],
+  [/\b(?:sports|soccer|tennis|golf|hockey|basketball)\b/i, 'sports-arcade'],
   [/\b(?:survivor|swarm|horde|arena|twin[- ]?stick)\b/i, 'action-survivor'],
 ];
 

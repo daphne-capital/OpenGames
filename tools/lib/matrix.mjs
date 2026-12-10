@@ -121,6 +121,21 @@ const GENRE_HOWTO = {
     'Check enemy attack ranges and preview damage before committing strikes or support skills.',
     'Coordinate turn order across your party to defeat enemy commanders and clear each map.',
   ],
+  'auto-battler': [
+    'Draft units or modules during prep phase and arrange formations to activate trait synergies.',
+    'Start the simulated battle to watch your squad execute positioning and target priorities.',
+    'Adapt your roster and upgrades between rounds to outscale rival fleets and bosses.',
+  ],
+  'mystery-detective': [
+    'Examine each scene carefully to gather physical evidence, statements, and timeline clues.',
+    'Cross-reference leads on your deduction board to expose contradictions and narrow suspects.',
+    'Present decisive evidence at each chapter climax to solve the case cleanly.',
+  ],
+  'arcade-pinball-breaker': [
+    'Aim your launch and time paddle or flipper rebounds to carve lanes into high-value targets.',
+    'Catch falling multiball and weapon powerups while keeping every ball alive in play.',
+    'Chain unbroken bumper and brick combos to clear escalating tables and beat your best score.',
+  ],
 };
 
 function readAxes(bp) {

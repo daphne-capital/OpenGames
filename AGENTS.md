@@ -7,7 +7,7 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
 
 - **Link Bootstrap**: If given an OpenGames repo URL outside the workspace, run `git clone <REPO_URL> opengames`, `cd opengames`, and `npm install` (`npm.cmd install` on Windows PowerShell if `.ps1` scripts are restricted), then follow this file.
 - **Parse the 5 Prompt Slots First**:
-  1. `game`: `title`, kebab-case `slug`, `genreId` (26 genres in `docs/MATRIX.md`), `playStyle` (14 play styles), `cameraStyle` (10 cameras), `mode` (`2d` | `canvas2d` | `3d` | `custom`), `orientation` (`landscape` | `portrait` | `any`), and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
+  1. `game`: `title`, kebab-case `slug`, `genreId` (30 genres in `docs/MATRIX.md`), `playStyle` (14 play styles), `cameraStyle` (10 cameras), `mode` (`2d` | `canvas2d` | `3d` | `custom`), `orientation` (`landscape` | `portrait` | `any`), and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
   2. `style`: `artStyle` (21 art directions in `docs/MATRIX.md` via `--art`, e.g. `dark-gothic`, `hand-painted-parchment`, `pixel-16bit`, `cozy-pastel`, `ink-cel-manga`, `tabletop-wood`, `sci-fi-industrial`, `neon-cyber`, `orbital-hdr`, `custom`) + `themeOverrides` (`bloomStrength: 0` allowed for crisp pixel/ink/painterly/tabletop)
   3. `gameplay`: core verb, minute-1 hook, fair telegraphed hazards/clues, win/lose rules (`games/<slug>/DESIGN.md`)
   4. `quality` (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`

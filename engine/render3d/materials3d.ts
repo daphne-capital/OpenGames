@@ -6,7 +6,11 @@ export type ProceduralPbrKind =
   | 'weathered-basalt'
   | 'verdant-terrain'
   | 'brushed-alloy'
-  | 'energy-shield';
+  | 'energy-shield'
+  | 'wood-planks'
+  | 'stone-masonry'
+  | 'snow-ice'
+  | 'volcanic-rock';
 
 export interface LoadTexture3DOptions {
   readonly srgb?: boolean;
@@ -127,7 +131,11 @@ function smoothstep(e0: number, e1: number, x: number): number {
 
 function normalizeKind(kind: ProceduralPbrKind): ProceduralPbrKind {
   const c = kind.trim();
-  if (c === 'panel-armor' || c === 'weathered-basalt' || c === 'verdant-terrain' || c === 'brushed-alloy' || c === 'energy-shield') return c;
+  if (
+    c === 'panel-armor' || c === 'weathered-basalt' || c === 'verdant-terrain' ||
+    c === 'brushed-alloy' || c === 'energy-shield' || c === 'wood-planks' ||
+    c === 'stone-masonry' || c === 'snow-ice' || c === 'volcanic-rock'
+  ) return c;
   return 'panel-armor';
 }
 
@@ -138,6 +146,10 @@ function defaultColors(kind: ProceduralPbrKind): { readonly base: number; readon
     case 'verdant-terrain': return { base: 0x2f6f4e, accent: 0x7c9a32 };
     case 'brushed-alloy': return { base: 0x94a3b8, accent: 0xe2e8f0 };
     case 'energy-shield': return { base: 0x38bdf8, accent: 0xe0f2fe };
+    case 'wood-planks': return { base: 0x8b5a36, accent: 0x56341d };
+    case 'stone-masonry': return { base: 0x5c6472, accent: 0x333944 };
+    case 'snow-ice': return { base: 0xdce8f4, accent: 0x9ec5e6 };
+    case 'volcanic-rock': return { base: 0x2a2428, accent: 0xea580c };
   }
 }
 
@@ -236,6 +248,52 @@ function synthesizeTextureSet(
         metal = clamp01(0.92 - (1 - rib) * 0.12);
         shade = 0.88 + (streak - 0.5) * 0.22;
         accentMix = clamp01((streak - 0.45) * 0.65);
+      } else if (kind === 'wood-planks') {
+        bumpStrength = 2.6;
+        const row = Math.floor(v * 6);
+        const rv = v * 6 - row;
+        const seamY = smoothstep(0.0, 0.04, rv) * smoothstep(0.0, 0.04, 1 - rv);
+        const grain = Math.sin((v * 72 + fbmTileable(u, v * 2, 4, 3, seed + row * 23) * 8)) * 0.5 + 0.5;
+        h = seamY * (0.55 + grain * 0.35);
+        ao = 0.45 + 0.55 * seamY;
+        rough = clamp01(0.62 + (1 - grain) * 0.22);
+        metal = 0.02;
+        shade = 0.72 + h * 0.36;
+        accentMix = clamp01((1 - grain) * 0.55 + (1 - seamY) * 0.4);
+      } else if (kind === 'stone-masonry') {
+        bumpStrength = 3.8;
+        const row = Math.floor(v * 6);
+        const rv = v * 6 - row;
+        const cu = (u * 4 + (row % 2) * 0.5) % 1;
+        const mortar = smoothstep(0.0, 0.055, rv) * smoothstep(0.0, 0.055, 1 - rv) * smoothstep(0.0, 0.045, cu) * smoothstep(0.0, 0.045, 1 - cu);
+        const rock = fbmTileable(u, v, 8, 4, seed + row * 17);
+        h = mortar * (0.48 + rock * 0.46);
+        ao = 0.38 + 0.62 * mortar;
+        rough = clamp01(0.74 + (1 - rock) * 0.18);
+        metal = 0.04;
+        shade = 0.68 + h * 0.42;
+        accentMix = clamp01((1 - mortar) * 0.75 + (1 - rock) * 0.2);
+      } else if (kind === 'snow-ice') {
+        bumpStrength = 1.6;
+        const drift = fbmTileable(u, v, 5, 4, seed);
+        const glaze = fbmTileable(u + 0.21, v + 0.13, 14, 2, seed + 59);
+        h = drift * 0.7 + glaze * 0.3;
+        ao = 0.84 + 0.16 * drift;
+        rough = clamp01(0.24 + (1 - glaze) * 0.34);
+        metal = 0.04;
+        shade = 0.86 + h * 0.20;
+        accentMix = clamp01((1 - drift) * 0.45);
+      } else if (kind === 'volcanic-rock') {
+        bumpStrength = 4.2;
+        const crag = fbmTileable(u, v, 6, 4, seed);
+        const crack = Math.abs(fbmTileable(u + 0.17, v + 0.41, 8, 3, seed + 131) - 0.5);
+        const magma = smoothstep(0.06, 0.015, crack);
+        h = crag * (1 - magma * 0.65);
+        ao = 0.42 + 0.58 * crag;
+        rough = clamp01(0.84 - magma * 0.45);
+        metal = 0.06;
+        shade = 0.55 + h * 0.42 + magma * 0.55;
+        accentMix = clamp01(magma * 0.92);
       } else {
         bumpStrength = 3.0;
         const cells = worleyTileable(u, v, 10, seed + 809);

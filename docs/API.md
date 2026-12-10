@@ -10,9 +10,10 @@ This document is the authoritative TypeScript and CLI contract reference for Ope
 
 | Import Path | Target | Purpose |
 | :--- | :--- | :--- |
-| `@engine` | `./engine/index.ts` | `defineGame`, `startGame`, `composeGameBlueprint`, `getArtStyleRecipe`, `normalizeSafe2D/3D`, `findPathGrid`/`findPathHex`/`bfsReachable`, `createDeck`/`draftWeightedUnique`, `createFsm`/`springStep`, `createTurnQueue`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
-| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `getPalette2DForArtStyle`, `bakeProceduralSurface`/`drawNineSlice`/`rasterizeSvgSprite`, `CameraRig2D`, `ParticleSystem2D`, `OverlayText2D`, 2D palettes & physics |
-| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `applyArtStyle3D`, `loadNormalizedGlb`, `bakeProceduralPbrMaterial`, tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
+| `@engine` | `./engine/index.ts` | Lean game runtime: `defineGame`, `startGame`, `getArtStyleRecipe`/`getAudioStyleRecipe`/`getToneRecipe`, `normalizeSafe2D/3D`, `findPathGrid`/`findPathHex`/`bfsReachable`, `createDeck`/`draftWeightedUnique`, `createFsm`/`springStep`, `createTweenManager`, `createDialogueRunner`, `createTurnQueue`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
+| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `getPalette2DForArtStyle`, `bakeTerrainTexture2D` (9 terrains), `bakeProceduralSurface`/`drawNineSlice`/`rasterizeSvgSprite`, `createSpriteAnimator2D`, `createCanvas2DFx`, `CameraRig2D`, `ParticleSystem2D`, `resolveCircleCircleBounce2D`/`resolveCircleAABBBounce2D`/`computeSeparation2D`, 2D palettes & physics |
+| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `applyArtStyle3D`, `loadNormalizedGlb`, `bakeProceduralPbrMaterial` (9 PBR materials), tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
+| `@engine/matrix` | `./engine/matrix.ts` | Design-time & CLI 14-axis matrix barrel: `composeGameBlueprint`, `suggestMatrixFromPrompt`, `listMatrixAxes`, `GENRE_RECIPES`, `SETTING_RECIPES`, `LOOP_STYLE_RECIPES` (kept separate from `@engine` so game bundles stay lean) |
 | `@engine/*` | `./engine/*` | Submodule access when extending engine internals |
 
 ### Mandatory `tsconfig.base.json` & `audit.mjs` Rules
@@ -383,6 +384,7 @@ Every CLI tool accepts `--json` for structured machine-readable diagnostics:
 | `node tools/check.mjs <slug\|--all> [--quick] [--quality ...] [--target ...] [--gpu auto\|gpu\|swiftshader] [--json]` | `3–7 s` | 20-stage headless Chromium acceptance gate (`gallery-proof`, `hero-scale`, `anti-placeholder-and-bloom`, `progression-arc`, FPS, WebAudio, gamepad, 4 viewports, fuzz, i18n) |
 | `node tools/asset-norm.mjs <file.glb\|slug> [--gzip] [--out <dir>] [--json]` | `< 1 s` | Inspects GLB v2 headers, node-transformed bounds/pivots, and writes deterministic `.glb.gz` streams + `build.data` descriptors |
 | `node tools/branch.mjs <start\|list\|merge\|discard\|clean> ... [--json]` | `< 500 ms` | Manages isolated `.opengames/` git worktrees for parallel subagent multi-wave & multi-world development |
+| `node tools/e2e-smoke.mjs [--gpu auto\|gpu\|swiftshader] [--json]` | `6–15 s` | Opt-in browser E2E smoke test (`npm run test:e2e`): scaffolds, builds, and boots 2D, Canvas2D, and 3D starters in isolated `os.tmpdir()` via headless Chromium |
 | `node tools/tour.mjs <slug> [--lang en,zh] [--json]` | `4–10 s` | Multi-scene & multi-language visual + WebAudio RMS tour (`game.json` `dev.tour`) |
 | `node tools/pack.mjs <slug> --target <all\|single\|pages\|itch\|portal\|pwa> [--out <dir>] [--allow-prototype] [--json]` | `< 2 s` | Exports standalone single-file HTML, static site, itch.io zip, portal bundle, or offline PWA + zip |
 | `node tools/catalog.mjs [--json]` | `< 100 ms` | Scans `games/*/game.json` and regenerates root `catalog.js` |

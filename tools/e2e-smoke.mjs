@@ -1,0 +1,128 @@
+/**
+ * Opt-In Real Browser E2E Smoke Runner (`npm run test:e2e`).
+ * Scaffolds 2D (WebGL2), Canvas2D (Parchment), and 3D (Three.js) cartridges into an isolated
+ * temp folder, bundles single-file HTML5 via `build.mjs`, and boots each in headless Chromium
+ * verifying zero runtime/shader errors, non-blank frames, bespoke HUD, VisualMetrics, and gallery.
+ *
+ * Usage:
+ *   node tools/e2e-smoke.mjs [--gpu auto|gpu|swiftshader] [--json]
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseArgs, emitResult, failResult, isMainModule } from './lib/cli.mjs';
+import { startStaticServer } from './lib/static-server.mjs';
+import { launchSession, sleep } from './lib/browser-harness.mjs';
+import { scaffoldNewGame } from './new-game.mjs';
+import { buildGame } from './build.mjs';
+
+const CASES = [
+  { slug: 'smoke-2d', opts: { genreId: 'action-survivor', art: 'neon-cyber', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic' } },
+  { slug: 'smoke-canvas2d', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'cozy-wholesome' } },
+  { slug: 'smoke-3d', opts: { genreId: 'flight-space-sim', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense' } },
+];
+
+export async function runBrowserE2ESmoke(opts = {}) {
+  const tmpGames = fs.mkdtempSync(path.join(os.tmpdir(), 'og-browser-e2e-'));
+  const server = await startStaticServer({ rootDir: tmpGames });
+  const session = await launchSession({ server, gpu: opts.gpu });
+  const results = [];
+  try {
+    for (const c of CASES) {
+      const t0 = Date.now();
+      const scaf = scaffoldNewGame({ slug: c.slug, ...c.opts, gamesDir: tmpGames, writeCatalog: false });
+      const built = await buildGame(c.slug, { gamesDir: tmpGames, dev: false, split: false, updateCatalog: false });
+      const pageErrors = [];
+      const ctx = await session.browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      page.on('pageerror', (err) => pageErrors.push(String(err?.message || err)));
+      page.on('response', (res) => {
+        if (res.status() >= 400 && !res.url().endsWith('/favicon.ico')) {
+          pageErrors.push(`HTTP ${res.status()} ${res.url()}`);
+        }
+      });
+      page.on('console', (msg) => {
+        if (msg.type() === 'error' && !/^Failed to load resource/.test(msg.text())) {
+          pageErrors.push(msg.text());
+        }
+      });
+      try {
+        const playUrl = `${server.url}/${c.slug}/dist/index.html?dev=1&auto=1&bot=1&manual=1`;
+        const playRes = await page.goto(playUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        if (!playRes || playRes.status() >= 400) {
+          throw new Error(`[${c.slug}] HTTP ${playRes?.status() ?? 0} loading ${playUrl}`);
+        }
+        await page.waitForFunction(() => Boolean(window.__GAME__?.ready), null, { timeout: 15000 }).catch((e) => {
+          throw new Error(`[${c.slug}] ${e.message}${pageErrors.length ? ` | errors: ${pageErrors.join(' ; ')}` : ''}`);
+        });
+        await page.evaluate(() => window.__GAME__.step(1.5));
+        await sleep(30);
+        const snap = await page.evaluate(() => window.__GAME__.renderToText());
+        const vm = await page.evaluate(() => window.__GAME__.visualMetrics?.() ?? null);
+        const playPng = await page.screenshot({ type: 'png' });
+
+        // Also boot ?scene=gallery to verify distinct studio turntable render
+        const galUrl = `${server.url}/${c.slug}/dist/index.html?dev=1&auto=1&manual=1&hud=0&scene=gallery`;
+        await page.goto(galUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        await page.waitForFunction(() => Boolean(window.__GAME__?.ready), null, { timeout: 15000 });
+        await page.evaluate(() => window.__GAME__.step(0.25));
+        await sleep(30);
+        const galPng = await page.screenshot({ type: 'png' });
+
+        const ok =
+          pageErrors.length === 0 &&
+          snap.tick >= 60 &&
+          vm !== null &&
+          vm.bespokeHudMounted === true &&
+          (vm.rawPrimitiveActors ?? 0) === 0 &&
+          playPng.length > 5000 &&
+          galPng.length > 5000 &&
+          !playPng.equals(galPng);
+        results.push({
+          slug: c.slug,
+          mode: scaf.mode,
+          artStyle: scaf.artStyle,
+          ok,
+          kb: built.kb,
+          tick: snap.tick,
+          score: snap.score,
+          bespokeHudMounted: vm?.bespokeHudMounted ?? false,
+          depthLayers: vm?.depthLayers ?? 0,
+          galleryDistinct: !playPng.equals(galPng),
+          errors: pageErrors,
+          ms: Date.now() - t0,
+        });
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    }
+    return {
+      ok: results.every((r) => r.ok),
+      gpu: session.gpu,
+      renderer: session.renderer,
+      results,
+    };
+  } finally {
+    await session.close().catch(() => {});
+    await server.close().catch(() => {});
+    fs.rmSync(tmpGames, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  const args = parseArgs();
+  const isJson = Boolean(args.json);
+  try {
+    const res = await runBrowserE2ESmoke({ gpu: typeof args.gpu === 'string' ? args.gpu : 'auto' });
+    if (!res.ok) {
+      failResult('E2E_SMOKE_FAILED', 'One or more browser E2E starter checks failed.', 'Inspect results[].errors.', res, isJson);
+    }
+    emitResult(res, isJson, (d) =>
+      `[e2e-smoke] PASS (${d.results.length}/${d.results.length}, gpu=${d.gpu}): ${d.results.map((r) => `${r.slug}[${r.mode},${r.kb}KB,${r.ms}ms]`).join(', ')}`);
+  } catch (err) {
+    failResult(err?.code || 'E2E_SMOKE_ERROR', err?.message || String(err), err?.suggestedFix || '', {}, isJson);
+  }
+}
+
+if (isMainModule(import.meta.url)) main();

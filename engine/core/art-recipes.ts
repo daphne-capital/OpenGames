@@ -36,8 +36,12 @@ export const ART_STYLE_IDS = [
 export type ArtStyleId = (typeof ART_STYLE_IDS)[number];
 export type ArtTypographyKind = 'sans' | 'mono' | 'serif' | 'rounded' | 'display';
 export type ArtSurfaceKind = 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither';
-export type ArtTerrain2DKind = 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula';
-export type ArtPbrGroundKind = 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield';
+export type ArtTerrain2DKind =
+  | 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula'
+  | 'wood-planks' | 'water-ripples' | 'snow-ice' | 'paper-grain';
+export type ArtPbrGroundKind =
+  | 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield'
+  | 'wood-planks' | 'stone-masonry' | 'snow-ice' | 'volcanic-rock';
 
 export interface ArtPalette2DRecipe {
   readonly bgTop: number;
@@ -266,7 +270,7 @@ const RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = {
   },
   'tabletop-wood': {
     label: 'Tabletop Wood & Felt', basePreset: 'custom', preferCanvas2d: true, pixelArt: false,
-    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'wood', terrain2dKind: 'cobblestone', pbrGroundKind: 'weathered-basalt', typography: 'serif',
+    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'wood', terrain2dKind: 'wood-planks', pbrGroundKind: 'wood-planks', typography: 'serif',
     theme: { accent: '#d4a03e', accent2: '#2e7d5b', accentInk: '#1e1306', fg: '#f7f1e3', muted: '#cbbba0', surface: 'rgba(46,29,18,0.90)', surfaceStrong: 'rgba(38,23,14,0.96)', btnBg: 'rgba(66,42,26,0.95)', border: 'rgba(212,160,62,0.48)', glow: 'none', radius: '10px' },
     p2: [0x233b2e, 0x182b21, 0xd4a03e, 0xf5efe0, 0xc0392b, 0xe5b84b, 0x422a1a, 0xd4a03e, 0xc0392b, '#f7f1e3', '#cbbba0', 0.24, 0.0],
     p3: { bgHex: 0x261a12, fogHex: 0x2c1e15, keyHex: 0xffe8c8, groundBaseHex: 0x244735, starCount: 0 },
@@ -322,7 +326,7 @@ const RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = {
   },
   'ukiyo-woodblock': {
     label: 'Ukiyo-e Woodblock', basePreset: 'custom', preferCanvas2d: true, pixelArt: false,
-    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'parchment', terrain2dKind: 'cobblestone', pbrGroundKind: 'weathered-basalt', typography: 'serif',
+    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'parchment', terrain2dKind: 'paper-grain', pbrGroundKind: 'wood-planks', typography: 'serif',
     theme: { fg: '#1e2430', muted: '#546175', accent: '#c93a2b', accent2: '#1f4e79', accentInk: '#fdf8ee', surface: 'rgba(244,236,216,0.94)', surfaceStrong: 'rgba(250,244,228,0.98)', btnBg: '#e7dac0', border: 'rgba(31,78,121,0.48)', glow: 'none', radius: '4px' },
     p2: [0xf1e8d2, 0xd9cdb2, 0xc93a2b, 0x1f4e79, 0xc93a2b, 0xd99b26, 0x2f4858, 0x1e2430, 0xb83227, '#1e2430', '#546175', 0.14, 0.0],
     p3: { bgHex: 0xeadfc7, fogHex: 0xdfd2b6, keyHex: 0xfff5e0, groundBaseHex: 0x2c4b66, starCount: 0 },
@@ -336,7 +340,7 @@ const RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = {
   },
   'stained-glass': {
     label: 'Luminous Stained Glass', basePreset: 'custom', preferCanvas2d: false, pixelArt: false,
-    bloomStrength: 0.16, bloomThreshold: 0.91, surfaceKind: 'stone', terrain2dKind: 'cobblestone', pbrGroundKind: 'weathered-basalt', typography: 'serif',
+    bloomStrength: 0.16, bloomThreshold: 0.91, surfaceKind: 'stone', terrain2dKind: 'cobblestone', pbrGroundKind: 'stone-masonry', typography: 'serif',
     theme: { fg: '#fef3c7', muted: '#cbd5e1', accent: '#f59e0b', accent2: '#38bdf8', accentInk: '#140c02', surface: 'rgba(15,12,26,0.90)', surfaceStrong: 'rgba(10,8,20,0.96)', btnBg: 'rgba(28,22,48,0.94)', border: 'rgba(245,158,11,0.52)', radius: '6px' },
     p2: [0x0c0918, 0x1d1433, 0xf59e0b, 0x38bdf8, 0xe11d48, 0xfbbf24, 0x1f1936, 0x090710, 0xf43f5e, '#fef3c7', '#cbd5e1', 0.34, 0.0],
     p3: { bgHex: 0x0f0b1e, fogHex: 0x1b1432, keyHex: 0xfde68a, rimHex: 0x38bdf8, groundBaseHex: 0x1d1633, starCount: 160 },

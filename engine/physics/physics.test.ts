@@ -3,10 +3,13 @@ import test from 'node:test';
 
 import {
   CharacterMover2D,
+  computeSeparation2D,
   overlapAABB2D,
   overlapCircle2D,
   overlapCircleAABB2D,
   raycastTilemap2D,
+  resolveCircleAABBBounce2D,
+  resolveCircleCircleBounce2D,
   sweepAABB2D,
   Tilemap2D,
 } from './physics2d.ts';
@@ -183,4 +186,23 @@ test('3D sphere/AABB overlaps, resolveSphereAABB3D, raycasts, and Heightfield3D'
   assert.ok(Math.abs(snapped - 16.5) < 1e-6);
   assert.ok(Math.abs(actor.y - 16.5) < 1e-6);
   assert.ok(Math.abs(hf.snapToGround(5, 5, 1.5) - 16.5) < 1e-6);
+});
+
+test('2D elastic bounce resolution and swarm separation steering work cleanly without NaN', () => {
+  const ball = { x: 8, y: 5, vx: 100, vy: 0, radius: 5 };
+  const bumper = { x: 14, y: 5, vx: 0, vy: 0, radius: 5, invMass: 0 };
+  const hit1 = resolveCircleCircleBounce2D(ball, bumper, 1.0);
+  assert.equal(hit1.hit, true);
+  assert.ok(ball.vx < -95, `Expected reflected vx < -95, got ${ball.vx}`);
+  assert.ok(ball.x <= 4.01);
+
+  const puck = { x: 18, y: 15, vx: 60, vy: 0, radius: 5 };
+  const hit2 = resolveCircleAABBBounce2D(puck, { x: 20, y: 0, w: 10, h: 40 }, 1.0);
+  assert.equal(hit2.hit, true);
+  assert.equal(hit2.normalX, -1);
+  assert.ok(puck.vx < -55 && puck.x <= 15.01);
+
+  const steer = computeSeparation2D(10, 10, [{ x: 15, y: 10 }, { x: 10, y: 15 }], 20, 1);
+  assert.ok(steer.x < 0 && steer.y < 0);
+  assert.ok(Math.hypot(steer.x, steer.y) <= 1.0001);
 });

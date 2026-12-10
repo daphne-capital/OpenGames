@@ -16,6 +16,8 @@ import { createJuice } from './juice.ts';
 import { findPathGrid, findPathHex, bfsReachable } from './pathfinding.ts';
 import { createDeck, draftWeightedUnique } from './deck.ts';
 import { createFsm, easeOutBack, springStep } from './fsm.ts';
+import { createTweenManager, EASINGS } from './tween.ts';
+import { createDialogueRunner } from './dialogue.ts';
 import { createTurnQueue } from './turn-queue.ts';
 import { createBotInputAdapter } from '../input/input-manager.ts';
 import {
@@ -339,4 +341,66 @@ test('Phase 1-2 primitives: pathfinding, deck, FSM/spring, turn-queue, and rich 
   assert.equal(s2.secondaryReleased, true);
   assert.equal(s2.pointerDeltaX, 250);
   assert.equal(s2.wheelDelta, 0);
+});
+
+test('TweenManager and DialogueRunner operate deterministically with SaveStore snapshots', () => {
+  // TweenManager: easing, delay, sequence, and cancel-by-tag
+  const tweens = createTweenManager();
+  let val = 0;
+  let seqHits = 0;
+  tweens.to(0, 100, 0.5, (v) => { val = v; }, { ease: 'cubicOut', tag: 'move' });
+  tweens.sequence([
+    { durationSec: 0.25, onComplete: () => { seqHits += 1; } },
+    { from: 10, to: 20, durationSec: 0.25, onUpdate: (v) => { if (v >= 20) seqHits += 10; } },
+  ], 'seq');
+  assert.equal(tweens.activeCount, 3);
+  tweens.step(0.25);
+  assert.ok(val > 50 && val < 100);
+  assert.equal(seqHits, 1);
+  tweens.step(0.25);
+  assert.equal(val, 100);
+  assert.equal(seqHits, 11);
+  assert.equal(tweens.activeCount, 0);
+  assert.equal(EASINGS.bounceOut(1), 1);
+  assert.equal(EASINGS.elasticOut(0), 0);
+  tweens.delay(1, () => { seqHits += 99; }, 'cancel-me');
+  tweens.cancel('cancel-me');
+  tweens.step(2);
+  assert.equal(seqHits, 11);
+
+  // DialogueRunner: conditional choices, flag mutations, snapshot/restore
+  const dlg = createDialogueRunner({
+    start: 'intro',
+    nodes: {
+      intro: { id: 'intro', speaker: 'Archivist', text: 'Inspect the seal?', next: 'choice' },
+      choice: {
+        id: 'choice',
+        speaker: 'Archivist',
+        text: 'Choose your lead.',
+        choices: [
+          { label: 'Secret Key', next: 'secret', requireFlags: { hasKey: true } },
+          { label: 'Inspect Ledger', next: 'ledger', setFlags: { inspected: true } },
+        ],
+      },
+      ledger: { id: 'ledger', text: 'Found a hidden key.', onEnterFlags: { hasKey: true }, next: 'choice' },
+      secret: { id: 'secret', text: 'Vault unlocked!', next: null },
+    },
+  });
+  assert.equal(dlg.current()?.id, 'intro');
+  dlg.advance();
+  assert.equal(dlg.current()?.id, 'choice');
+  assert.equal(dlg.availableChoices().length, 1);
+  dlg.choose(0);
+  assert.equal(dlg.current()?.id, 'ledger');
+  assert.equal(dlg.getFlag('hasKey'), true);
+  const snap = dlg.snapshot();
+  dlg.advance();
+  assert.equal(dlg.availableChoices().length, 2);
+  dlg.choose(0);
+  assert.equal(dlg.current()?.id, 'secret');
+  dlg.advance();
+  assert.equal(dlg.isEnded, true);
+  dlg.restore(snap);
+  assert.equal(dlg.current()?.id, 'ledger');
+  assert.equal(dlg.isEnded, false);
 });

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES } from '../core/matrix-axes.ts';
 import type { SfxPresetId } from '../core/types.ts';
 import { createAudioDirector } from './audio-director.ts';
-import { MUSIC_MOOD_IDS, resolveSequencerNoteHz } from './music-sequencer.ts';
+import { MUSIC_MOOD_IDS, MUSIC_TIMBRE_VOICES, resolveSequencerNoteHz } from './music-sequencer.ts';
 import { SFX_PRESET_IDS, synthesizeSfxBuffer } from './sfx-presets.ts';
 
 const EXPECTED_PRESETS: readonly SfxPresetId[] = [
@@ -110,5 +110,6 @@ describe('createAudioDirector in Node', () => {
       }
     }
     assert.equal(Math.round(resolveSequencerNoteHz(null, 0, 1, 69)), 440);
+    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 5);
   });
 });

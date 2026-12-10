@@ -185,7 +185,8 @@ node tools/new-game.mjs iron-bulkhead --title "Iron Bulkhead" --genre-id fps-tps
 ## Runtime Composition Helpers
 
 ```ts
-import { composeGameBlueprint, getArtStyleRecipe } from '@engine';
+import { getArtStyleRecipe } from '@engine';
+import { composeGameBlueprint } from '@engine/matrix';
 import { getPalette2DForArtStyle } from '@engine/2d';
 import { applyArtStyle3D } from '@engine/3d';
 

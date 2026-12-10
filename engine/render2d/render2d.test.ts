@@ -6,6 +6,8 @@ import { synthesizeSurfacePixels } from './canvas2d-textures.ts';
 import { getPreset3DConfig } from '../render3d/presets3d.ts';
 import { VisualMetricsTracker2D } from './metrics2d.ts';
 import { CameraRig2D, computeSpriteFrameUV } from './camera-and-tiles2d.ts';
+import { createSpriteAnimator2D } from './sprite-anim2d.ts';
+import { createCanvas2DFx } from './canvas2d-fx.ts';
 import { QualityGovernor, minQualityTier } from '../render3d/quality-governor.ts';
 import { overlapCapsuleSphere3D, raycastAABB3D } from '../physics/physics3d.ts';
 import { CharacterMover2D } from '../physics/character2d.ts';
@@ -126,4 +128,41 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
     }
     assert.equal(diff, true, `${kind} procedural texture must not be flat`);
   }
+});
+
+test('createSpriteAnimator2D and createCanvas2DFx run deterministically in Node', () => {
+  const cues: string[] = [];
+  const anim = createSpriteAnimator2D({
+    cols: 4,
+    rows: 2,
+    initial: 'idle',
+    clips: {
+      idle: { frames: [0, 1], fps: 4, loop: true },
+      attack: { frames: [4, 5, 6], fps: 10, loop: false, events: { 1: 'strike' } },
+    },
+    onEvent: (ev) => cues.push(ev),
+  });
+  assert.equal(anim.frame().frameIndex, 0);
+  anim.step(0.3);
+  assert.equal(anim.frame().frameIndex, 1);
+  anim.play('attack');
+  anim.step(0.12);
+  assert.equal(anim.frame().frameIndex, 5);
+  assert.equal(anim.frame().row, 1);
+  assert.deepEqual(cues, ['strike']);
+  anim.step(0.5);
+  assert.equal(anim.finished, true);
+  assert.equal(anim.frame().frameIndex, 6);
+
+  const fx = createCanvas2DFx(32, 8, 4);
+  fx.burst(100, 100, { count: 10, lifeSec: 0.3, seed: 7 });
+  fx.ring(100, 100, { lifeSec: 0.25 });
+  fx.popup('+250', 100, 80, { lifeSec: 0.5 });
+  assert.equal(fx.activeParticles, 10);
+  assert.equal(fx.activeRings, 1);
+  assert.equal(fx.activePopups, 1);
+  fx.step(0.6);
+  assert.equal(fx.activeParticles, 0);
+  assert.equal(fx.activeRings, 0);
+  assert.equal(fx.activePopups, 0);
 });

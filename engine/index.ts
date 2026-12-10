@@ -5,10 +5,33 @@
 
 export * from './core/types.ts';
 export * from './core/art-recipes.ts';
-export * from './core/genre-catalog.ts';
-export * from './core/matrix-axes.ts';
-export * from './core/matrix-prompt.ts';
-export * from './core/matrix.ts';
+export {
+  getAudioStyleRecipe,
+  getHudStyleRecipe,
+  getToneRecipe,
+  isAudioStyleId,
+  isHudStyleId,
+  isToneId,
+  type AudioStyleId,
+  type AudioStyleRecipe,
+  type DifficultyCurveId,
+  type HudStyleId,
+  type HudStyleRecipe,
+  type LoopStyleId,
+  type PhysicsModelId,
+  type PlayerModeId,
+  type SettingId,
+  type ToneId,
+  type ToneRecipe,
+  type WorldGenId,
+} from './core/matrix-axes.ts';
+export type {
+  CameraStyleId,
+  GenreId,
+  PlayStyleId,
+  TouchLayoutKind,
+  ViewportOrientation,
+} from './core/genre-catalog.ts';
 export * from './core/define-game.ts';
 export * from './core/diagnostics.ts';
 export * from './core/rng.ts';
@@ -21,6 +44,8 @@ export * from './core/juice.ts';
 export * from './core/pathfinding.ts';
 export * from './core/deck.ts';
 export * from './core/fsm.ts';
+export * from './core/tween.ts';
+export * from './core/dialogue.ts';
 export * from './core/turn-queue.ts';
 export * from './core/harness-bridge.ts';
 export * from './assets/deferred-stream.ts';

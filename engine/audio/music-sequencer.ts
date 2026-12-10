@@ -1,4 +1,22 @@
-import type { MusicMoodId, MusicState } from '../core/types.ts';
+import type { MusicMoodId, MusicState, MusicTimbreId } from '../core/types.ts';
+
+interface TimbreVoice {
+  readonly bassWave: OscillatorType;
+  readonly arpWave: OscillatorType;
+  readonly padWave: OscillatorType;
+  readonly cutoffScale: number;
+  readonly arpDecay: number;
+  readonly hatGainScale: number;
+  readonly kickGainScale: number;
+}
+
+export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> = {
+  synth: { bassWave: 'sawtooth', arpWave: 'square', padWave: 'triangle', cutoffScale: 1.0, arpDecay: 0.78, hatGainScale: 1.0, kickGainScale: 1.0 },
+  'lofi-keys': { bassWave: 'sine', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.58, arpDecay: 1.15, hatGainScale: 0.45, kickGainScale: 0.7 },
+  'acoustic-pluck': { bassWave: 'triangle', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.78, arpDecay: 0.45, hatGainScale: 0.35, kickGainScale: 0.5 },
+  'dark-drone': { bassWave: 'triangle', arpWave: 'sine', padWave: 'sawtooth', cutoffScale: 0.42, arpDecay: 1.35, hatGainScale: 0.25, kickGainScale: 0.65 },
+  industrial: { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'square', cutoffScale: 0.92, arpDecay: 0.5, hatGainScale: 1.45, kickGainScale: 1.25 },
+};
 
 interface MoodConfig {
   readonly bpm: number;
@@ -99,6 +117,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
   let mood: BuiltInMoodId = 'arcade-drive';
   let bpm = MOODS[mood].bpm;
   let customScaleHz: readonly number[] | null = null;
+  let timbre: MusicTimbreId | null = null;
   let intensity = 0.5;
   let active = false;
   let stepIndex = 0;
@@ -207,21 +226,27 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     const sub = step % 16;
     const bit = 1 << (15 - sub);
     const root = cfg.rootsMidi[bar] ?? 45;
-    if (sub === 0) ensurePad(cfg, bar, root);
+    const tv = timbre ? MUSIC_TIMBRE_VOICES[timbre] : null;
+    const bassWave = tv?.bassWave ?? cfg.bassWave;
+    const arpWave = tv?.arpWave ?? cfg.arpWave;
+    const arpDecay = tv?.arpDecay ?? 0.78;
+    const kickScale = tv?.kickGainScale ?? 1.0;
+    const hatScale = tv?.hatGainScale ?? 1.0;
+    if (sub === 0) ensurePad(tv ? { ...cfg, padWave: tv.padWave } : cfg, bar, root);
 
     if ((cfg.bassMask & bit) !== 0 || (intensity > 0.6 && sub % 2 === 1 && sub > 11)) {
       const oct = sub % 4 === 2 && intensity > 0.4 ? 12 : 0;
       const bassHz = resolveSequencerNoteHz(customScaleHz, bar, oct > 0 ? 0.5 : 0.25, root + oct);
-      scheduleTone(cfg.bassWave, bassHz, t, stepDuration * 0.9, 0.23);
+      scheduleTone(bassWave, bassHz, t, stepDuration * 0.9, 0.23);
     }
     if (sub % 4 === 0 || (intensity > 0.25 && sub % 2 === 0) || (intensity > 0.65 && sub % 2 === 1)) {
       const deg = cfg.chordOffsets[(sub + bar) % 4] ?? 0;
       const highShift = intensity > 0.7 && sub % 4 === 3 ? 12 : 0;
       const arpHz = resolveSequencerNoteHz(customScaleHz, sub + bar, highShift > 0 ? 2 : 1, root + 24 + deg + highShift);
-      scheduleTone(cfg.arpWave, arpHz, t, stepDuration * 0.78, 0.13 + intensity * 0.05);
+      scheduleTone(arpWave, arpHz, t, stepDuration * arpDecay, 0.13 + intensity * 0.05);
     }
-    if ((cfg.kickMask & bit) !== 0) scheduleKick(t, 0.24 + intensity * 0.06);
-    if ((cfg.hatMask & bit) !== 0 || (intensity > 0.55 && sub % 2 === 1)) scheduleHat(t, 0.05 + intensity * 0.04);
+    if ((cfg.kickMask & bit) !== 0) scheduleKick(t, (0.24 + intensity * 0.06) * kickScale);
+    if ((cfg.hatMask & bit) !== 0 || (intensity > 0.55 && sub % 2 === 1)) scheduleHat(t, (0.05 + intensity * 0.04) * hatScale);
   };
 
   const tickLookahead = (): void => {
@@ -263,11 +288,19 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
         const clean = state.scaleHz.filter((hz) => Number.isFinite(hz) && hz > 0);
         customScaleHz = clean.length >= 2 ? clean : null;
       }
+      if (state.timbre !== undefined && state.timbre in MUSIC_TIMBRE_VOICES) {
+        timbre = state.timbre;
+      }
       if (state.intensity !== undefined) intensity = clamp(state.intensity, 0, 1);
 
       const cfg = MOODS[mood];
+      const tv = timbre ? MUSIC_TIMBRE_VOICES[timbre] : null;
       const now = ctx.currentTime;
-      filter.frequency.setTargetAtTime(cfg.minCutoff + intensity * (cfg.maxCutoff - cfg.minCutoff), now, 0.08);
+      filter.frequency.setTargetAtTime(
+        (cfg.minCutoff + intensity * (cfg.maxCutoff - cfg.minCutoff)) * (tv?.cutoffScale ?? 1),
+        now,
+        0.08,
+      );
       if (!(state.active ?? true)) {
         stop();
         return;

@@ -205,6 +205,7 @@ export async function buildGame(slug, opts = {}) {
     sourcemap: false,
     legalComments: 'none',
     tsconfig: path.join(ROOT, 'tsconfig.base.json'),
+    nodePaths: [path.join(ROOT, 'node_modules')],
     outdir: outDir,
     entryNames: 'bundle',
     assetNames: 'assets/[name]-[hash]',

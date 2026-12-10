@@ -213,6 +213,8 @@ export interface SfxOptions {
   readonly rateLimitMs?: number;
 }
 
+export type MusicTimbreId = 'synth' | 'lofi-keys' | 'acoustic-pluck' | 'dark-drone' | 'industrial';
+
 export interface MusicState {
   readonly mood?: MusicMoodId;
   readonly bpm?: number;
@@ -220,6 +222,8 @@ export interface MusicState {
   readonly active?: boolean;
   /** Optional harmonic scale in Hz (e.g. from `AudioStyleRecipe.scaleHz`) to retune procedural music. */
   readonly scaleHz?: readonly number[];
+  /** Optional timbre voicing shaping waveforms, decay, and percussion feel. */
+  readonly timbre?: MusicTimbreId;
 }
 
 export interface VolumeSettings {

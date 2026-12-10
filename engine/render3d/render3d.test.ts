@@ -104,6 +104,10 @@ describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & Visual
       'verdant-terrain',
       'brushed-alloy',
       'energy-shield',
+      'wood-planks',
+      'stone-masonry',
+      'snow-ice',
+      'volcanic-rock',
     ] as const;
 
     for (const kind of kinds) {

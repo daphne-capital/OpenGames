@@ -5,7 +5,11 @@ export type TerrainKind2D =
   | 'cobblestone'
   | 'dark-metal-deck'
   | 'desert-sand'
-  | 'deep-space-nebula';
+  | 'deep-space-nebula'
+  | 'wood-planks'
+  | 'water-ripples'
+  | 'snow-ice'
+  | 'paper-grain';
 
 function makePrng(seed: number): () => number {
   let s = (seed >>> 0) || 0x9e3779b9;
@@ -409,6 +413,95 @@ function paintDeepSpaceNebula(ctx: CanvasRenderingContext2D, w: number, h: numbe
   }
 }
 
+function paintWoodPlanks(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const rows = 8;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * rows);
+    const rv = (v * rows) - row;
+    const seamY = rv < 0.035 || rv > 0.965 ? 0.38 : 1.0;
+    const offset = (row % 2) * 0.5;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const col = (u * 2 + offset) % 1;
+      const seamX = col < 0.012 || col > 0.988 ? 0.45 : 1.0;
+      const grain = Math.sin((v * 90 + periodicFbm(u * 0.5, v * 2.0, 4, 3, seed + row * 19) * 9.0)) * 0.5 + 0.5;
+      const tone = periodicFbm(u, v, 3, 2, seed + row * 41);
+      const [r, g, b] = mix3(92, 58, 34, 154, 106, 66, grain * 0.55 + tone * 0.45);
+      const k = seamY * seamX;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * k);
+      d[i + 1] = clampByte(g * k);
+      d[i + 2] = clampByte(b * k);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function paintWaterRipples(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const w1 = periodicFbm(u, v, 6, 4, seed);
+      const w2 = periodicFbm(u + 0.37, v + 0.23, 12, 3, seed + 173);
+      const caustic = Math.pow(Math.max(0, 1 - Math.abs(w1 - w2) * 6.5), 2.2);
+      const [r, g, b] = mix3(20, 68, 102, 54, 146, 178, w1 * 0.65 + w2 * 0.35);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r + caustic * 78);
+      d[i + 1] = clampByte(g + caustic * 96);
+      d[i + 2] = clampByte(b + caustic * 92);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function paintSnowIce(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const drift = periodicFbm(u, v, 4, 4, seed);
+      const sparkle = hashGrid(x, y, w, seed + 811) > 0.992 ? 26 : 0;
+      const [r, g, b] = mix3(174, 198, 224, 232, 241, 248, drift);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r + sparkle);
+      d[i + 1] = clampByte(g + sparkle);
+      d[i + 2] = clampByte(b + sparkle);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function paintPaperGrain(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const macro = periodicFbm(u, v, 5, 3, seed);
+      const fiber = periodicFbm(u * 2.0, v, 24, 2, seed + 257);
+      const [r, g, b] = mix3(212, 198, 174, 242, 234, 218, macro * 0.65 + fiber * 0.35);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r);
+      d[i + 1] = clampByte(g);
+      d[i + 2] = clampByte(b);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 /**
  * Synthesizes a multi-layer, seamlessly tiling 2D terrain texture with deterministic
  * multi-octave periodic noise, ambient occlusion, bevel seams/foliage tufts, and micro-grain.
@@ -430,6 +523,10 @@ export function bakeTerrainTexture2D(
       else if (kind === 'cobblestone') paintCobblestone(ctx, w, h, seed);
       else if (kind === 'dark-metal-deck') paintDarkMetalDeck(ctx, w, h, seed);
       else if (kind === 'desert-sand') paintDesertSand(ctx, w, h, seed);
+      else if (kind === 'wood-planks') paintWoodPlanks(ctx, w, h, seed);
+      else if (kind === 'water-ripples') paintWaterRipples(ctx, w, h, seed);
+      else if (kind === 'snow-ice') paintSnowIce(ctx, w, h, seed);
+      else if (kind === 'paper-grain') paintPaperGrain(ctx, w, h, seed);
       else paintDeepSpaceNebula(ctx, w, h, seed);
     },
     { repeat: true },

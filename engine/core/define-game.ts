@@ -198,11 +198,18 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const baseMusicMood = cartridge.meta.musicMood ?? audioRecipe?.musicMood ?? 'arcade-drive';
   const baseMusicBpm = audioRecipe && audioRecipe.bpm > 0 ? audioRecipe.bpm : undefined;
   const baseScaleHz = audioRecipe && audioRecipe.scaleHz.length >= 2 ? audioRecipe.scaleHz : undefined;
+  const baseTimbre =
+    audioRecipe?.id === 'lofi-cozy' ? 'lofi-keys'
+      : audioRecipe?.id === 'acoustic-tabletop' || audioRecipe?.id === 'orchestral-epic' ? 'acoustic-pluck'
+        : audioRecipe?.id === 'dark-ambient' ? 'dark-drone'
+          : audioRecipe?.id === 'industrial-percussive' ? 'industrial'
+            : undefined;
   const setMusicIntensity = (intensity: number): void => {
     audio.setMusic({
       mood: baseMusicMood,
       ...(baseMusicBpm ? { bpm: baseMusicBpm } : {}),
       ...(baseScaleHz ? { scaleHz: baseScaleHz } : {}),
+      ...(baseTimbre ? { timbre: baseTimbre } : {}),
       intensity,
       active: true,
     });

@@ -52,6 +52,7 @@ import {
   checkHeroScale,
   checkAntiPlaceholderAndBloom,
   checkProgressionArc,
+  primaryViewportForMeta,
 } from './lib/check-stages.mjs';
 
 export {
@@ -228,10 +229,11 @@ export async function checkGame(slug, opts = {}) {
       await runStage('i18n', () => checkI18n(session, relDist, meta?.languages || ['en']));
       if (runCraftGate) {
         const gp = meta?.genreProfile || '';
+        const vp = primaryViewportForMeta(meta);
         await runStage('gallery-proof', () => checkGalleryProof(session, canonical, relDist, dir));
-        await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre, gp));
-        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery, gp));
-        await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: gp }));
+        await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre, gp, vp));
+        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery, gp, vp));
+        await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: gp, viewport: vp }));
       }
     } finally {
       if (ownSession) await session.close();

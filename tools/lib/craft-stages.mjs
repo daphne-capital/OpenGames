@@ -231,10 +231,16 @@ export async function checkGalleryProof(session, slug, relDist, gameDir) {
   }
 }
 
+export function primaryViewportForMeta(meta) {
+  const orient = String(meta?.viewport?.orientation || '').toLowerCase();
+  if (orient === 'portrait') return { width: 720, height: 1280 };
+  return { width: 1280, height: 720 };
+}
+
 /** Stage 18: Hero / focal subject scale & `<= 82%` dominant background bucket. */
-export async function checkHeroScale(session, relDist, playQuery, genre, genreProfile = '') {
+export async function checkHeroScale(session, relDist, playQuery, genre, genreProfile = '', viewport = { width: 1280, height: 720 }) {
   const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
-  const d = await openPage(session, relDist, { width: 1280, height: 720, query });
+  const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
   try {
     await d.load(query);
     await d.waitForReady();
@@ -259,9 +265,9 @@ export async function checkHeroScale(session, relDist, playQuery, genre, genrePr
 }
 
 /** Stage 19: Anti-placeholder craft, bespoke HUD, texture/material richness, depth, and bloom gate. */
-export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '') {
+export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '', viewport = { width: 1280, height: 720 }) {
   const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
-  const d = await openPage(session, relDist, { width: 1280, height: 720, query });
+  const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
   try {
     await d.load(query);
     await d.waitForReady();
@@ -294,7 +300,8 @@ export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, 
 export async function checkProgressionArc(session, relDist, opts = {}) {
   const query = 'dev=1&auto=1&bot=1&manual=1';
   const checkpoints = [10, 40, 75, 110, 145, 180];
-  const d = await openPage(session, relDist, { width: 1280, height: 720, query });
+  const vp = opts?.viewport ?? { width: 1280, height: 720 };
+  const d = await openPage(session, relDist, { width: vp.width, height: vp.height, query });
   try {
     await d.load(query);
     await d.waitForReady();

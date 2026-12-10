@@ -5,6 +5,7 @@ export interface InputManagerOptions<TAction extends string> {
   readonly uiRoot: HTMLElement;
   readonly actions: Readonly<Record<TAction, ActionBinding>>;
   readonly touchLayout?: 'stick-buttons' | 'dual-stick' | 'tap-only' | 'none';
+  readonly pointerLock?: boolean;
 }
 
 export interface InputManager<TAction extends string> {
@@ -43,11 +44,21 @@ function createTracker<TAction extends string>(keys: readonly TAction[]) {
   let curr = new Set<TAction>();
   let prev = new Set<TAction>();
   let prevPtr = false;
+  let prevSec = false;
+  let prevPtrX = 0;
+  let prevPtrY = 0;
+  let hasPrevPtrPos = false;
   const pressedAt = new Map<TAction, number>();
   const st = {
     moveX: 0, moveY: 0, pointerX: 0, pointerY: 0, pointerNormX: 0, pointerNormY: 0,
-    pointerDown: false, pointerPressed: false, activeDevice: 'keyboard' as ActiveDevice,
+    pointerDeltaX: 0, pointerDeltaY: 0, dragStartX: 0, dragStartY: 0,
+    pointerDown: false, pointerPressed: false, pointerReleased: false,
+    secondaryDown: false, secondaryPressed: false, secondaryReleased: false,
+    wheelDelta: 0, pointerLocked: false, activeDevice: 'keyboard' as ActiveDevice,
   };
+  let pendingLockDx = 0;
+  let pendingLockDy = 0;
+  let pendingWheel = 0;
   const snapshot: InputSnapshot<TAction> = {
     held: (a) => curr.has(a),
     pressed: (a, buf = 0) => { const t = pressedAt.get(a); return t !== undefined && tick - t <= Math.max(0, buf); },
@@ -56,20 +67,45 @@ function createTracker<TAction extends string>(keys: readonly TAction[]) {
     get moveX() { return st.moveX; }, get moveY() { return st.moveY; },
     get pointerX() { return st.pointerX; }, get pointerY() { return st.pointerY; },
     get pointerNormX() { return st.pointerNormX; }, get pointerNormY() { return st.pointerNormY; },
+    get pointerDeltaX() { return st.pointerDeltaX; }, get pointerDeltaY() { return st.pointerDeltaY; },
+    get dragStartX() { return st.dragStartX; }, get dragStartY() { return st.dragStartY; },
     get pointerDown() { return st.pointerDown; }, get pointerPressed() { return st.pointerPressed; },
+    get pointerReleased() { return st.pointerReleased; },
+    get secondaryDown() { return st.secondaryDown; }, get secondaryPressed() { return st.secondaryPressed; },
+    get secondaryReleased() { return st.secondaryReleased; },
+    get wheelDelta() { return st.wheelDelta; }, get pointerLocked() { return st.pointerLocked; },
     get activeDevice() { return st.activeDevice; },
   };
   return {
     st, snapshot,
-    commit(next: Set<TAction>, ptrDown: boolean, tapped?: ReadonlySet<TAction>): InputSnapshot<TAction> {
+    addLockDelta(dx: number, dy: number): void { pendingLockDx += dx; pendingLockDy += dy; },
+    addWheel(delta: number): void { pendingWheel += delta; },
+    commit(next: Set<TAction>, ptrDown: boolean, tapped?: ReadonlySet<TAction>, secDown = false): InputSnapshot<TAction> {
       tick += 1; prev = curr; curr = next;
       for (const a of keys) if (curr.has(a) && (!prev.has(a) || tapped?.has(a))) pressedAt.set(a, tick);
-      st.pointerDown = ptrDown; st.pointerPressed = ptrDown && !prevPtr; prevPtr = ptrDown;
+      const ptrPressed = ptrDown && !prevPtr;
+      const ptrReleased = !ptrDown && prevPtr;
+      if (ptrPressed) { st.dragStartX = st.pointerX; st.dragStartY = st.pointerY; }
+      st.pointerDown = ptrDown; st.pointerPressed = ptrPressed; st.pointerReleased = ptrReleased; prevPtr = ptrDown;
+      st.secondaryDown = secDown; st.secondaryPressed = secDown && !prevSec; st.secondaryReleased = !secDown && prevSec; prevSec = secDown;
+      if (st.pointerLocked) {
+        st.pointerDeltaX = pendingLockDx; st.pointerDeltaY = pendingLockDy;
+      } else {
+        st.pointerDeltaX = hasPrevPtrPos ? st.pointerX - prevPtrX : 0;
+        st.pointerDeltaY = hasPrevPtrPos ? st.pointerY - prevPtrY : 0;
+      }
+      prevPtrX = st.pointerX; prevPtrY = st.pointerY; hasPrevPtrPos = true;
+      pendingLockDx = 0; pendingLockDy = 0;
+      st.wheelDelta = pendingWheel; pendingWheel = 0;
       return snapshot;
     },
     reset(): void {
-      curr.clear(); prev.clear(); pressedAt.clear(); prevPtr = false;
-      st.moveX = 0; st.moveY = 0; st.pointerDown = false; st.pointerPressed = false;
+      curr.clear(); prev.clear(); pressedAt.clear(); prevPtr = false; prevSec = false; hasPrevPtrPos = false;
+      pendingLockDx = 0; pendingLockDy = 0; pendingWheel = 0;
+      st.moveX = 0; st.moveY = 0; st.pointerDeltaX = 0; st.pointerDeltaY = 0; st.dragStartX = 0; st.dragStartY = 0;
+      st.pointerDown = false; st.pointerPressed = false; st.pointerReleased = false;
+      st.secondaryDown = false; st.secondaryPressed = false; st.secondaryReleased = false;
+      st.wheelDelta = 0; st.pointerLocked = false;
     },
   };
 }
@@ -81,15 +117,18 @@ export function createBotInputAdapter<TAction extends string>(actions: Readonly<
   const taps = new Set<TAction>();
   let move: readonly [number, number] | null = null;
   let ptrDown = false;
+  let secDown = false;
   const mutable: MutableBotInput<TAction> = {
     hold: (a) => { holds.add(a); },
     tap: (a) => { taps.add(a); },
     setMove: (x, y) => { move = normVec(clamp(x, -1, 1), clamp(y, -1, 1)); },
     setPointer: (nx, ny, down) => { tr.st.pointerNormX = clamp(nx, -1, 1); tr.st.pointerNormY = clamp(ny, -1, 1); ptrDown = Boolean(down); },
+    setSecondaryPointer: (down) => { secDown = Boolean(down); },
+    setWheel: (delta) => { tr.addWheel(delta); },
   };
   return {
     ...mutable, mutable, snapshot: tr.snapshot,
-    beginTick(): void { holds.clear(); taps.clear(); move = null; ptrDown = false; },
+    beginTick(): void { holds.clear(); taps.clear(); move = null; ptrDown = false; secDown = false; },
     commitTick(w = 1280, h = 720): InputSnapshot<TAction> {
       const next = new Set<TAction>(holds);
       for (const a of taps) next.add(a);
@@ -103,9 +142,9 @@ export function createBotInputAdapter<TAction extends string>(actions: Readonly<
       tr.st.moveX = nx; tr.st.moveY = ny;
       tr.st.pointerX = (tr.st.pointerNormX + 1) * 0.5 * w; tr.st.pointerY = (tr.st.pointerNormY + 1) * 0.5 * h;
       applyMoveAxes(entries, next, nx, ny);
-      return tr.commit(next, ptrDown, taps);
+      return tr.commit(next, ptrDown, taps, secDown);
     },
-    reset(): void { holds.clear(); taps.clear(); tr.reset(); },
+    reset(): void { holds.clear(); taps.clear(); secDown = false; tr.reset(); },
   };
 }
 
@@ -194,19 +233,35 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
   };
   const onPtrDown = (e: PointerEvent): void => {
     if (e.pointerType === 'touch') { tr.st.activeDevice = 'touch'; activeTouchPtrs.add(e.pointerId); mountTouch(); }
-    else { tr.st.activeDevice = 'mouse'; mouseDown.add(e.button); }
-    ptrActive = true; syncPtr(e);
+    else {
+      tr.st.activeDevice = 'mouse'; mouseDown.add(e.button);
+      if (opts.pointerLock && e.button === 0 && typeof document !== 'undefined' && document.pointerLockElement !== opts.target) {
+        try { opts.target.requestPointerLock?.(); } catch { /* ignore headless/sandbox */ }
+      }
+    }
+    if (e.pointerType === 'touch' || e.button === 0) ptrActive = true;
+    syncPtr(e);
   };
-  const onPtrMove = (e: PointerEvent): void => { if (e.pointerType === 'mouse') tr.st.activeDevice = 'mouse'; syncPtr(e); };
+  const onPtrMove = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse') tr.st.activeDevice = 'mouse';
+    if (tr.st.pointerLocked) tr.addLockDelta(e.movementX || 0, e.movementY || 0);
+    syncPtr(e);
+  };
   const onPtrUp = (e: PointerEvent): void => {
     if (e.pointerType === 'touch') activeTouchPtrs.delete(e.pointerId);
     else mouseDown.delete(e.button);
-    if (mouseDown.size === 0 && activeTouchPtrs.size === 0) ptrActive = false;
+    if (!mouseDown.has(0) && activeTouchPtrs.size === 0) ptrActive = false;
   };
   const onPtrCancel = (e: PointerEvent): void => {
     activeTouchPtrs.delete(e.pointerId);
     mouseDown.delete(e.button);
-    if (mouseDown.size === 0 && activeTouchPtrs.size === 0) ptrActive = false;
+    if (!mouseDown.has(0) && activeTouchPtrs.size === 0) ptrActive = false;
+  };
+  const onWheel = (e: WheelEvent): void => {
+    tr.addWheel(clamp(e.deltaY, -300, 300));
+  };
+  const onPtrLockChange = (): void => {
+    tr.st.pointerLocked = typeof document !== 'undefined' && document.pointerLockElement === opts.target;
   };
   const onTouch = (): void => { tr.st.activeDevice = 'touch'; mountTouch(); };
 
@@ -216,6 +271,8 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
     window.addEventListener('pointercancel', onPtrCancel);
     window.addEventListener('touchstart', onTouch, { passive: true });
     opts.target.addEventListener('pointerdown', onPtrDown); opts.target.addEventListener('pointermove', onPtrMove);
+    opts.target.addEventListener('wheel', onWheel, { passive: true });
+    if (typeof document !== 'undefined') document.addEventListener('pointerlockchange', onPtrLockChange);
     if (window.matchMedia?.('(pointer: coarse)').matches) mountTouch();
   }
 
@@ -265,7 +322,7 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
       const [mx, my] = normVec(kx + gx + touchX, ky + gy + touchY);
       tr.st.moveX = mx; tr.st.moveY = my;
       applyMoveAxes(entries, next, mx, my);
-      return tr.commit(next, ptrActive);
+      return tr.commit(next, ptrActive, undefined, mouseDown.has(2));
     },
     reset(): void {
       keysDown.clear(); mouseDown.clear(); activeTouchPtrs.clear(); synthetic.clear();
@@ -279,6 +336,8 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
         window.removeEventListener('pointercancel', onPtrCancel);
         window.removeEventListener('touchstart', onTouch);
         opts.target.removeEventListener('pointerdown', onPtrDown); opts.target.removeEventListener('pointermove', onPtrMove);
+        opts.target.removeEventListener('wheel', onWheel);
+        if (typeof document !== 'undefined') document.removeEventListener('pointerlockchange', onPtrLockChange);
       }
       touchLayer?.remove(); touchLayer = null;
     },

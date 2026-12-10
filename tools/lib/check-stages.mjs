@@ -346,4 +346,5 @@ export {
   checkHeroScale,
   checkAntiPlaceholderAndBloom,
   checkProgressionArc,
+  primaryViewportForMeta,
 } from './craft-stages.mjs';

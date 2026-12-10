@@ -16,7 +16,8 @@ import { inspectGlbBuffer } from './asset-norm.mjs';
 import { packGame } from './pack.mjs';
 import { resolveBranchTarget } from './branch.mjs';
 import { validateGameJson } from './lib/game-schema.mjs';
-import { evaluateCraftMetrics } from './lib/craft-stages.mjs';
+import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
+import { runAgencyProbe } from './lib/agency-probe.mjs';
 
 test('audit.mjs TS scanner handles regex literals containing quotes/slashes and catches generic/union any', () => {
   const srcWithRegex = [
@@ -191,4 +192,31 @@ test('game-schema & craft-stages support custom themes, canvas2d, zero-bloom, an
   assert.ok(codes.has('HERO_TOO_SMALL'));
   assert.ok(codes.has('RAW_PRIMITIVE_ACTORS'));
   assert.ok(codes.has('INSUFFICIENT_DEPTH_LAYERS'));
+});
+
+test('primaryViewportForMeta honors portrait orientation and runAgencyProbe flags autoplay vs healthy agency', () => {
+  assert.deepEqual(primaryViewportForMeta({ viewport: { orientation: 'portrait' } }), { width: 720, height: 1280 });
+  assert.deepEqual(primaryViewportForMeta({ viewport: { orientation: 'landscape' } }), { width: 1280, height: 720 });
+
+  const healthyEngine = {
+    runHeadlessSimulation: (_c, opts) => ({
+      finalSnapshot: {
+        score: !opts.useBot ? 0 : opts.skill > 0.5 ? 500 : 180,
+        time: 30,
+        mode: 'playing',
+      },
+    }),
+  };
+  const healthy = runAgencyProbe(healthyEngine, {}, { steps: 600, seed: 1, agencySeeds: 3 });
+  assert.equal(healthy.ok, true);
+  assert.equal(healthy.findings.length, 0);
+
+  const autoplayEngine = {
+    runHeadlessSimulation: () => ({
+      finalSnapshot: { score: 100, time: 10, mode: 'victory' },
+    }),
+  };
+  const bad = runAgencyProbe(autoplayEngine, {}, { steps: 600, seed: 1, agencySeeds: 2 });
+  assert.equal(bad.ok, false);
+  assert.ok(bad.findings.some((f) => f.code === 'IDLE_WINS_AUTOPLAY'));
 });

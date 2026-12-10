@@ -64,7 +64,15 @@ export type SfxPresetId =
   | 'victory'
   | 'gameover'
   | 'uiClick'
-  | 'uiHover';
+  | 'uiHover'
+  | 'cardFlip'
+  | 'woodTap'
+  | 'diceRoll'
+  | 'footstep'
+  | 'splash'
+  | 'swordClash'
+  | 'chime'
+  | 'pageTurn';
 
 export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 export type CraftBar = 'prototype' | 'polished' | 'flagship';
@@ -101,8 +109,18 @@ export interface InputSnapshot<TAction extends string = string> {
   readonly pointerY: number;
   readonly pointerNormX: number;
   readonly pointerNormY: number;
+  readonly pointerDeltaX: number;
+  readonly pointerDeltaY: number;
+  readonly dragStartX: number;
+  readonly dragStartY: number;
   readonly pointerDown: boolean;
   readonly pointerPressed: boolean;
+  readonly pointerReleased: boolean;
+  readonly secondaryDown: boolean;
+  readonly secondaryPressed: boolean;
+  readonly secondaryReleased: boolean;
+  readonly wheelDelta: number;
+  readonly pointerLocked: boolean;
   readonly activeDevice: ActiveDevice;
 }
 
@@ -111,6 +129,8 @@ export interface MutableBotInput<TAction extends string = string> {
   tap(action: TAction): void;
   setMove(x: number, y: number): void;
   setPointer(normX: number, normY: number, down?: boolean): void;
+  setSecondaryPointer?(down: boolean): void;
+  setWheel?(delta: number): void;
 }
 
 export interface RngInterface {
@@ -203,6 +223,17 @@ export interface VolumeSettings {
   readonly muted: boolean;
 }
 
+export interface ToneOptions {
+  readonly wave?: OscillatorType;
+  readonly duration?: number;
+  readonly attack?: number;
+  readonly release?: number;
+  readonly volume?: number;
+  readonly pan?: number;
+  readonly detune?: number;
+  readonly bus?: 'sfx' | 'music';
+}
+
 export interface AudioDirectorInterface {
   sfx(preset: SfxPresetId, opts?: SfxOptions): void;
   setMusic(state: MusicState): void;
@@ -214,6 +245,8 @@ export interface AudioDirectorInterface {
   resume?(): void;
   loadSfxBuffer?(id: string, data: ArrayBuffer | Uint8Array): Promise<void>;
   playBuffer?(id: string, opts?: SfxOptions): void;
+  playTone?(freqHz: number, opts?: ToneOptions): void;
+  playChord?(freqsHz: readonly number[], opts?: ToneOptions): void;
   startLoop?(id: string, presetOrBufferId: string, opts?: SfxOptions): void;
   stopLoop?(id: string, fadeSec?: number): void;
 }
@@ -284,6 +317,7 @@ export interface GameMeta {
   readonly languages?: readonly string[];
   readonly strings?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly touchLayout?: 'stick-buttons' | 'dual-stick' | 'tap-only' | 'none';
+  readonly pointerLock?: boolean;
 }
 
 export interface GameLifecycleHooks {
@@ -309,6 +343,23 @@ export interface HudMountContext {
 }
 
 export interface BespokeHudHandle<TWorld = unknown> {
+  update(world: TWorld, inspection: WorldInspection, mode: GameMode): void;
+  dispose?(): void;
+}
+
+export interface ScreenMountContext {
+  readonly screenRoot: HTMLElement;
+  readonly lang: string;
+  readonly languages: readonly string[];
+  t(key: string, vars?: Readonly<Record<string, string | number>>): string;
+  setLang(lang: string): void;
+  start(): void;
+  resume(): void;
+  restart(): void;
+  openSettings(): void;
+}
+
+export interface CustomScreenHandle<TWorld = unknown> {
   update(world: TWorld, inspection: WorldInspection, mode: GameMode): void;
   dispose?(): void;
 }
@@ -346,6 +397,7 @@ export interface GameCartridge<TWorld = unknown, TAction extends string = string
   render?(world: TWorld, frame: RenderFrameContext, renderer: TRenderer, events: readonly TEvent[]): void;
   disposeRenderer?(renderer: TRenderer): void;
   mountHud?(ctx: HudMountContext): BespokeHudHandle<TWorld>;
+  mountScreen?(ctx: ScreenMountContext): CustomScreenHandle<TWorld>;
   visualMetrics?(world: TWorld, renderer: TRenderer): Partial<VisualMetrics>;
   onAudio?(events: readonly TEvent[], audio: AudioDirectorInterface, world: TWorld): void;
   readonly lifecycle?: GameLifecycleHooks;

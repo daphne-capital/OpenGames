@@ -23,7 +23,7 @@ import {
   isMainModule,
 } from './lib/cli.mjs';
 import { launchSession, openPage, sleep } from './lib/browser-harness.mjs';
-import { checkProgressionArc, checkSteppedPlay } from './lib/check-stages.mjs';
+import { checkProgressionArc, checkSteppedPlay, primaryViewportForMeta } from './lib/check-stages.mjs';
 import { buildGame } from './build.mjs';
 import { captureGallery } from './gallery.mjs';
 import { checkGame } from './check.mjs';
@@ -127,8 +127,8 @@ function toRel(absPath) {
   return rel.startsWith('..') ? absPath : rel;
 }
 
-async function captureReviewStop(session, relDist, outPngPath, query, stepSec, stepChunks = 1) {
-  const d = await openPage(session, relDist, { width: 1280, height: 720, query });
+async function captureReviewStop(session, relDist, outPngPath, query, stepSec, stepChunks = 1, vp = { width: 1280, height: 720 }) {
+  const d = await openPage(session, relDist, { width: vp.width, height: vp.height, query });
   try {
     await d.load(query);
     await d.waitForReady();
@@ -207,8 +207,9 @@ export async function buildReviewPacket(slug, opts = {}) {
       }
     }
 
-    titleCap = await captureReviewStop(session, relDist, titlePng, 'dev=1&manual=1', 0.3, 1);
-    busyCap = await captureReviewStop(session, relDist, busyPng, `${playQuery}&manual=1`, 25, 5);
+    const vp = primaryViewportForMeta(meta);
+    titleCap = await captureReviewStop(session, relDist, titlePng, 'dev=1&manual=1', 0.3, 1, vp);
+    busyCap = await captureReviewStop(session, relDist, busyPng, `${playQuery}&manual=1`, 25, 5, vp);
     for (const code of langCodes) {
       const safeCode = String(code).replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'en';
       const outPng = path.join(reviewDir, `lang-${safeCode}.png`);
@@ -219,6 +220,7 @@ export async function buildReviewPacket(slug, opts = {}) {
         `dev=1&auto=1&bot=1&manual=1&lang=${encodeURIComponent(safeCode)}`,
         2.0,
         1,
+        vp,
       );
       langFiles[safeCode] = toRel(outPng);
     }
@@ -226,7 +228,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       await checkSteppedPlay(session, relDist, dir);
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'film-3min.png'))) {
-      try { await checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: meta?.genreProfile || '' }); } catch { /* captured when progression passes */ }
+      try { await checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: meta?.genreProfile || '', viewport: vp }); } catch { /* captured when progression passes */ }
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
       galleryReport = await captureGallery(canonical, { session });

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { PALETTES_2D, hexToRgba, lerpColorHex } from './palettes.ts';
+import { synthesizeSurfacePixels } from './canvas2d-textures.ts';
 import { getPreset3DConfig } from '../render3d/presets3d.ts';
 import { VisualMetricsTracker2D } from './metrics2d.ts';
 import { CameraRig2D, computeSpriteFrameUV } from './camera-and-tiles2d.ts';
@@ -112,4 +113,17 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.shake(0.9);
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
+
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels
+  for (const kind of ['parchment', 'wood', 'stone', 'linen', 'water', 'pixel-dither'] as const) {
+    const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
+    const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
+    assert.equal(a.length, 32 * 32 * 4);
+    assert.deepEqual(a, b);
+    let diff = false;
+    for (let i = 4; i < a.length; i += 4) {
+      if (a[i] !== a[0] || a[i + 1] !== a[1] || a[i + 2] !== a[2]) { diff = true; break; }
+    }
+    assert.equal(diff, true, `${kind} procedural texture must not be flat`);
+  }
 });

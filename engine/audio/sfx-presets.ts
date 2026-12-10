@@ -3,6 +3,7 @@ import type { SfxOptions, SfxPresetId } from '../core/types.ts';
 export const SFX_PRESET_IDS: readonly SfxPresetId[] = [
   'jump', 'land', 'shoot', 'laser', 'hit', 'explosion', 'coin',
   'powerup', 'dash', 'alarm', 'victory', 'gameover', 'uiClick', 'uiHover',
+  'cardFlip', 'woodTap', 'diceRoll', 'footstep', 'splash', 'swordClash', 'chime', 'pageTurn',
 ] as const;
 
 type WaveKind = 'sine' | 'triangle' | 'square' | 'saw' | 'fm' | 'noise';
@@ -132,6 +133,67 @@ const PRESETS: Readonly<Record<SfxPresetId, PresetSpec>> = {
   uiHover: {
     duration: 0.038, peak: 0.65, seed: 0x10e,
     voices: [{ wave: 'triangle', freqStart: 1420, freqEnd: 1680, sweepCurve: 0.8, gain: 1.0, attack: 0.08, decayPower: 1.15 }],
+  },
+  cardFlip: {
+    duration: 0.095, peak: 0.72, seed: 0x10f,
+    voices: [
+      { wave: 'noise', freqStart: 2400, freqEnd: 950, sweepCurve: 0.6, filterMode: 'bp', filterQ: 2.1, gain: 0.9, attack: 0.06, decayPower: 1.8 },
+      { wave: 'triangle', freqStart: 540, freqEnd: 290, sweepCurve: 0.5, gain: 0.4, start: 0.02, dur: 0.05, attack: 0.05, decayPower: 1.6 },
+    ],
+  },
+  woodTap: {
+    duration: 0.075, peak: 0.76, seed: 0x110,
+    voices: [
+      { wave: 'sine', freqStart: 620, freqEnd: 240, sweepCurve: 0.35, gain: 1.0, attack: 0.015, decayPower: 2.2 },
+      { wave: 'triangle', freqStart: 980, freqEnd: 510, sweepCurve: 0.4, gain: 0.45, dur: 0.04, attack: 0.01, decayPower: 2.4 },
+    ],
+  },
+  diceRoll: {
+    duration: 0.24, peak: 0.74, seed: 0x111,
+    voices: [
+      { wave: 'triangle', freqStart: 880, freqEnd: 520, gain: 0.85, start: 0.0, dur: 0.035, attack: 0.02, decayPower: 2.0 },
+      { wave: 'triangle', freqStart: 1020, freqEnd: 610, gain: 0.9, start: 0.055, dur: 0.035, attack: 0.02, decayPower: 2.0 },
+      { wave: 'triangle', freqStart: 760, freqEnd: 460, gain: 0.8, start: 0.12, dur: 0.04, attack: 0.02, decayPower: 1.9 },
+      { wave: 'noise', freqStart: 1800, freqEnd: 900, filterMode: 'bp', filterQ: 2.4, gain: 0.5, start: 0.0, dur: 0.2, attack: 0.05, decayPower: 1.5 },
+    ],
+  },
+  footstep: {
+    duration: 0.085, peak: 0.68, seed: 0x112,
+    voices: [
+      { wave: 'noise', freqStart: 720, freqEnd: 180, filterMode: 'lp', filterQ: 1.2, gain: 0.9, attack: 0.04, decayPower: 1.9 },
+      { wave: 'sine', freqStart: 140, freqEnd: 52, sweepCurve: 0.45, gain: 0.7, dur: 0.06, attack: 0.02, decayPower: 1.8 },
+    ],
+  },
+  splash: {
+    duration: 0.34, peak: 0.74, seed: 0x113,
+    voices: [
+      { wave: 'noise', freqStart: 420, freqEnd: 2600, sweepCurve: 0.5, filterMode: 'bp', filterQ: 1.6, gain: 0.85, start: 0.0, dur: 0.14, attack: 0.06, decayPower: 1.2 },
+      { wave: 'noise', freqStart: 2200, freqEnd: 520, sweepCurve: 0.6, filterMode: 'lp', filterQ: 1.4, gain: 0.8, start: 0.07, dur: 0.27, attack: 0.08, decayPower: 1.4 },
+      { wave: 'sine', freqStart: 320, freqEnd: 680, sweepCurve: 0.7, gain: 0.3, start: 0.04, dur: 0.09, attack: 0.08, decayPower: 1.5 },
+    ],
+  },
+  swordClash: {
+    duration: 0.28, peak: 0.78, seed: 0x114,
+    voices: [
+      { wave: 'fm', freqStart: 1620, freqEnd: 1380, fmRatio: 2.76, fmIndex: 3.4, gain: 0.95, attack: 0.01, decayPower: 1.45 },
+      { wave: 'fm', freqStart: 2440, freqEnd: 2120, fmRatio: 1.91, fmIndex: 2.2, gain: 0.6, dur: 0.22, attack: 0.01, decayPower: 1.6 },
+      { wave: 'noise', freqStart: 3400, freqEnd: 1100, filterMode: 'bp', filterQ: 2.6, gain: 0.55, dur: 0.07, attack: 0.01, decayPower: 1.8 },
+    ],
+  },
+  chime: {
+    duration: 0.45, peak: 0.74, seed: 0x115,
+    voices: [
+      { wave: 'sine', freqStart: 1046.5, gain: 0.9, attack: 0.015, decayPower: 1.5 },
+      { wave: 'fm', freqStart: 2093.0, fmRatio: 2.0, fmIndex: 0.9, gain: 0.42, dur: 0.34, attack: 0.015, decayPower: 1.75 },
+      { wave: 'triangle', freqStart: 1567.98, gain: 0.32, start: 0.04, dur: 0.36, attack: 0.02, decayPower: 1.6 },
+    ],
+  },
+  pageTurn: {
+    duration: 0.18, peak: 0.68, seed: 0x116,
+    voices: [
+      { wave: 'noise', freqStart: 1200, freqEnd: 3200, sweepCurve: 0.65, filterMode: 'bp', filterQ: 1.9, gain: 0.75, start: 0.0, dur: 0.09, attack: 0.14, decayPower: 1.3 },
+      { wave: 'noise', freqStart: 2800, freqEnd: 950, sweepCurve: 0.55, filterMode: 'bp', filterQ: 2.0, gain: 0.8, start: 0.06, dur: 0.12, attack: 0.08, decayPower: 1.6 },
+    ],
   },
 };
 

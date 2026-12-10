@@ -21,6 +21,7 @@ import {
   failResult,
   isMainModule,
 } from './lib/cli.mjs';
+import { runAgencyProbe } from './lib/agency-probe.mjs';
 
 const ASSET_LOADERS = {
   '.glsl': 'text',
@@ -299,9 +300,10 @@ export async function runGameSim(slug, opts = {}) {
   const determinism = verifyDeterminism(Engine, cartridge, simOpts);
   const mainRun = Engine.runHeadlessSimulation(cartridge, simOpts);
   const sweep = sweepCount > 0 ? runSeedSweep(Engine, cartridge, sweepCount, simOpts) : null;
+  const agency = opts.agency ? runAgencyProbe(Engine, cartridge, { steps, seed, scene, agencySeeds: opts.agencySeeds }) : null;
 
   return {
-    ok: determinism.deterministic,
+    ok: determinism.deterministic && (agency ? agency.ok : true),
     slug: canonical,
     steps,
     seed,
@@ -316,6 +318,7 @@ export async function runGameSim(slug, opts = {}) {
     warnings: mainRun.warnings,
     finalSnapshot: mainRun.finalSnapshot,
     ...(sweep ? { sweep } : {}),
+    ...(agency ? { agency } : {}),
   };
 }
 
@@ -342,6 +345,8 @@ async function main() {
       god: Boolean(args.god),
       scene: typeof args.scene === 'string' ? args.scene : undefined,
       sweep: args.sweep ? Number(args.sweep) : 0,
+      agency: Boolean(args.agency),
+      ...(typeof args.agency === 'string' && Number(args.agency) > 0 ? { agencySeeds: Number(args.agency) } : {}),
     });
     if (!report.ok) {
       failResult(
@@ -360,6 +365,9 @@ async function main() {
       ];
       if (d.sweep) {
         lines.push(`  [sweep ${d.sweep.seedsRun}] winRate=${d.sweep.winRate} gameoverRate=${d.sweep.gameoverRate} avgScore=${d.sweep.avgScore} survival=${d.sweep.minSurvivalSec}s..${d.sweep.maxSurvivalSec}s`);
+      }
+      if (d.agency) {
+        lines.push(`  [agency ${d.agency.seedsRun}] expert=${d.agency.expert.avgScore} novice=${d.agency.novice.avgScore} idle=${d.agency.idle.avgScore} findings=${d.agency.findings.length}`);
       }
       return lines.join('\n');
     });

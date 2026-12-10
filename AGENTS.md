@@ -50,14 +50,16 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
   - `demo` *(Stage 1 / Gate 1)*: Complete 3–10 minute playable slice (`games/<slug>/dist/index.html`).
   - `production` *(Stages 1→4 / Gate 2)*: Prove Stage 1 Demo FIRST, then **continue automatically without stopping** through Stage 2 (`ContentRegistry` multi-world/boss campaigns + `branch.mjs`), Stage 3 (`sim.mjs --sweep 100` + versioned `SaveStore` + `i18n`), and Stage 4 (`tour.mjs` + `review.mjs` + blind `opengames-critic` + `pack.mjs`).
 - **Pure Deterministic `src/sim/` & `src/content/`**: NO `Math.random()`, NO `Date.now()`/`performance.now()`, NO `window`/`document`/`localStorage`, and NO value imports from `@engine/2d`, `@engine/3d`, render, UI, or audio. Use `ctx.rng` and `normalizeSafe2D`/`normalizeSafe3D`.
-- **Engine-Owned Runtime**: Import only `@engine` and `@engine/2d` or `@engine/3d`. Boot exclusively via `startGame(cartridge)` (never write raw `requestAnimationFrame` or custom `window.__GAME__`). Always implement `inspect`, `botInput`, `gallery`, `mountHud`, and `visualMetrics`.
+- **Engine-Owned Runtime**: Import only `@engine` (`findPathGrid`/`findPathHex`, `createDeck`, `createFsm`, `createTurnQueue`, `createSaveStore`, `createRegistry`) and `@engine/2d` (`Stage2D`, `StageCanvas2D`, `bakeProceduralSurface`) or `@engine/3d` (`Stage3D`). Boot exclusively via `startGame(cartridge)` (never write raw `requestAnimationFrame` or custom `window.__GAME__`). Always implement `inspect`, `botInput`, `gallery`, `mountHud`, and `visualMetrics` (plus optional `mountScreen` for custom Title/Results/Pause UI).
 
 ## 4. Verification Pipeline, Export & Skills Map
 
 ```bash
 node tools/gallery.mjs <slug> --json                    # Wave 1: Render ?scene=gallery -> inspect .shots/gallery.png with Read
 node tools/audit.mjs <slug> --json                      # Wave 2: <=900 LOC, pure sim/content, bespoke HUD, tsc --noEmit (<200ms)
-node tools/sim.mjs <slug> --steps 1800 --bot --json     # Wave 2: Deterministic headless sim + 24x12 asciiMinimap (<200ms)
+node tools/sim.mjs <slug> --steps 1800 --bot --agency --json # Wave 2: Headless sim + skill/AFK agency probe (<300ms)
+node tools/snap.mjs <slug> --at 0,5,15 --build --json   # Wave 3: Fast ~2-3s multi-moment visual & VisualMetrics inspector
+node tools/dev.mjs <slug>                               # Human playtest: Live-reload esbuild dev server (localhost:4173)
 node tools/build.mjs <slug> --json                      # Wave 3: Single-file HTML5 + octet-stream asset bundle
 node tools/review.mjs <slug> --json                     # Gate: 20-stage check.mjs + .shots/review/*.png -> spawn opengames-critic!
 node tools/pack.mjs <slug> --target single --out <dir> --json # Export: single | pages | itch | portal | pwa
@@ -65,7 +67,7 @@ node tools/pack.mjs <slug> --target single --out <dir> --json # Export: single |
 
 | Stage / Gate | Skill & Reference Docs | Primary CLI Tools |
 | :--- | :--- | :--- |
-| **Kickoff & Wave 1 Art** | `.agents/skills/opengames-kickoff/SKILL.md`, `docs/API.md` | `new-game.mjs`, `blender.mjs`, `art.mjs`, `gallery.mjs` |
-| **Wave 2–3 Sim & Feel** | `.agents/skills/opengames-{engine,feel}/SKILL.md`, `docs/FEEL.md` | `audit.mjs`, `sim.mjs`, `build.mjs` |
+| **Kickoff & Wave 1 Art** | `.agents/skills/opengames-kickoff/SKILL.md`, `docs/API.md`, `docs/genres/*.md` | `new-game.mjs`, `blender.mjs`, `art.mjs`, `gallery.mjs` |
+| **Wave 2–3 Sim & Feel** | `.agents/skills/opengames-{engine,feel}/SKILL.md`, `docs/FEEL.md` | `audit.mjs`, `sim.mjs --agency`, `snap.mjs`, `dev.mjs`, `build.mjs` |
 | **Stage 2–3 Scale & Harden** | `.agents/skills/opengames-scale/SKILL.md`, `docs/{SCALING,HARDENING}.md` | `branch.mjs`, `asset-norm.mjs`, `sim.mjs --sweep 100` |
 | **Gate 1/2 Critic & Publish** | `.agents/skills/opengames-{critic,publish}/SKILL.md`, `docs/PUBLISH.md` | `review.mjs`, `check.mjs`, `tour.mjs`, `pack.mjs` |

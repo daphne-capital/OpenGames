@@ -16,6 +16,7 @@ import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
 import type {
   BespokeHudHandle,
+  CustomScreenHandle,
   GameCartridge,
   GameMode,
   InputSnapshot,
@@ -138,6 +139,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     uiRoot,
     actions: cartridge.actions,
     touchLayout: cartridge.meta.touchLayout,
+    pointerLock: cartridge.meta.pointerLock,
   });
   const botAdapter = createBotInputAdapter(cartridge.actions);
   const onContextMenu = (e: Event): void => { e.preventDefault(); };
@@ -197,6 +199,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     quality: flags.quality ?? 'high',
     hudVisible: flags.hud,
     customHud: Boolean(cartridge.mountHud),
+    customScreen: Boolean(cartridge.mountScreen),
     onStart: () => {
       mode = 'playing';
       audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
@@ -240,6 +243,21 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       openPause: () => shell.openPause(),
       openSettings: () => shell.openSettingsModal(),
       restart: () => shell.triggerRestart(),
+    });
+  }
+
+  let customScreen: CustomScreenHandle<TWorld> | null = null;
+  if (cartridge.mountScreen) {
+    customScreen = cartridge.mountScreen({
+      screenRoot: shell.customScreenRoot,
+      get lang() { return i18n.getLang(); },
+      languages: i18n.languages,
+      t: (k, vars) => i18n.t(k, vars),
+      setLang: (code) => i18n.setLang(code),
+      start: () => shell.triggerStart(),
+      resume: () => shell.closePause(),
+      restart: () => shell.triggerRestart(),
+      openSettings: () => shell.openSettingsModal(),
     });
   }
 
@@ -287,6 +305,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     const insp = cartridge.inspect(world);
     shell.updateHud(insp);
     bespokeHud?.update(world, insp, mode);
+    customScreen?.update(world, insp, mode);
     if (cartridge.render && (rendererState !== null || !cartridge.setupRenderer)) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, canvas.clientWidth || window.innerWidth || 1280);
@@ -487,6 +506,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       document.removeEventListener('visibilitychange', onVisChange);
       canvas.removeEventListener('contextmenu', onContextMenu);
       bespokeHud?.dispose?.();
+      customScreen?.dispose?.();
       if (rendererState !== null) cartridge.disposeRenderer?.(rendererState);
       input.dispose();
       shell.dispose();

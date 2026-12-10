@@ -33,11 +33,23 @@ export class HeadlessInputDriver<TAction extends string = string>
 
   private currPointerNormX = 0;
   private currPointerNormY = 0;
+  private prevPointerX = 0;
+  private prevPointerY = 0;
+  private hasPrevPointer = false;
+  private currPointerDeltaX = 0;
+  private currPointerDeltaY = 0;
+  private currDragStartX = 0;
+  private currDragStartY = 0;
   private nextPointerNormX = 0;
   private nextPointerNormY = 0;
   private prevPointerDown = false;
   private currPointerDown = false;
   private nextPointerDown = false;
+  private prevSecondaryDown = false;
+  private currSecondaryDown = false;
+  private nextSecondaryDown = false;
+  private currWheelDelta = 0;
+  private nextWheelDelta = 0;
   private readonly viewportW: number;
   private readonly viewportH: number;
 
@@ -75,6 +87,14 @@ export class HeadlessInputDriver<TAction extends string = string>
     this.nextPointerNormX = clamp(Number.isFinite(normX) ? normX : 0, -1, 1);
     this.nextPointerNormY = clamp(Number.isFinite(normY) ? normY : 0, -1, 1);
     this.nextPointerDown = down;
+  }
+
+  setSecondaryPointer(down: boolean): void {
+    this.nextSecondaryDown = Boolean(down);
+  }
+
+  setWheel(delta: number): void {
+    if (Number.isFinite(delta)) this.nextWheelDelta += delta;
   }
 
   applyFuzz(rng: RngInterface): void {
@@ -134,7 +154,25 @@ export class HeadlessInputDriver<TAction extends string = string>
     this.currPointerDown = this.nextPointerDown;
     this.currPointerNormX = this.nextPointerNormX;
     this.currPointerNormY = this.nextPointerNormY;
+    const px = (this.currPointerNormX + 1) * 0.5 * this.viewportW;
+    const py = (this.currPointerNormY + 1) * 0.5 * this.viewportH;
+    this.currPointerDeltaX = this.hasPrevPointer ? px - this.prevPointerX : 0;
+    this.currPointerDeltaY = this.hasPrevPointer ? py - this.prevPointerY : 0;
+    this.prevPointerX = px;
+    this.prevPointerY = py;
+    this.hasPrevPointer = true;
+    if (this.currPointerDown && !this.prevPointerDown) {
+      this.currDragStartX = px;
+      this.currDragStartY = py;
+    }
     this.nextPointerDown = false;
+
+    this.prevSecondaryDown = this.currSecondaryDown;
+    this.currSecondaryDown = this.nextSecondaryDown;
+    this.nextSecondaryDown = false;
+
+    this.currWheelDelta = this.nextWheelDelta;
+    this.nextWheelDelta = 0;
   }
 
   held(action: TAction): boolean {
@@ -179,6 +217,36 @@ export class HeadlessInputDriver<TAction extends string = string>
   }
   get pointerPressed(): boolean {
     return this.currPointerDown && !this.prevPointerDown;
+  }
+  get pointerReleased(): boolean {
+    return !this.currPointerDown && this.prevPointerDown;
+  }
+  get pointerDeltaX(): number {
+    return this.currPointerDeltaX;
+  }
+  get pointerDeltaY(): number {
+    return this.currPointerDeltaY;
+  }
+  get dragStartX(): number {
+    return this.currDragStartX;
+  }
+  get dragStartY(): number {
+    return this.currDragStartY;
+  }
+  get secondaryDown(): boolean {
+    return this.currSecondaryDown;
+  }
+  get secondaryPressed(): boolean {
+    return this.currSecondaryDown && !this.prevSecondaryDown;
+  }
+  get secondaryReleased(): boolean {
+    return !this.currSecondaryDown && this.prevSecondaryDown;
+  }
+  get wheelDelta(): number {
+    return this.currWheelDelta;
+  }
+  get pointerLocked(): boolean {
+    return false;
   }
   get activeDevice(): ActiveDevice {
     return 'keyboard';

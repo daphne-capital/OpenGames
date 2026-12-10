@@ -15,6 +15,7 @@ export interface GameShellOptions {
   readonly reducedMotion?: boolean;
   readonly hudVisible?: boolean;
   readonly customHud?: boolean;
+  readonly customScreen?: boolean;
   readonly onStart?: () => void;
   readonly onPause?: () => void;
   readonly onResume?: () => void;
@@ -26,11 +27,13 @@ export interface GameShellOptions {
 export interface GameShellController {
   readonly shellEl: HTMLElement;
   readonly customHudRoot: HTMLElement;
+  readonly customScreenRoot: HTMLElement;
   setMode(mode: GameMode, inspection?: WorldInspection): void;
   getMode(): GameMode;
   setPreset(preset: VisualPresetId): void;
   updateHud(inspection: WorldInspection): void;
   setHudVisible(visible: boolean): void;
+  triggerStart(): void;
   openPause(): void;
   closePause(): void;
   openSettingsModal(): void;
@@ -236,7 +239,9 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   setDialogAttrs(fatalOverlay, fatalH2, 'og-fatal-heading');
   const customHudRoot = mk('div', 'og-custom-hud og-hidden');
   customHudRoot.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2';
-  shellEl.append(customHudRoot, hudBar, titleOverlay, pauseOverlay, settingsOverlay, resultsOverlay, fatalOverlay);
+  const customScreenRoot = mk('div', 'og-custom-screen og-hidden');
+  customScreenRoot.style.cssText = 'position:fixed;inset:0;pointer-events:auto;z-index:4';
+  shellEl.append(customHudRoot, hudBar, customScreenRoot, titleOverlay, pauseOverlay, settingsOverlay, resultsOverlay, fatalOverlay);
 
   const syncSliders = (): void => {
     const v = audio.getVolumes();
@@ -290,16 +295,20 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   };
 
   const getActiveScope = (): HTMLElement | null =>
-    fatalActive ? fatalCard : settingsOpen ? settingsCard : mode === 'title' ? titleCard :
+    fatalActive ? fatalCard : settingsOpen ? settingsCard :
+    (opts.customScreen && mode !== 'playing') ? customScreenRoot :
+    mode === 'title' ? titleCard :
     mode === 'paused' ? pauseCard : (mode === 'gameover' || mode === 'victory') ? resultsCard : null;
 
   function syncVis(focusMenu: boolean): void {
     uiRoot.dataset['ogMode'] = fatalActive ? 'fatal' : settingsOpen ? 'paused' : mode;
+    const useCustomScreen = Boolean(opts.customScreen) && !fatalActive && !settingsOpen && mode !== 'playing';
     fatalOverlay.classList.toggle('og-hidden', !fatalActive);
     settingsOverlay.classList.toggle('og-hidden', fatalActive || !settingsOpen);
-    titleOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || mode !== 'title');
-    pauseOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || mode !== 'paused');
-    resultsOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || (mode !== 'gameover' && mode !== 'victory'));
+    customScreenRoot.classList.toggle('og-hidden', !useCustomScreen);
+    titleOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || useCustomScreen || mode !== 'title');
+    pauseOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || useCustomScreen || mode !== 'paused');
+    resultsOverlay.classList.toggle('og-hidden', fatalActive || settingsOpen || useCustomScreen || (mode !== 'gameover' && mode !== 'victory'));
     const showHud = !fatalActive && hudVisible && mode === 'playing';
     hudBar.classList.toggle('og-hidden', Boolean(opts.customHud) || !showHud);
     customHudRoot.classList.toggle('og-hidden', !opts.customHud || !showHud);
@@ -330,7 +339,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   renderStrings(); syncSliders(); syncVis(true);
 
   return {
-    shellEl, customHudRoot, getMode: (): GameMode => mode, updateHud,
+    shellEl, customHudRoot, customScreenRoot, getMode: (): GameMode => mode, updateHud,
+    triggerStart,
     setMode(nextMode: GameMode, insp?: WorldInspection): void {
       if (insp) updateHud(insp);
       mode = nextMode; settingsOpen = false;

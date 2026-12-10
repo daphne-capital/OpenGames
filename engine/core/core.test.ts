@@ -13,6 +13,11 @@ import {
   runHeadlessSimulation,
 } from './harness-bridge.ts';
 import { createJuice } from './juice.ts';
+import { findPathGrid, findPathHex, bfsReachable } from './pathfinding.ts';
+import { createDeck, draftWeightedUnique } from './deck.ts';
+import { createFsm, easeOutBack, springStep } from './fsm.ts';
+import { createTurnQueue } from './turn-queue.ts';
+import { createBotInputAdapter } from '../input/input-manager.ts';
 import {
   clamp,
   damp,
@@ -243,4 +248,84 @@ test('runHeadlessSimulation determinism: 60 steps matches 2 x 30 steps identical
   assert.equal(full60.ticksRun, 60);
   assert.equal(full60.eventsCount, split60.eventsCount);
   assert.deepEqual(full60.finalSnapshot, split60.finalSnapshot);
+});
+
+test('Phase 1-2 primitives: pathfinding, deck, FSM/spring, turn-queue, and rich pointer/wheel input', () => {
+  // Grid A* + BFS reachability
+  const wall = new Set(['2,0', '2,1', '2,2']);
+  const path = findPathGrid({ x: 0, y: 1 }, { x: 4, y: 1 }, {
+    width: 5,
+    height: 4,
+    isWalkable: (x, y) => !wall.has(`${x},${y}`),
+  });
+  assert.ok(path !== null && path.length > 5);
+  assert.deepEqual(path[0], { x: 0, y: 1 });
+  assert.deepEqual(path[path.length - 1], { x: 4, y: 1 });
+  const reach = bfsReachable({ x: 0, y: 0 }, 2, { width: 5, height: 5, isWalkable: () => true });
+  assert.ok(reach.some((c) => c.x === 2 && c.y === 0) && !reach.some((c) => c.x === 3 && c.y === 0));
+
+  // Hex A*
+  const hexPath = findPathHex({ q: 0, r: 0 }, { q: 2, r: -1 }, {
+    isWalkable: (q, r) => !(q === 1 && r === 0) && Math.abs(q) <= 3 && Math.abs(r) <= 3,
+  });
+  assert.ok(hexPath !== null && hexPath[0]!.q === 0 && hexPath[hexPath.length - 1]!.q === 2);
+
+  // Deck + weighted unique draft
+  const rng = createRng(99);
+  const deck = createDeck(['strike', 'defend', 'spark', 'mend'], rng);
+  const hand1 = deck.draw(3, rng);
+  assert.equal(hand1.length, 3);
+  deck.discardHand();
+  const hand2 = deck.draw(3, rng);
+  assert.equal(hand2.length, 3);
+  assert.equal(deck.totalCount(), 4);
+  const draft = draftWeightedUnique(
+    [{ item: 'a', weight: 3 }, { item: 'b', weight: 2 }, { item: 'c', weight: 1 }],
+    2,
+    rng,
+  );
+  assert.equal(draft.length, 2);
+  assert.notEqual(draft[0], draft[1]);
+
+  // FSM + easing + spring
+  const fsm = createFsm<'idle' | 'windup' | 'strike'>('idle', {
+    idle: { onStep: (_c, _dt, t) => (t >= 0.2 ? 'windup' : undefined) },
+    windup: { onStep: (_c, _dt, t) => (t >= 0.5 ? 'strike' : undefined) },
+  });
+  fsm.step(0.25, undefined);
+  assert.equal(fsm.state, 'windup');
+  fsm.step(0.55, undefined);
+  assert.equal(fsm.state, 'strike');
+  assert.ok(easeOutBack(0.7) > 1);
+  const sp = springStep({ value: 0, velocity: 0 }, 10, 0.016);
+  assert.ok(sp.value > 0 && sp.velocity > 0);
+
+  // TurnQueue
+  const tq = createTurnQueue([{ id: 'fast', speed: 20 }, { id: 'slow', speed: 10 }]);
+  const preview = tq.peekOrder(3);
+  assert.deepEqual(preview, ['fast', 'fast', 'slow']);
+  assert.equal(tq.nextTurn(), 'fast');
+  assert.equal(tq.nextTurn(), 'fast');
+  assert.equal(tq.nextTurn(), 'slow');
+
+  // Rich pointer release, drag, secondary button, and wheel on bot input adapter
+  const bot = createBotInputAdapter({ act: { keys: ['Space'] } });
+  bot.beginTick();
+  bot.setPointer(0, 0, true);
+  bot.setSecondaryPointer?.(true);
+  bot.setWheel?.(120);
+  const s1 = bot.commitTick(1000, 500);
+  assert.equal(s1.pointerPressed, true);
+  assert.equal(s1.secondaryPressed, true);
+  assert.equal(s1.wheelDelta, 120);
+  assert.equal(s1.dragStartX, 500);
+
+  bot.beginTick();
+  bot.setPointer(0.5, 0, false);
+  bot.setSecondaryPointer?.(false);
+  const s2 = bot.commitTick(1000, 500);
+  assert.equal(s2.pointerReleased, true);
+  assert.equal(s2.secondaryReleased, true);
+  assert.equal(s2.pointerDeltaX, 250);
+  assert.equal(s2.wheelDelta, 0);
 });

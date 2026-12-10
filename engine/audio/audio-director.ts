@@ -1,4 +1,4 @@
-import type { AudioDirectorInterface, MusicState, SfxOptions, SfxPresetId, VolumeSettings } from '../core/types.ts';
+import type { AudioDirectorInterface, MusicState, SfxOptions, SfxPresetId, ToneOptions, VolumeSettings } from '../core/types.ts';
 import { createMusicSequencer, type MusicSequencer } from './music-sequencer.ts';
 import { synthesizeSfxBuffer } from './sfx-presets.ts';
 
@@ -267,6 +267,50 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
       if (!audioCtx) return;
       if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
       playAudioBuffer(audioCtx, buf, sfxOpts);
+    },
+    playTone(freqHz: number, toneOpts?: ToneOptions): void {
+      if (disposed || volumes.muted || !Ctor || activeVoices >= MAX_VOICES) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx || !sfxGain || !musicGain) return;
+      if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const dur = clamp(toneOpts?.duration ?? 0.25, 0.02, 4.0);
+      const atk = clamp(toneOpts?.attack ?? 0.012, 0.002, dur * 0.5);
+      const rel = clamp(toneOpts?.release ?? 0.08, 0.01, dur);
+      const vol = clamp(toneOpts?.volume ?? 0.25, 0, 1);
+      const osc = audioCtx.createOscillator();
+      osc.type = toneOpts?.wave ?? 'triangle';
+      osc.frequency.setValueAtTime(clamp(freqHz, 30, 12000), now);
+      if (toneOpts?.detune) osc.detune.setValueAtTime(toneOpts.detune, now);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + atk);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(atk + 0.01, dur));
+      osc.connect(gain);
+      const bus = toneOpts?.bus === 'music' ? musicGain : sfxGain;
+      if (toneOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
+        const p = audioCtx.createStereoPanner();
+        p.pan.value = clamp(toneOpts.pan, -1, 1);
+        gain.connect(p);
+        p.connect(bus);
+      } else {
+        gain.connect(bus);
+      }
+      activeVoices += 1;
+      osc.onended = () => {
+        activeVoices = Math.max(0, activeVoices - 1);
+        osc.disconnect();
+        gain.disconnect();
+      };
+      osc.start(now);
+      osc.stop(now + dur + Math.min(0.05, rel));
+    },
+    playChord(freqsHz: readonly number[], toneOpts?: ToneOptions): void {
+      if (!freqsHz.length) return;
+      const perVoiceVol = clamp((toneOpts?.volume ?? 0.25) / Math.sqrt(freqsHz.length), 0.02, 0.6);
+      for (const f of freqsHz) {
+        this.playTone?.(f, { ...toneOpts, volume: perVoiceVol });
+      }
     },
     startLoop(id: string, presetOrBufferId: string, sfxOpts?: SfxOptions): void {
       if (disposed || volumes.muted || !Ctor) return;

@@ -20,6 +20,14 @@ const EXPECTED_PRESETS: readonly SfxPresetId[] = [
   'gameover',
   'uiClick',
   'uiHover',
+  'cardFlip',
+  'woodTap',
+  'diceRoll',
+  'footstep',
+  'splash',
+  'swordClash',
+  'chime',
+  'pageTurn',
 ];
 
 function analyzePcm(buf: Float32Array): { rms: number; peak: number; hasNonFinite: boolean } {
@@ -41,8 +49,8 @@ function analyzePcm(buf: Float32Array): { rms: number; peak: number; hasNonFinit
 }
 
 describe('synthesizeSfxBuffer', () => {
-  it('covers all 14 SfxPresetId presets with rich, finite, clipping-free PCM', () => {
-    assert.equal(SFX_PRESET_IDS.length, 14);
+  it('covers all 22 SfxPresetId presets with rich, finite, clipping-free PCM', () => {
+    assert.equal(SFX_PRESET_IDS.length, 22);
     assert.deepEqual(SFX_PRESET_IDS, EXPECTED_PRESETS);
 
     for (const preset of EXPECTED_PRESETS) {
@@ -78,6 +86,9 @@ describe('createAudioDirector in Node', () => {
     const audio = createAudioDirector({ muted: false });
     audio.unlock();
     audio.sfx('jump', { pan: -0.4, pitch: 1.05 });
+    audio.sfx('cardFlip', { volume: 0.6 });
+    audio.playTone?.(440, { duration: 0.2, wave: 'triangle' });
+    audio.playChord?.([261.63, 329.63, 392.0], { duration: 0.3, bus: 'music' });
     audio.setMusic({ mood: 'arcade-drive', intensity: 0.7, active: true });
     audio.setVolumes({ master: 0.6, music: 0.5, sfx: 0.8 });
     assert.deepEqual(audio.getVolumes(), {

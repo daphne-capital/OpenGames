@@ -27,6 +27,7 @@ import {
 import { BACKDROP_PRESETS, resolveBackdropPreset } from './art.mjs';
 import { previewGameBlueprint, scaffoldNewGame } from './new-game.mjs';
 import { buildCatalog } from './catalog.mjs';
+import { runGameSim } from './sim.mjs';
 import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
 
@@ -333,7 +334,7 @@ test('game-schema validates 14-axis matrix fields, --preview dry-run, and 6 dive
   assert.equal(resolveBackdropPreset({ preset: 'deep-nebula', art: 'cozy-pastel' }), 'deep-nebula');
 });
 
-test('E2E 14-axis scaffold across all 4 starter templates passes TS audit, cartridge patching, and catalog preservation', () => {
+test('E2E 14-axis scaffold across all 4 starter templates passes TS audit, headless sim determinism, and catalog preservation', async () => {
   const tmpGames = fs.mkdtempSync(path.join(os.tmpdir(), 'og-matrix-e2e-'));
   try {
     const cases = [
@@ -362,6 +363,10 @@ test('E2E 14-axis scaffold across all 4 starter templates passes TS audit, cartr
         }
       };
       walk(path.join(gameDir, 'src'));
+      const sim = await runGameSim(c.slug, { gamesDir: tmpGames, steps: 90, bot: true, seed: 42 });
+      assert.equal(sim.ok, true, `${c.slug}: headless sim failed`);
+      assert.equal(sim.determinism.deterministic, true, `${c.slug}: headless sim non-deterministic`);
+      assert.equal(sim.ticksRun, 90);
     }
     const cat = buildCatalog({ gamesDir: tmpGames, write: false });
     assert.equal(cat.ok, true);

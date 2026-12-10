@@ -117,6 +117,7 @@ export async function loadBundledCartridge(slug, gamesDir = GAMES_DIR) {
     return { canonical, cartridge, Engine: imported.Engine };
   } finally {
     fs.rmSync(tmpFile, { force: true });
+    try { fs.rmdirSync(tmpDir); fs.rmdirSync(path.dirname(tmpDir)); } catch { /* non-empty or busy */ }
   }
 }
 

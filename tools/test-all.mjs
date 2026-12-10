@@ -25,17 +25,22 @@ const coreTests = [
 ];
 
 console.log(`[test-all] Running ${coreTests.length} engine & toolchain test suites...`);
-execFileSync(process.execPath, ['--test', ...coreTests], {
-  cwd: ROOT,
-  stdio: 'inherit',
-  windowsHide: true,
-});
+try {
+  execFileSync(process.execPath, ['--test', ...coreTests], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    windowsHide: true,
+  });
 
-const slugs = listGames();
-for (const slug of slugs) {
-  const res = await runGameUnitTests(path.join(GAMES_DIR, slug), slug);
-  if (!res.skipped) {
-    console.log(`[test-all] [PASS] games/${slug}/tests (${res.files} file(s))`);
+  const slugs = listGames();
+  for (const slug of slugs) {
+    const res = await runGameUnitTests(path.join(GAMES_DIR, slug), slug);
+    if (!res.skipped) {
+      console.log(`[test-all] [PASS] games/${slug}/tests (${res.files} file(s))`);
+    }
   }
+  console.log(`[test-all] All workspace tests passed (${coreTests.length} core + ${slugs.length} game suites).`);
+} finally {
+  const ogDir = path.join(ROOT, '.opengames');
+  try { fs.rmdirSync(path.join(ogDir, 'tmp')); fs.rmdirSync(ogDir); } catch { /* non-empty or absent */ }
 }
-console.log(`[test-all] All workspace tests passed (${coreTests.length} core + ${slugs.length} game suites).`);

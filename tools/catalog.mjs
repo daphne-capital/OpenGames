@@ -64,6 +64,14 @@ export function buildCatalog(opts = {}) {
     const hasThumb = fs.existsSync(thumbFile);
     const hasContactSheet = fs.existsSync(sheetFile);
 
+    const matrixFields = {};
+    for (const k of [
+      'genreId', 'genreProfile', 'artStyle', 'playStyle', 'cameraStyle', 'setting', 'loopStyle',
+      'audioStyle', 'physicsModel', 'playerMode', 'difficultyCurve', 'worldGen', 'hudStyle', 'tone', 'viewport',
+    ]) {
+      if (raw[k] !== undefined) matrixFields[k] = raw[k];
+    }
+
     entries.push({
       id: raw.id,
       slug,
@@ -71,6 +79,7 @@ export function buildCatalog(opts = {}) {
       subtitle: raw.subtitle ?? '',
       description: raw.description,
       genre: raw.genre,
+      ...matrixFields,
       mode: raw.mode,
       preset: raw.preset,
       musicMood: raw.musicMood,

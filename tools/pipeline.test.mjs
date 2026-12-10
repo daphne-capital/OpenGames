@@ -25,7 +25,8 @@ import {
   formatMatrixSummary,
 } from './lib/matrix.mjs';
 import { BACKDROP_PRESETS, resolveBackdropPreset } from './art.mjs';
-import { previewGameBlueprint } from './new-game.mjs';
+import { previewGameBlueprint, scaffoldNewGame } from './new-game.mjs';
+import { buildCatalog } from './catalog.mjs';
 import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
 
@@ -330,4 +331,46 @@ test('game-schema validates 14-axis matrix fields, --preview dry-run, and 6 dive
   assert.equal(resolveBackdropPreset({ art: 'dark-gothic' }), 'gothic-cathedral');
   assert.equal(resolveBackdropPreset({ setting: 'underwater-abyss' }), 'abyssal-ocean');
   assert.equal(resolveBackdropPreset({ preset: 'deep-nebula', art: 'cozy-pastel' }), 'deep-nebula');
+});
+
+test('E2E 14-axis scaffold across all 4 starter templates passes TS audit, cartridge patching, and catalog preservation', () => {
+  const tmpGames = fs.mkdtempSync(path.join(os.tmpdir(), 'og-matrix-e2e-'));
+  try {
+    const cases = [
+      { slug: 'e2d-shmup', opts: { genreId: 'shmup-bullet-hell', art: 'synthwave-vapor', orientation: 'portrait', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic' }, expectMode: '2d', checkCart: /orientation:\s*'portrait'/ },
+      { slug: 'e3d-fps', opts: { genreId: 'fps-tps-shooter', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense' }, expectMode: '3d', checkCart: /pointerLock:\s*true/ },
+      { slug: 'ec2d-deck', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'melancholic-poetic' }, expectMode: 'canvas2d', checkCart: /hudStyle:\s*'parchment-ribbon'/ },
+      { slug: 'eblk-art', opts: { archetype: 'blank', art: 'minimalist-bauhaus', hudStyle: 'minimal-floating', tone: 'whimsical-playful' }, expectMode: 'canvas2d', checkCart: /tone:\s*'whimsical-playful'/ },
+    ];
+    for (const c of cases) {
+      const res = scaffoldNewGame({ slug: c.slug, ...c.opts, gamesDir: tmpGames, writeCatalog: false });
+      assert.equal(res.mode, c.expectMode);
+      const gameDir = path.join(tmpGames, c.slug);
+      const cartSrc = fs.readFileSync(path.join(gameDir, 'src', 'cartridge.ts'), 'utf8');
+      assert.match(cartSrc, c.checkCart, `${c.slug}: cartridge.ts missing expected patched field`);
+      const designMd = fs.readFileSync(path.join(gameDir, 'DESIGN.md'), 'utf8');
+      assert.match(designMd, /14-Axis Composable Universal Matrix/);
+      // Scan every scaffolded TS file with audit.mjs TS scanner (zero violations!)
+      const walk = (dir) => {
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, ent.name);
+          if (ent.isDirectory()) { walk(full); continue; }
+          if (!ent.name.endsWith('.ts')) continue;
+          const rel = path.relative(gameDir, full).replace(/\\/g, '/');
+          const scan = scanTsSource(fs.readFileSync(full, 'utf8'), rel);
+          assert.equal(scan.violations.length, 0, `${c.slug}/${rel} audit violations: ${JSON.stringify(scan.violations)}`);
+        }
+      };
+      walk(path.join(gameDir, 'src'));
+    }
+    const cat = buildCatalog({ gamesDir: tmpGames, write: false });
+    assert.equal(cat.ok, true);
+    assert.equal(cat.count, 4);
+    const fpsEntry = cat.entries.find((e) => e.id === 'e3d-fps');
+    assert.equal(fpsEntry?.artStyle, 'dark-gothic');
+    assert.equal(fpsEntry?.hudStyle, 'cockpit-mfd');
+    assert.equal(fpsEntry?.tone, 'tense-suspense');
+  } finally {
+    fs.rmSync(tmpGames, { recursive: true, force: true });
+  }
 });

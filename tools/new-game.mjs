@@ -255,7 +255,8 @@ export function scaffoldNewGame(opts) {
   if (!fs.existsSync(templateDir)) {
     fail('TEMPLATE_NOT_FOUND', `Starter template directory not found: ${templateDir}`, `Ensure templates/${templateName} exists before running new-game.mjs.`);
   }
-  const destDir = path.join(GAMES_DIR, slug);
+  const gamesRoot = opts.gamesDir ?? GAMES_DIR;
+  const destDir = path.join(gamesRoot, slug);
   if (fs.existsSync(destDir) && !opts.force) {
     fail('GAME_ALREADY_EXISTS', `Game directory already exists: games/${slug}`, `Choose a different slug or edit games/${slug} directly.`);
   }
@@ -313,7 +314,7 @@ export function scaffoldNewGame(opts) {
   const check = validateGameJson(meta, slug);
   if (!check.valid) fail('GENERATED_SCHEMA_INVALID', `Generated game.json failed schema validation: ${check.errors.join('; ')}`);
 
-  const catalog = buildCatalog({ write: true });
+  const catalog = opts.writeCatalog === false ? { count: 0 } : buildCatalog({ gamesDir: gamesRoot, write: true });
   return {
     slug, title, description: meta.description, mode,
     archetype: blueprint.archetype,

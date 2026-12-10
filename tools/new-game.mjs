@@ -135,10 +135,28 @@ function patchCartridgeSource(cartSrc, { blueprint, quality, target, languages, 
     .replace(/(quality:\s*')[^']*(')/, `$1${esc(quality)}$2`)
     .replace(/(target:\s*')[^']*(')/, `$1${esc(target)}$2`)
     .replace(/languages:\s*\[[^\]]*\]/, `languages: [${langLiteral}]`);
-  if (blueprint.art) {
-    out = /artStyle:\s*'[^']*'/.test(out)
-      ? out.replace(/(artStyle:\s*')[^']*(')/, `$1${esc(blueprint.art)}$2`)
-      : out.replace(/(preset:\s*'[^']*',)/, `$1\n    artStyle: '${esc(blueprint.art)}',`);
+  const injectMetaFields = [
+    ['artStyle', `'${esc(blueprint.art)}'`],
+    ['genreId', `'${esc(blueprint.genre)}'`],
+    ['playStyle', `'${esc(blueprint.play)}'`],
+    ['cameraStyle', `'${esc(blueprint.camera)}'`],
+    ['setting', `'${esc(blueprint.setting)}'`],
+    ['loopStyle', `'${esc(blueprint.loop)}'`],
+    ['audioStyle', `'${esc(blueprint.audio)}'`],
+    ['physicsModel', `'${esc(blueprint.physics)}'`],
+    ['playerMode', `'${esc(blueprint.players)}'`],
+    ['touchLayout', `'${esc(blueprint.touchLayout)}'`],
+    ...(blueprint.pointerLock ? [['pointerLock', 'true']] : []),
+    ...(blueprint.tickRate !== 60 ? [['tickRate', String(blueprint.tickRate)]] : []),
+  ];
+  const extraLines = [];
+  for (const [k, lit] of injectMetaFields) {
+    const re = new RegExp(`(${k}:\\s*)([^,\\n]+)`);
+    if (re.test(out)) out = out.replace(re, `$1${lit}`);
+    else extraLines.push(`    ${k}: ${lit},`);
+  }
+  if (extraLines.length > 0) {
+    out = out.replace(/(preset:\s*'[^']*',)/, `$1\n${extraLines.join('\n')}`);
   }
   if (includeViewport) {
     const vp = blueprint.viewport;

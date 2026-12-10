@@ -1,5 +1,5 @@
-import type { GameMeta, RenderFrameContext } from '@engine';
-import { createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
+import { getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
+import { bakeProceduralSurface, createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
 import {
   BOARD_H,
   BOARD_W,
@@ -11,8 +11,13 @@ import {
 
 export interface PointerRenderer {
   readonly stage: StageCanvas2D;
+  readonly bgTopCss: string;
+  readonly bgBottomCss: string;
+  readonly surfaceTile: HTMLCanvasElement | null;
   ripples: { x: number; y: number; r: number; alpha: number; color: string }[];
 }
+
+const hexCss = (hex: number): string => `#${(hex & 0xffffff).toString(16).padStart(6, '0')}`;
 
 const TILE_PALETTE = {
   1: { fill: '#d97706', rim: '#fde68a', deep: '#92400e', label: 'AMBER SEAL' },
@@ -25,13 +30,19 @@ export function setupPointerRenderer(
   overlay: HTMLCanvasElement,
   meta: GameMeta,
 ): PointerRenderer | null {
+  const art = getArtStyleRecipe(meta.artStyle);
+  const useArt = Boolean(meta.artStyle && meta.artStyle !== 'custom');
+  const bgTopCss = useArt ? hexCss(art.palette2d.bgTop) : '#3e3326';
+  const bgBottomCss = useArt ? hexCss(art.palette2d.bgBottom) : '#17120d';
   const stage = createStageCanvas2D(canvas, overlay, meta, {
     viewWidth: BOARD_W,
     viewHeight: BOARD_H,
-    clearColor: '#1f1b16',
+    clearColor: bgBottomCss,
+    pixelArt: art.pixelArt,
   });
   if (!stage) return null;
-  return { stage, ripples: [] };
+  const surfaceTile = bakeProceduralSurface(art.surfaceKind, { width: 128, height: 128, seed: 42 });
+  return { stage, bgTopCss, bgBottomCss, surfaceTile, ripples: [] };
 }
 
 function drawRoundedRect(
@@ -134,14 +145,23 @@ export function renderPointerBoard(
     }
   }
 
-  // Layer 1: Warm parchment studio tabletop gradient
+  // Layer 1: Art-directed studio tabletop gradient + cached procedural surface grain
   stage.markLayer();
   const bg = c.createRadialGradient(stage.width * 0.5, stage.height * 0.45, 40, stage.width * 0.5, stage.height * 0.5, stage.width * 0.72);
-  bg.addColorStop(0, '#3e3326');
-  bg.addColorStop(0.6, '#282018');
-  bg.addColorStop(1, '#17120d');
+  bg.addColorStop(0, r.bgTopCss);
+  bg.addColorStop(1, r.bgBottomCss);
   c.fillStyle = bg;
   c.fillRect(0, 0, stage.width, stage.height);
+  if (r.surfaceTile) {
+    const pat = c.createPattern(r.surfaceTile, 'repeat');
+    if (pat) {
+      c.save();
+      c.globalAlpha = 0.14;
+      c.fillStyle = pat;
+      c.fillRect(0, 0, stage.width, stage.height);
+      c.restore();
+    }
+  }
   stage.recordCraftedDraw(2, true);
 
   stage.beginWorldSpace();

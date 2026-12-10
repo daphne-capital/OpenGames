@@ -1,7 +1,7 @@
 import type { GameMeta, RenderFrameContext, VisualMetrics, VisualPresetId, WorldBounds } from '../core/types.ts';
 import { OverlayText2D } from './glyphs.ts';
 import { VisualMetricsTracker2D } from './metrics2d.ts';
-import { PALETTES_2D, hexToRgba, lerpColorHex, writeHexRgba, type Palette2D } from './palettes.ts';
+import { PALETTES_2D, getPalette2DForArtStyle, hexToRgba, lerpColorHex, writeHexRgba, type Palette2D } from './palettes.ts';
 import { ParticleSystem2D } from './particles2d.ts';
 import { allocFbo2D, initGpu2D, type FboTarget2D, type GpuState2D } from './shaders2d.ts';
 import {
@@ -80,6 +80,7 @@ export class Stage2D {
   constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta?: Partial<GameMeta>) {
     this.gl = gl; this.canvas = canvas; this.overlayCanvas = overlayCanvas;
     this.preset = meta?.preset ?? 'neon-cyber';
+    if (meta?.artStyle) this.paletteOverrides = getPalette2DForArtStyle(meta.artStyle);
     const vw = meta?.viewport?.width ?? (canvas.clientWidth || canvas.width || 1280);
     const vh = meta?.viewport?.height ?? (canvas.clientHeight || canvas.height || 720);
     this.cssW = vw; this.cssH = vh;

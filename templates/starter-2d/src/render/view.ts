@@ -1,4 +1,4 @@
-import { clamp, type GameMeta, type RenderFrameContext } from '@engine';
+import { clamp, getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
 import { createStage2D, type Stage2D, type Texture2DHandle } from '@engine/2d';
 import { WORLD_H, WORLD_W, type Starter2DEvent, type StarterWorld2D } from '../sim/world.ts';
 import { accentCss, bakeEnergyCoreAtlas, drawArticulatedDrone, drawArticulatedHero } from './sprites.ts';
@@ -22,7 +22,8 @@ export function setupStarterRenderer2D(
 ): StarterRenderer2D | null {
   const stage = createStage2D(canvas, overlay, meta);
   if (!stage) return null;
-  const deckTex = stage.bakeTerrain('dark-metal-deck', 512, 512, 42);
+  const art = getArtStyleRecipe(meta.artStyle);
+  const deckTex = stage.bakeTerrain(art.terrain2dKind, 512, 512, 42);
   const coreAtlas = bakeEnergyCoreAtlas(stage);
   return {
     stage,

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { GameMeta, QualityTier, RenderFrameContext, VisualMetrics, VisualPresetId } from '../core/types.ts';
 import {
+  applyArtStyle3D,
   applyPreset3D,
   buildProceduralEnvMap3D,
   getPreset3DConfig,
+  getPreset3DConfigForArtStyle,
   PRESET_KEY_LIGHT_NAME,
   type ApplyPreset3DOptions,
 } from './presets3d.ts';
@@ -69,15 +71,19 @@ export function createStage3D(
   camera.lookAt(0, 0, 0);
 
   let currentPreset: VisualPresetId = meta?.preset ?? 'orbital-hdr';
+  const initialArtStyle = meta?.artStyle;
   let lastFramePreset: VisualPresetId | null = meta?.preset ?? null;
   let currentEnvMap: THREE.Texture | null = null;
   const applyEnvForPreset = (preset: VisualPresetId): void => {
-    const nextEnv = buildProceduralEnvMap3D(renderer, preset);
+    const overrides = initialArtStyle ? getPreset3DConfigForArtStyle(initialArtStyle) : undefined;
+    const nextEnv = buildProceduralEnvMap3D(renderer, preset, overrides);
     if (currentEnvMap) currentEnvMap.dispose();
     currentEnvMap = nextEnv;
     scene.environment = nextEnv;
   };
-  applyPreset3D(scene, currentPreset);
+  const initialCfg = initialArtStyle
+    ? applyArtStyle3D(scene, initialArtStyle)
+    : applyPreset3D(scene, currentPreset);
   applyEnvForPreset(currentPreset);
 
   let contextLost = false;
@@ -109,6 +115,13 @@ export function createStage3D(
 
   const governor = new QualityGovernor({ initialTier: 'high' });
   const post = createPostPipeline3D(renderer, scene, camera, currentPreset, 'high');
+  if (initialArtStyle) {
+    post.setBloom({
+      strength: initialCfg.bloomStrength,
+      threshold: initialCfg.bloomThreshold,
+      exposure: initialCfg.exposure,
+    });
+  }
   const overlay = new TacticalOverlay3D(overlayCanvas);
 
   let curW = initW;

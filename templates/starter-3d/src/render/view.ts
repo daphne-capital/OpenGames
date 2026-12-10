@@ -1,4 +1,4 @@
-import type { GameMeta, RenderFrameContext } from '@engine';
+import { getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
 import {
   createStage3D,
   createTrailRibbon3D,
@@ -53,8 +53,10 @@ export function setupStarterRenderer3D(
       });
   }
 
-  const portTrail = createTrailRibbon3D({ width: 0.28, colorHex: 0x38bdf8, coreHex: 0xe0f2fe, maxPoints: 26 });
-  const starboardTrail = createTrailRibbon3D({ width: 0.28, colorHex: 0x38bdf8, coreHex: 0xe0f2fe, maxPoints: 26 });
+  const art = getArtStyleRecipe(meta.artStyle);
+  const trailHex = meta.artStyle ? art.palette2d.player : 0x38bdf8;
+  const portTrail = createTrailRibbon3D({ width: 0.28, colorHex: trailHex, coreHex: 0xe0f2fe, maxPoints: 26 });
+  const starboardTrail = createTrailRibbon3D({ width: 0.28, colorHex: trailHex, coreHex: 0xe0f2fe, maxPoints: 26 });
   stage.scene.add(portTrail.object);
   stage.scene.add(starboardTrail.object);
 

@@ -1,22 +1,36 @@
-import type { GameMeta, RenderFrameContext } from '@engine';
-import { createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
+import { getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
+import { bakeProceduralSurface, createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
 import { STAGE_H, STAGE_W, type BlankEvent, type BlankWorld } from '../sim/world.ts';
 
 export interface BlankRenderer {
   readonly stage: StageCanvas2D;
+  readonly bgTopCss: string;
+  readonly bgBottomCss: string;
+  readonly accentCss: string;
+  readonly surfaceTile: HTMLCanvasElement | null;
 }
+
+const hexCss = (hex: number): string => `#${(hex & 0xffffff).toString(16).padStart(6, '0')}`;
 
 export function setupBlankRenderer(
   canvas: HTMLCanvasElement,
   overlay: HTMLCanvasElement,
   meta: GameMeta,
 ): BlankRenderer | null {
+  const art = getArtStyleRecipe(meta.artStyle);
+  const useArt = Boolean(meta.artStyle && meta.artStyle !== 'custom');
+  const bgTopCss = useArt ? hexCss(art.palette2d.bgTop) : '#1e293b';
+  const bgBottomCss = useArt ? hexCss(art.palette2d.bgBottom) : '#0f172a';
+  const accentCss = useArt ? hexCss(art.palette2d.player) : '#38bdf8';
   const stage = createStageCanvas2D(canvas, overlay, meta, {
     viewWidth: STAGE_W,
     viewHeight: STAGE_H,
-    clearColor: '#141a24',
+    clearColor: bgBottomCss,
+    pixelArt: art.pixelArt,
   });
-  return stage ? { stage } : null;
+  if (!stage) return null;
+  const surfaceTile = bakeProceduralSurface(art.surfaceKind, { width: 128, height: 128, seed: 42 });
+  return { stage, bgTopCss, bgBottomCss, accentCss, surfaceTile };
 }
 
 export function renderBlankWorld(
@@ -29,13 +43,23 @@ export function renderBlankWorld(
   stage.fitBounds({ minX: 0, maxX: STAGE_W, minY: 0, maxY: STAGE_H });
   const c = stage.beginFrame(frame);
 
-  // Layer 1: Clean atmospheric studio backdrop
+  // Layer 1: Art-directed atmospheric studio backdrop + procedural surface grain
   stage.markLayer();
   const bg = c.createLinearGradient(0, 0, 0, stage.height);
-  bg.addColorStop(0, '#1e293b');
-  bg.addColorStop(1, '#0f172a');
+  bg.addColorStop(0, r.bgTopCss);
+  bg.addColorStop(1, r.bgBottomCss);
   c.fillStyle = bg;
   c.fillRect(0, 0, stage.width, stage.height);
+  if (r.surfaceTile) {
+    const pat = c.createPattern(r.surfaceTile, 'repeat');
+    if (pat) {
+      c.save();
+      c.globalAlpha = 0.14;
+      c.fillStyle = pat;
+      c.fillRect(0, 0, stage.width, stage.height);
+      c.restore();
+    }
+  }
   stage.recordCraftedDraw(2, true);
 
   stage.beginWorldSpace();
@@ -59,9 +83,9 @@ export function renderBlankWorld(
   const cy = w.galleryMode ? STAGE_H * 0.5 : w.focusY;
   const radius = 44 + w.pulse * 8;
   const grad = c.createRadialGradient(cx - 12, cy - 12, 6, cx, cy, radius);
-  grad.addColorStop(0, '#e0f2fe');
-  grad.addColorStop(0.45, '#38bdf8');
-  grad.addColorStop(1, '#0369a1');
+  grad.addColorStop(0, '#f8fafc');
+  grad.addColorStop(0.45, r.accentCss);
+  grad.addColorStop(1, '#0f172a');
   c.fillStyle = grad;
   c.beginPath();
   c.arc(cx, cy, radius, 0, Math.PI * 2);

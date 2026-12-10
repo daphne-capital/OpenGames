@@ -42,7 +42,7 @@ Verify that `node tools/review.mjs <slug> --json` generated and passed all 20 me
 
 ## 3. The 12-Point Automatic Rejection Rubric (Universal Craft Floor + Genre-Profile Adaptation)
 
-Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`) from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre-specific thresholds adapt cleanly to the game's medium and mechanics.
+Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`), `meta.artStyle`, `meta.hudStyle`, and `meta.viewport` from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre- and medium-specific thresholds adapt cleanly to the game's art direction and mechanics.
 
 Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 points makes the overall verdict `VERDICT: REJECT`.**
 
@@ -50,9 +50,9 @@ Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 po
 - **Fail Condition**: Hero, enemies, bosses, tiles, cards, units, or key props look like raw unshaded SDF circles, rectangles, triangles, or bare Three.js `Box`/`Sphere`/`Cylinder`/`Cone` mashups (`VisualMetrics.rawPrimitiveActors > 0`), or lack surface shading, illustration detail, and contact shadows.
 - **Required Bar**: Sculpted/beveled `.glb.gz` models (`loadNormalizedGlb`), pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), multi-part (`>= 6–12` parts) lit `gouache`/`gloss` articulated rigs, or richly illustrated/textured `StageCanvas2D` / custom sprites, cards, tiles, and emblems with shading, bevels, and contact shadows.
 
-### 2. Muddy HDR Bloom Washout (`> 6%` Near-White Pixels)
-- **Fail Condition**: Overblown glow turns actors, projectiles, or floor tiles into radioactive white blobs (`> 6%` of viewport pixels clipped near pure white, or when bloom is active: `bloomThreshold < 0.88` or `bloomStrength > 0.26`).
-- **Required Bar**: Either **tight, selective HDR accents** (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to energy cores/highlights, OR **intentional zero-bloom (`bloomStrength === 0`)** for crisp pixel-art, ink, watercolor, parchment, or matte tabletop styles—with zero washed-out white clipping in all cases.
+### 2. Muddy HDR Bloom Washout (`> 6%` Near-White Pixels, or `> 45%` on Zero-Bloom Light Paper)
+- **Fail Condition**: Overblown glow turns actors, projectiles, or floor tiles into radioactive white blobs (`> 6%` of viewport pixels clipped near pure white for bloomed/dark games, or `> 45%` on zero-bloom light-paper styles; or when bloom is active: `bloomThreshold < 0.88` or `bloomStrength > 0.26`).
+- **Required Bar**: Either **tight, selective HDR accents** (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to energy cores/highlights, OR **intentional zero-bloom (`bloomStrength === 0`)** for crisp pixel-art, ink/manga, watercolor, parchment, woodblock, origami, Bauhaus, or matte tabletop styles—with crisp contrast and zero muddy washout.
 
 ### 3. Tiny Focal Subject / Zoomed-Out Ant Void
 - **Fail Condition**: At `1280×720`, the hero measures `< 48 px` (`< 64–96 px` for platformers/brawlers/character-action), OR for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`), the primary interactive focal subject (`focalSubjectSizePx` — tile, card, unit, contraption, or portrait) measures `< 36 px` and feels cramped or unreadable in vast dead space.

@@ -232,7 +232,7 @@ export async function checkGame(slug, opts = {}) {
         const vp = primaryViewportForMeta(meta);
         await runStage('gallery-proof', () => checkGalleryProof(session, canonical, relDist, dir));
         await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre, gp, vp));
-        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery, gp, vp));
+        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery, gp, vp, meta?.artStyle || ''));
         await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: gp, viewport: vp }));
       }
     } finally {

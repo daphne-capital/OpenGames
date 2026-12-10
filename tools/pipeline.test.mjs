@@ -180,6 +180,12 @@ test('game-schema & craft-stages support custom themes, canvas2d, zero-bloom, an
   );
   assert.equal(pass.ok, true, `Expected pointer-puzzle zero-bloom 3-layer metrics to pass: ${JSON.stringify(pass.violations)}`);
 
+  // Light-paper zero-bloom art styles allow crisp paper highlights up to 45%, while bloomed or dark styles stay <= 6%
+  const mangaMetrics = { backend: 'custom', heroScreenSizePx: 0, focalSubjectSizePx: 48, rawPrimitiveActors: 0, boundTextures: 0, litMaterialsOrSubparts: 12, depthLayers: 3, bloomThreshold: 1, bloomStrength: 0, debugGridActive: false, bespokeHudMounted: true };
+  assert.equal(evaluateCraftMetrics(mangaMetrics, { dominantBucketPct: 50, whiteBlowoutPct: 22 }, { genreProfile: 'pointer-puzzle', artStyle: 'ink-cel-manga' }).ok, true);
+  assert.equal(evaluateCraftMetrics({ ...mangaMetrics, bloomStrength: 0.15, bloomThreshold: 0.9 }, { dominantBucketPct: 50, whiteBlowoutPct: 22 }, { genreProfile: 'pointer-puzzle', artStyle: 'ink-cel-manga' }).ok, false);
+  assert.equal(evaluateCraftMetrics(mangaMetrics, { dominantBucketPct: 50, whiteBlowoutPct: 12 }, { genreProfile: 'pointer-puzzle', artStyle: 'neon-cyber' }).ok, false);
+
   const fail = evaluateCraftMetrics(
     {
       backend: 'custom',

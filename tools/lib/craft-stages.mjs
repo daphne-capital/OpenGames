@@ -17,6 +17,16 @@ const NON_AVATAR_PROFILES = new Set([
   'custom',
 ]);
 
+const LIGHT_PAPER_ART_STYLES = new Set([
+  'ink-cel-manga',
+  'watercolor-storybook',
+  'hand-painted-parchment',
+  'cozy-pastel',
+  'minimalist-bauhaus',
+  'ukiyo-woodblock',
+  'papercraft-origami',
+]);
+
 export function isNonAvatarProfile(genreProfile) {
   return NON_AVATAR_PROFILES.has(String(genreProfile || '').toLowerCase());
 }
@@ -145,11 +155,13 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats, opts 
   }
 
   const whitePct = Number(frameStats?.whiteBlowoutPct ?? 0);
-  if (whitePct > 6.0) {
+  const isLightPaperZeroBloom = bloomStrength <= 0.001 && LIGHT_PAPER_ART_STYLES.has(String(opts?.artStyle || '').toLowerCase());
+  const maxWhitePct = isLightPaperZeroBloom ? 45.0 : 6.0;
+  if (whitePct > maxWhitePct) {
     violations.push({
       code: 'WHITE_BLOWOUT_WASHOUT',
       stage: 'anti-placeholder-and-bloom',
-      message: `Blown-out pure-white pixels (R,G,B >= 246) cover ${whitePct}% of the frame (maximum allowed is 6.0%).`,
+      message: `Blown-out pure-white pixels (R,G,B >= 246) cover ${whitePct}% of the frame (maximum allowed is ${maxWhitePct.toFixed(1)}%).`,
     });
   }
 
@@ -265,7 +277,7 @@ export async function checkHeroScale(session, relDist, playQuery, genre, genrePr
 }
 
 /** Stage 19: Anti-placeholder craft, bespoke HUD, texture/material richness, depth, and bloom gate. */
-export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '', viewport = { width: 1280, height: 720 }) {
+export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '', viewport = { width: 1280, height: 720 }, artStyle = '') {
   const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
   const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
   try {
@@ -277,7 +289,7 @@ export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, 
     const stats = await d.frameStats();
     checkNonBlank(stats, 'anti-placeholder-and-bloom');
     const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
-    const res = evaluateAntiPlaceholderAndBloom(metrics, stats, { genreProfile });
+    const res = evaluateAntiPlaceholderAndBloom(metrics, stats, { genreProfile, artStyle });
     if (!res.ok) {
       throw new Error(`anti-placeholder-and-bloom: ${res.violations.map((v) => v.message).join(' | ')}`);
     }

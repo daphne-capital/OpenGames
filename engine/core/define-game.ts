@@ -14,7 +14,13 @@ import { buildTextSnapshot, mountWindowHarness, PlayerStuckTracker } from './har
 import { createJuice } from './juice.ts';
 import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
-import { getRuntimeAudioStyle, getRuntimeToneScale } from './runtime-recipes.ts';
+import {
+  getRuntimeAudioStyle,
+  getRuntimeControlScheme,
+  getRuntimePacing,
+  getRuntimeToneScale,
+  type PacingId,
+} from './runtime-recipes.ts';
 import type {
   BespokeHudHandle,
   CustomScreenHandle,
@@ -29,6 +35,19 @@ import type {
 } from './types.ts';
 
 const MAX_ACCUM_STEPS = 5;
+
+const PACING_BPM_SCALES: Readonly<Record<PacingId, number>> = {
+  'zen-meditative': 0.80,
+  'contemplative-turn': 0.85,
+  'steady-adventure': 1.0,
+  'tactical-deliberate': 0.92,
+  'brisk-arcade': 1.08,
+  'frantic-bullethell': 1.18,
+  'micro-burst-5sec': 1.22,
+  'slow-burn-tension': 0.88,
+  'rhythm-locked': 1.0,
+  custom: 1.0,
+};
 
 export function defineGame<TWorld, TAction extends string = string, TEvent = unknown, TRenderer = unknown>(
   cartridge: GameCartridge<TWorld, TAction, TEvent, TRenderer>,
@@ -132,6 +151,10 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const fixedDt = 1 / tickRate;
   const activePreset: VisualPresetId = flags.preset ?? cartridge.meta.preset ?? 'neon-cyber';
 
+  const pacingRecipe = cartridge.meta.pacing ? getRuntimePacing(cartridge.meta.pacing) : null;
+  const controlRecipe = cartridge.meta.controlScheme ? getRuntimeControlScheme(cartridge.meta.controlScheme) : null;
+  const pacingBpmScale = cartridge.meta.pacing ? PACING_BPM_SCALES[cartridge.meta.pacing] : undefined;
+
   const { canvas, overlay, uiRoot } = ensureDomLayers();
   const i18n = createI18n(cartridge.meta, window.location.search);
   const audio = createAudioDirector({ muted: flags.mute });
@@ -139,7 +162,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     target: canvas,
     uiRoot,
     actions: cartridge.actions,
-    touchLayout: cartridge.meta.touchLayout,
+    touchLayout: cartridge.meta.touchLayout ?? controlRecipe?.touchLayout,
     pointerLock: cartridge.meta.pointerLock,
   });
   const botAdapter = createBotInputAdapter(cartridge.actions);
@@ -175,6 +198,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     seed,
     reducedMotion: initialReducedMotion,
     ...(toneScale !== null ? { scale: toneScale } : {}),
+    ...(pacingRecipe !== null ? { hitstopScale: pacingRecipe.hitstopScale } : {}),
   });
 
   const createFreshWorld = (): TWorld => {
@@ -203,6 +227,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     audio.setMusic({
       mood: baseMusicMood,
       ...(baseMusicBpm ? { bpm: baseMusicBpm } : {}),
+      ...(pacingBpmScale !== undefined ? { bpmScale: pacingBpmScale } : {}),
       ...(baseScaleHz ? { scaleHz: baseScaleHz } : {}),
       ...(baseTimbre ? { timbre: baseTimbre } : {}),
       intensity,

@@ -1,0 +1,411 @@
+import { clampByte } from '../core/math.ts';
+import { wrapMod } from '../core/noise.ts';
+import {
+  BAYER_4X4,
+  drawWrapped,
+  hashGrid,
+  mix3,
+  periodicFbm,
+  periodicNoise,
+  type TerrainPainter2D,
+} from './terrain2d-utils.ts';
+
+export type StylizedTerrainKind2D =
+  | 'dark-metal-deck'
+  | 'paper-grain'
+  | 'halftone-paper'
+  | 'blueprint-grid'
+  | 'mosaic-tile'
+  | 'woven-fabric'
+  | 'brass-rivets'
+  | 'dither-matrix'
+  | 'voxel-grid'
+  | 'concrete-slabs';
+
+export function paintDarkMetalDeck(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const row = Math.floor(v * tiles);
+      const su = (u * tiles + (row & 1 ? 0.5 : 0)) % 1;
+      const sv = (v * tiles) % 1;
+      const col = Math.floor(u * tiles + (row & 1 ? 0.5 : 0)) % tiles;
+      const plateTint = hashGrid(col, row, tiles, seed + 19);
+      const patina = periodicFbm(u, v, 6, 3, seed + 101);
+      const brush = periodicNoise(u * 0.25, v, 64, seed + 509);
+      const micro = (hashGrid(x, y, w, seed + 881) - 0.5) * 7;
+
+      const base = mix3(17, 23, 35, 29, 39, 57, plateTint * 0.55 + patina * 0.45);
+      let shade = 0.92 + (brush - 0.5) * 0.14;
+      const seamPx = tiles / w;
+      if (su < seamPx * 2.2 || sv < seamPx * 2.2) shade *= 0.48;
+      else if (su < seamPx * 4.5 || sv < seamPx * 4.5) shade *= 1.24;
+      else if (su > 1 - seamPx * 2.5 || sv > 1 - seamPx * 2.5) shade *= 0.72;
+
+      const idx = (y * w + x) * 4;
+      d[idx] = clampByte(base[0] * shade + micro);
+      d[idx + 1] = clampByte(base[1] * shade + micro);
+      d[idx + 2] = clampByte(base[2] * shade + micro * 1.15);
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const cellW = w / tiles;
+  const cellH = h / tiles;
+  for (let row = 0; row < tiles; row += 1) {
+    const xShift = row & 1 ? cellW * 0.5 : 0;
+    for (let col = 0; col < tiles; col += 1) {
+      const px = (col * cellW + xShift) % w;
+      const py = row * cellH;
+      const inset = 10;
+      const corners: readonly [number, number][] = [
+        [px + inset, py + inset],
+        [px + cellW - inset, py + inset],
+        [px + inset, py + cellH - inset],
+        [px + cellW - inset, py + cellH - inset],
+      ];
+      for (const [rx, ry] of corners) {
+        drawWrapped(w, h, rx % w, ry % h, 8, (ox, oy) => {
+          ctx.fillStyle = 'rgba(6, 9, 16, 0.72)';
+          ctx.beginPath();
+          ctx.arc(ox, oy, 3.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(94, 118, 156, 0.55)';
+          ctx.beginPath();
+          ctx.arc(ox - 0.6, oy - 0.6, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      if (((row + col) & 1) === 0) {
+        const vx = (px + cellW * 0.5) % w;
+        const vy = py + cellH * 0.5;
+        drawWrapped(w, h, vx, vy, 32, (ox, oy) => {
+          for (let s = -2; s <= 2; s += 1) {
+            const ly = oy + s * 5;
+            ctx.fillStyle = 'rgba(7, 10, 18, 0.68)';
+            ctx.fillRect(ox - 20, ly - 1.5, 40, 2.4);
+            ctx.fillStyle = 'rgba(78, 102, 138, 0.25)';
+            ctx.fillRect(ox - 20, ly + 0.9, 40, 0.9);
+          }
+        });
+      }
+    }
+  }
+}
+
+export function paintPaperGrain(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const macro = periodicFbm(u, v, 5, 3, seed);
+      const fiber = periodicFbm(u * 2.0, v, 24, 2, seed + 257);
+      const [r, g, b] = mix3(212, 198, 174, 242, 234, 218, macro * 0.65 + fiber * 0.35);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r);
+      d[i + 1] = clampByte(g);
+      d[i + 2] = clampByte(b);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintHalftonePaper(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const cells = 32;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const paper = periodicFbm(u, v, 6, 3, seed + 31);
+      const tone = periodicFbm(u + 0.19, v + 0.43, 4, 3, seed + 149);
+      const rx = ((u + v) * cells) % 1 - 0.5;
+      const ry = ((u - v + 2) * cells) % 1 - 0.5;
+      const dist = Math.hypot(rx, ry);
+      const dotR = 0.14 + tone * 0.24;
+      const dotMask = dist < dotR ? 1 : dist < dotR + 0.06 ? 1 - (dist - dotR) / 0.06 : 0;
+      const grain = (hashGrid(x, y, w, seed + 613) - 0.5) * 10;
+      const [pr, pg, pb] = mix3(238, 226, 198, 252, 245, 224, paper);
+      const [r, g, b] = mix3(pr, pg, pb, 206, 166, 118, dotMask * 0.52);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r + grain);
+      d[i + 1] = clampByte(g + grain);
+      d[i + 2] = clampByte(b + grain * 0.8);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintBlueprintGrid(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const major = 4;
+  const minor = 16;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const wash = periodicFbm(u, v, 4, 3, seed + 53);
+      const tooth = (hashGrid(x, y, w, seed + 317) - 0.5) * 7;
+      const mx = Math.min((u * major) % 1, 1 - ((u * major) % 1));
+      const my = Math.min((v * major) % 1, 1 - ((v * major) % 1));
+      const nx = Math.min((u * minor) % 1, 1 - ((u * minor) % 1));
+      const ny = Math.min((v * minor) % 1, 1 - ((v * minor) % 1));
+      const majorLine = mx < (major / w) * 1.4 || my < (major / h) * 1.4 ? 0.52 : 0;
+      const minorLine = nx < (minor / w) * 0.9 || ny < (minor / h) * 0.9 ? 0.2 : 0;
+      const cross =
+        (mx < 0.045 && my < (major / h) * 1.5) || (my < 0.045 && mx < (major / w) * 1.5) ? 0.35 : 0;
+      const lineMix = Math.min(0.85, Math.max(majorLine, minorLine) + cross);
+      const [br, bg, bb] = mix3(11, 40, 82, 20, 68, 128, wash);
+      const [r, g, b] = mix3(br, bg, bb, 224, 240, 255, lineMix);
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r + tooth);
+      d[i + 1] = clampByte(g + tooth);
+      d[i + 2] = clampByte(b + tooth);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintMosaicTile(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const cols = 12;
+  const rows = 12;
+  const palette: readonly (readonly [number, number, number])[] = [
+    [186, 114, 68],
+    [46, 88, 134],
+    [208, 162, 74],
+    [62, 122, 114],
+    [152, 72, 58],
+  ];
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * rows);
+    const rv = v * rows - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const ux = u * cols + (row & 1 ? 0.5 : 0);
+      const col = wrapMod(Math.floor(ux), cols);
+      const ru = ux - Math.floor(ux);
+      const edge = Math.min(ru, 1 - ru, rv, 1 - rv);
+      const i = (y * w + x) * 4;
+      if (edge < 0.075) {
+        const grout = 0.72 + (edge / 0.075) * 0.28;
+        d[i] = clampByte(54 * grout);
+        d[i + 1] = clampByte(48 * grout);
+        d[i + 2] = clampByte(42 * grout);
+      } else {
+        const pick = Math.floor(hashGrid(col, row, cols, seed + 83) * palette.length);
+        const swatch = palette[pick] ?? palette[0]!;
+        const glaze = periodicFbm(u, v, 16, 2, seed + 229);
+        const bevel = Math.min(1, (edge - 0.075) / 0.14);
+        const sheen = (1 - ru) * 0.16 + (1 - rv) * 0.18;
+        const k = (0.76 + bevel * 0.24) * (0.86 + glaze * 0.2 + sheen);
+        d[i] = clampByte(swatch[0] * k);
+        d[i + 1] = clampByte(swatch[1] * k);
+        d[i + 2] = clampByte(swatch[2] * k);
+      }
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintWovenFabric(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const threads = 32;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const ty = Math.floor(v * threads);
+    const fy = v * threads - ty;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const tx = Math.floor(u * threads);
+      const fx = u * threads - tx;
+      const warpOver = ((tx + ty) & 1) === 0;
+      const archX = Math.sin(fx * Math.PI);
+      const archY = Math.sin(fy * Math.PI);
+      const weave = warpOver ? archX * 0.72 + archY * 0.28 : archY * 0.72 + archX * 0.28;
+      const dye = periodicFbm(u, v, 5, 3, seed + 137);
+      const fuzz = (hashGrid(x, y, w, seed + 701) - 0.5) * 14;
+      const [br, bg, bb] = warpOver
+        ? mix3(196, 174, 146, 228, 210, 184, dye)
+        : mix3(164, 142, 118, 206, 186, 160, dye);
+      const shade = 0.74 + weave * 0.34;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(br * shade + fuzz);
+      d[i + 1] = clampByte(bg * shade + fuzz);
+      d[i + 2] = clampByte(bb * shade + fuzz * 0.9);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintBrassRivets(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const row = Math.floor(v * tiles);
+      const ux = u * tiles + (row & 1 ? 0.5 : 0);
+      const col = wrapMod(Math.floor(ux), tiles);
+      const su = ux - Math.floor(ux);
+      const sv = v * tiles - row;
+      const tint = hashGrid(col, row, tiles, seed + 29);
+      const patina = periodicFbm(u, v, 6, 3, seed + 193);
+      const brush = periodicNoise(u * 0.25, v, 48, seed + 467);
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      let [r, g, b] = mix3(114, 78, 36, 198, 148, 66, tint * 0.45 + patina * 0.55);
+      let shade = 0.88 + (brush - 0.5) * 0.2;
+      if (edge < 0.022) {
+        [r, g, b] = mix3(36, 26, 14, 54, 112, 92, Math.max(0, (patina - 0.45) * 1.6));
+        shade = 0.72;
+      } else if (edge < 0.048) {
+        shade *= su < 0.05 || sv < 0.05 ? 1.24 : 0.74;
+      }
+      const rx = Math.min(su, 1 - su) - 0.11;
+      const ry = Math.min(sv, 1 - sv) - 0.11;
+      const rDist = Math.hypot(rx, ry);
+      if (rDist < 0.046) {
+        const dome = Math.sqrt(Math.max(0, 1 - (rDist / 0.046) ** 2));
+        const spec = Math.max(0, 1 - Math.hypot(rx + 0.014, ry + 0.014) / 0.032);
+        shade = 0.58 + dome * 0.55 + spec * 0.45;
+      }
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * shade);
+      d[i + 1] = clampByte(g * shade);
+      d[i + 2] = clampByte(b * shade);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintDitherMatrix(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const levels: readonly (readonly [number, number, number])[] = [
+    [18, 24, 34],
+    [46, 62, 74],
+    [104, 134, 118],
+    [182, 206, 162],
+  ];
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const field = periodicFbm(u, v, 4, 3, seed + 67) * 0.72 + periodicNoise(u, v, 12, seed + 389) * 0.28;
+      const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
+      const scaled = field * (levels.length - 1);
+      const baseIdx = Math.floor(scaled);
+      const frac = scaled - baseIdx;
+      const pick = Math.max(0, Math.min(levels.length - 1, baseIdx + (frac > bayer ? 1 : 0)));
+      const swatch = levels[pick] ?? levels[0]!;
+      const i = (y * w + x) * 4;
+      d[i] = swatch[0];
+      d[i + 1] = swatch[1];
+      d[i + 2] = swatch[2];
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintVoxelGrid(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const blocks = 8;
+  const micro = 32;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const by = Math.floor(v * blocks);
+    const sv = v * blocks - by;
+    const my = Math.floor(v * micro);
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const bx = Math.floor(u * blocks);
+      const su = u * blocks - bx;
+      const mx = Math.floor(u * micro);
+      const blockTone = hashGrid(bx, by, blocks, seed + 13);
+      const microTone = hashGrid(mx, my, micro, seed + 71);
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const [br, bg, bb] = mix3(74, 112, 78, 128, 166, 108, blockTone * 0.72 + microTone * 0.28);
+      let shade = 0.88 + (microTone - 0.5) * 0.22;
+      if (edge < 0.036) shade *= 0.44;
+      else if (su < 0.1 || sv < 0.1) shade *= 1.18;
+      else if (su > 0.9 || sv > 0.9) shade *= 0.74;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(br * shade);
+      d[i + 1] = clampByte(bg * shade);
+      d[i + 2] = clampByte(bb * shade);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintConcreteSlabs(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * tiles);
+    const sv = v * tiles - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const ux = u * tiles + (row & 1 ? 0.5 : 0);
+      const col = wrapMod(Math.floor(ux), tiles);
+      const su = ux - Math.floor(ux);
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const slabTone = hashGrid(col, row, tiles, seed + 29);
+      const mottle = periodicFbm(u, v, 5, 3, seed + 47);
+      const board = periodicNoise(u * 0.5, v * 4, 32, seed + 223);
+      const speck = (hashGrid(x, y, w, seed + 937) - 0.5) * 12;
+      const [br, bg, bb] = mix3(114, 118, 124, 162, 166, 170, slabTone * 0.4 + mottle * 0.6);
+      let shade = 0.9 + (board - 0.5) * 0.12;
+      if (edge < 0.024) shade *= 0.48;
+      else if (edge < 0.05) shade *= su < 0.05 || sv < 0.05 ? 1.12 : 0.82;
+      const rx = Math.min(su, 1 - su) - 0.14;
+      const ry = Math.min(sv, 1 - sv) - 0.14;
+      const rDist = Math.hypot(rx, ry);
+      if (rDist < 0.036) shade *= 0.58 + (rDist / 0.036) * 0.34;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(br * shade + speck);
+      d[i + 1] = clampByte(bg * shade + speck);
+      d[i + 2] = clampByte(bb * shade + speck * 1.05);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D, TerrainPainter2D>> = {
+  'dark-metal-deck': paintDarkMetalDeck,
+  'paper-grain': paintPaperGrain,
+  'halftone-paper': paintHalftonePaper,
+  'blueprint-grid': paintBlueprintGrid,
+  'mosaic-tile': paintMosaicTile,
+  'woven-fabric': paintWovenFabric,
+  'brass-rivets': paintBrassRivets,
+  'dither-matrix': paintDitherMatrix,
+  'voxel-grid': paintVoxelGrid,
+  'concrete-slabs': paintConcreteSlabs,
+};

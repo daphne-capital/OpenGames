@@ -1,7 +1,7 @@
 /**
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
  * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
- * chalk, ceramic mosaic, and woven-felt textures once at boot.
+ * chalk, ceramic mosaic, woven-felt, concrete, and frosted-glass textures once at boot.
  */
 
 import type { ArtSurfaceKind } from '../core/art-recipes.ts';
@@ -22,6 +22,8 @@ export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
   'chalk',
   'mosaic',
   'woven-felt',
+  'concrete',
+  'frosted-glass',
 ] as const;
 
 export interface ProceduralSurfaceOptions {
@@ -58,6 +60,8 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   chalk: { base: [30, 42, 38], accent: [226, 224, 216] },
   mosaic: { base: [188, 122, 76], accent: [46, 86, 134] },
   'woven-felt': { base: [232, 218, 198], accent: [172, 142, 114] },
+  concrete: { base: [142, 146, 150], accent: [82, 86, 92] },
+  'frosted-glass': { base: [204, 224, 244], accent: [146, 232, 220] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -134,6 +138,24 @@ export function synthesizeSurfacePixels(
         const over = ((tx + ty) & 1) === 0;
         const rib = over ? Math.sin(fx * Math.PI) : Math.sin(fy * Math.PI);
         t = 0.16 + rib * 0.52 + (n2 - 0.5) * 0.26;
+      } else if (kind === 'concrete') {
+        const row = y >> 5;
+        const rx = (x + (row & 1 ? 16 : 0)) & 31;
+        const ry = y & 31;
+        const seam = rx <= 1 || ry <= 1;
+        const dx = Math.min(rx, 31 - rx) - 5;
+        const dy = Math.min(ry, 31 - ry) - 5;
+        const dimple = Math.hypot(dx, dy) < 2.2;
+        const board = Math.sin(y * 0.35 + n1 * 1.4) * 0.08;
+        const aggregate = (hash2D(x >> 1, y >> 1, seed + 131) - 0.5) * 0.22 + (n2 - 0.5) * 0.18;
+        t = seam ? 0.86 : dimple ? 0.78 : 0.28 + board + aggregate;
+      } else if (kind === 'frosted-glass') {
+        const u = x / w;
+        const v = y / h;
+        const aurora = 0.5 + 0.5 * Math.sin((u * 1.35 + v * 0.85) * Math.PI * 2 + Math.sin(u * 4.2 + seed) * 0.75);
+        const sheen = Math.exp(-Math.pow((u * 0.72 - v * 0.58 + 0.14) * 5.2, 2));
+        const frost = (n2 - 0.5) * 0.22 + (n1 - 0.5) * 0.12;
+        t = 0.14 + aurora * 0.44 + sheen * 0.36 + frost;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);

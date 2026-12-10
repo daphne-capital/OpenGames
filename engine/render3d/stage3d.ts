@@ -73,17 +73,24 @@ export function createStage3D(
   let currentPreset: VisualPresetId = meta?.preset ?? 'orbital-hdr';
   const initialArtStyle = meta?.artStyle;
   const initialLightingMood = meta?.lightingMood;
+  const initialColorPaletteMood = meta?.colorPaletteMood;
+  const hasStyledRig = Boolean(initialArtStyle || initialLightingMood || initialColorPaletteMood);
   let lastFramePreset: VisualPresetId | null = meta?.preset ?? null;
   let currentEnvMap: THREE.Texture | null = null;
   const applyEnvForPreset = (preset: VisualPresetId): void => {
-    const overrides = initialArtStyle ? getPreset3DConfigForArtStyle(initialArtStyle, initialLightingMood) : undefined;
+    const overrides = hasStyledRig
+      ? getPreset3DConfigForArtStyle(initialArtStyle ?? preset, initialLightingMood, initialColorPaletteMood)
+      : undefined;
     const nextEnv = buildProceduralEnvMap3D(renderer, preset, overrides);
     if (currentEnvMap) currentEnvMap.dispose();
     currentEnvMap = nextEnv;
     scene.environment = nextEnv;
   };
-  const initialCfg = initialArtStyle
-    ? applyArtStyle3D(scene, initialArtStyle, { lightingMood: initialLightingMood })
+  const initialCfg = hasStyledRig
+    ? applyArtStyle3D(scene, initialArtStyle ?? currentPreset, {
+        lightingMood: initialLightingMood,
+        colorPaletteMood: initialColorPaletteMood,
+      })
     : applyPreset3D(scene, currentPreset);
   applyEnvForPreset(currentPreset);
 
@@ -116,7 +123,7 @@ export function createStage3D(
 
   const governor = new QualityGovernor({ initialTier: 'high' });
   const post = createPostPipeline3D(renderer, scene, camera, currentPreset, 'high');
-  if (initialArtStyle) {
+  if (hasStyledRig) {
     post.setBloom({
       strength: initialCfg.bloomStrength,
       threshold: initialCfg.bloomThreshold,

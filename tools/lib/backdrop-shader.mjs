@@ -1,54 +1,39 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets (14):
+ * Presets (17):
  *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
  *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow,
  *   8 = art-deco-sunburst, 9 = sumi-ink-mountains, 10 = blueprint-grid,
- *   11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic.
+ *   11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
+ *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean.
  */
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
+import { BACKDROP_GLSL_EXT } from './backdrop-shader-ext.mjs';
 
 export const BACKDROP_PRESETS = Object.freeze([
-  'twilight-sky',
-  'deep-nebula',
-  'parchment-map',
-  'forest-canopy',
-  'gothic-cathedral',
-  'synthwave-horizon',
-  'abyssal-ocean',
-  'watercolor-meadow',
-  'art-deco-sunburst',
-  'sumi-ink-mountains',
-  'blueprint-grid',
-  'halftone-comic',
-  'chalkboard-slate',
-  'desert-mosaic',
+  'twilight-sky', 'deep-nebula', 'parchment-map', 'forest-canopy',
+  'gothic-cathedral', 'synthwave-horizon', 'abyssal-ocean', 'watercolor-meadow',
+  'art-deco-sunburst', 'sumi-ink-mountains', 'blueprint-grid', 'halftone-comic',
+  'chalkboard-slate', 'desert-mosaic', 'vector-grid', 'aurora-glass', 'sunlit-ocean',
 ]);
 
 const SETTING_TO_BACKDROP = Object.freeze({
-  'sci-fi-space': 'deep-nebula',
-  'cyberpunk-metro': 'synthwave-horizon',
-  'high-fantasy': 'twilight-sky',
-  'dark-medieval': 'gothic-cathedral',
-  'modern-urban': 'twilight-sky',
-  'post-apocalyptic': 'desert-mosaic',
-  'historical-ancient': 'desert-mosaic',
-  'steampunk-clockwork': 'parchment-map',
-  'cozy-pastoral': 'watercolor-meadow',
-  'underwater-abyss': 'abyssal-ocean',
-  'microscopic-bio': 'abyssal-ocean',
-  'mythic-eastern': 'sumi-ink-mountains',
-  'western-frontier': 'desert-mosaic',
-  'horror-eldritch': 'gothic-cathedral',
-  'abstract-geometric': 'blueprint-grid',
-  'pirate-maritime': 'abyssal-ocean',
-  'noir-detective-1940s': 'art-deco-sunburst',
-  'solarpunk-botanical': 'forest-canopy',
-  'prehistoric-primal': 'forest-canopy',
-  'arctic-expedition': 'twilight-sky',
-  'dreamcore-surreal': 'deep-nebula',
-  custom: 'twilight-sky',
+  'sci-fi-space': 'deep-nebula', 'cyberpunk-metro': 'synthwave-horizon',
+  'high-fantasy': 'twilight-sky', 'dark-medieval': 'gothic-cathedral',
+  'modern-urban': 'twilight-sky', 'post-apocalyptic': 'desert-mosaic',
+  'historical-ancient': 'desert-mosaic', 'steampunk-clockwork': 'parchment-map',
+  'cozy-pastoral': 'watercolor-meadow', 'underwater-abyss': 'abyssal-ocean',
+  'microscopic-bio': 'abyssal-ocean', 'mythic-eastern': 'sumi-ink-mountains',
+  'western-frontier': 'desert-mosaic', 'horror-eldritch': 'gothic-cathedral',
+  'abstract-geometric': 'blueprint-grid', 'pirate-maritime': 'abyssal-ocean',
+  'noir-detective-1940s': 'art-deco-sunburst', 'solarpunk-botanical': 'forest-canopy',
+  'prehistoric-primal': 'forest-canopy', 'arctic-expedition': 'twilight-sky',
+  'dreamcore-surreal': 'deep-nebula', 'feudal-edo-japan': 'sumi-ink-mountains',
+  'ancient-egypt-desert': 'desert-mosaic', 'mythic-olympus': 'twilight-sky',
+  'suburban-1990s-nostalgia': 'twilight-sky', 'alpine-mountain-peak': 'sumi-ink-mountains',
+  'floating-sky-islands': 'watercolor-meadow', 'biopunk-organic': 'abyssal-ocean',
+  'miniature-backyard-insects': 'forest-canopy', custom: 'twilight-sky',
 });
 
 /** Resolve a backdrop shader preset from explicit `--preset`, `--art` (ArtStyleId), or `--setting` (SettingId). */
@@ -244,83 +229,18 @@ vec3 renderSumiInkMountains(vec2 uv) {
   }
   return col;
 }
-
-vec3 renderBlueprintGrid(vec2 uv) {
-  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
-  float wash = fbm(uv * 5.0 + uSeed) * 0.6 + fbm(uv * 22.0) * 0.4;
-  vec3 col = mix(vec3(0.04, 0.16, 0.34), vec3(0.08, 0.27, 0.52), wash);
-  vec2 gMin = abs(fract(uv * vec2(32.0, 18.0)) - 0.5);
-  vec2 gMaj = abs(fract(uv * vec2(8.0, 4.5)) - 0.5);
-  float minor = 1.0 - smoothstep(0.0, 0.035, min(gMin.x, gMin.y));
-  float major = 1.0 - smoothstep(0.0, 0.022, min(gMaj.x, gMaj.y));
-  float circ = abs(length((uv - vec2(0.5, 0.5)) * aspect) - 0.32);
-  float arc = 1.0 - smoothstep(0.0, 0.004, circ);
-  col = mix(col, vec3(0.86, 0.94, 1.0), clamp(minor * 0.18 + major * 0.45 + arc * 0.42, 0.0, 0.78));
-  return col;
-}
-
-vec3 renderHalftoneComic(vec2 uv) {
-  vec2 p = (uv - vec2(0.5, 0.32)) * vec2(uRes.x / uRes.y, 1.0);
-  float ang = atan(p.y, p.x);
-  float ray = step(0.0, sin(ang * 16.0 + uSeed * 0.5));
-  vec3 col = mix(vec3(0.98, 0.89, 0.58), vec3(0.92, 0.32, 0.28), ray * smoothstep(0.08, 0.72, length(p)) * 0.55);
-  mat2 rot = mat2(0.7071, -0.7071, 0.7071, 0.7071);
-  vec2 cell = fract((rot * (uv * vec2(uRes.x / uRes.y, 1.0))) * 46.0) - 0.5;
-  float dotR = mix(0.12, 0.36, clamp(length(p) * 0.85, 0.0, 1.0));
-  float dotMask = 1.0 - smoothstep(dotR - 0.04, dotR + 0.04, length(cell));
-  col = mix(col, vec3(0.16, 0.14, 0.18), dotMask * 0.22);
-  return col * mix(0.95, 1.03, fbm(uv * 24.0 + uSeed));
-}
-
-vec3 renderChalkboardSlate(vec2 uv) {
-  float tooth = fbm(uv * 24.0 + uSeed) * 0.5 + fbm(uv * 6.0) * 0.5;
-  vec3 col = mix(vec3(0.095, 0.135, 0.125), vec3(0.165, 0.215, 0.195), tooth);
-  float smudge = smoothstep(0.42, 0.82, fbm(vec2(uv.x * 3.8 + uSeed, uv.y * 5.6))) * 0.18;
-  float streak = smoothstep(0.55, 0.90, fbm(vec2(uv.x * 26.0, uv.y * 3.5 + uSeed))) * 0.08;
-  col += vec3(0.84, 0.85, 0.80) * (smudge + streak);
-  float rule = 1.0 - smoothstep(0.0, 0.025, abs(fract(uv.y * 12.0) - 0.5));
-  col = mix(col, vec3(0.86, 0.86, 0.80), rule * 0.07);
-  vec2 v = uv * (1.0 - uv.yx);
-  return col * mix(0.68, 1.0, clamp(pow(v.x * v.y * 16.0, 0.28), 0.3, 1.0));
-}
-
-vec3 renderDesertMosaic(vec2 uv) {
-  vec3 col = mix(vec3(0.92, 0.67, 0.40), vec3(0.18, 0.34, 0.54), smoothstep(0.32, 0.98, uv.y));
-  float sunD = length((uv - vec2(0.35, 0.68)) * vec2(uRes.x / uRes.y, 1.0));
-  col += vec3(0.45, 0.30, 0.12) * exp(-sunD * 3.6);
-  for (int d = 0; d < 3; d++) {
-    float fd = float(d);
-    float dune = 0.44 - fd * 0.11 + (fbm(vec2(uv.x * (2.0 + fd) + fd * 4.3 + uSeed, fd * 1.9)) - 0.5) * 0.12;
-    if (uv.y < dune) col = mix(vec3(0.78, 0.50, 0.30), vec3(0.48, 0.28, 0.18), fd / 2.0);
-  }
-  if (uv.y < 0.22) {
-    vec2 tUv = uv * vec2(36.0, 20.0);
-    vec2 tileId = floor(tUv);
-    vec2 f = fract(tUv);
-    float grout = smoothstep(0.04, 0.11, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-    float h = hash21(tileId);
-    vec3 glaze = h < 0.33 ? vec3(0.15, 0.42, 0.56) : (h < 0.66 ? vec3(0.82, 0.62, 0.24) : vec3(0.72, 0.36, 0.24));
-    col = mix(col, mix(vec3(0.22, 0.18, 0.15), glaze, grout), smoothstep(0.22, 0.16, uv.y) * 0.85);
-  }
-  return col;
-}
-
+${BACKDROP_GLSL_EXT}
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec3 col = uPreset == 0 ? renderTwilightSky(uv)
-           : uPreset == 1 ? renderDeepNebula(uv)
-           : uPreset == 2 ? renderParchmentMap(uv)
-           : uPreset == 3 ? renderForestCanopy(uv)
-           : uPreset == 4 ? renderGothicCathedral(uv)
-           : uPreset == 5 ? renderSynthwaveHorizon(uv)
-           : uPreset == 6 ? renderAbyssalOcean(uv)
-           : uPreset == 7 ? renderWatercolorMeadow(uv)
-           : uPreset == 8 ? renderArtDecoSunburst(uv)
-           : uPreset == 9 ? renderSumiInkMountains(uv)
-           : uPreset == 10 ? renderBlueprintGrid(uv)
-           : uPreset == 11 ? renderHalftoneComic(uv)
-           : uPreset == 12 ? renderChalkboardSlate(uv)
-           : renderDesertMosaic(uv);
+  vec3 col = uPreset == 0 ? renderTwilightSky(uv) : uPreset == 1 ? renderDeepNebula(uv)
+           : uPreset == 2 ? renderParchmentMap(uv) : uPreset == 3 ? renderForestCanopy(uv)
+           : uPreset == 4 ? renderGothicCathedral(uv) : uPreset == 5 ? renderSynthwaveHorizon(uv)
+           : uPreset == 6 ? renderAbyssalOcean(uv) : uPreset == 7 ? renderWatercolorMeadow(uv)
+           : uPreset == 8 ? renderArtDecoSunburst(uv) : uPreset == 9 ? renderSumiInkMountains(uv)
+           : uPreset == 10 ? renderBlueprintGrid(uv) : uPreset == 11 ? renderHalftoneComic(uv)
+           : uPreset == 12 ? renderChalkboardSlate(uv) : uPreset == 13 ? renderDesertMosaic(uv)
+           : uPreset == 14 ? renderVectorGrid(uv) : uPreset == 15 ? renderAuroraGlass(uv)
+           : renderSunlitOcean(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

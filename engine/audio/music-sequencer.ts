@@ -21,6 +21,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   harpsichord: { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.12, arpDecay: 0.36, hatGainScale: 0.25, kickGainScale: 0.4 },
   'tribal-drums': { bassWave: 'sine', arpWave: 'triangle', padWave: 'triangle', cutoffScale: 0.72, arpDecay: 0.52, hatGainScale: 1.3, kickGainScale: 1.45 },
   'fm-16bit': { bassWave: 'sawtooth', arpWave: 'square', padWave: 'sawtooth', cutoffScale: 1.18, arpDecay: 0.62, hatGainScale: 1.15, kickGainScale: 1.15 },
+  'synth-arp': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'sawtooth', cutoffScale: 1.22, arpDecay: 0.48, hatGainScale: 1.10, kickGainScale: 1.05 },
+  'cathedral-organ': { bassWave: 'square', arpWave: 'square', padWave: 'sawtooth', cutoffScale: 0.86, arpDecay: 1.45, hatGainScale: 0.12, kickGainScale: 0.25 },
+  'electric-piano': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.68, arpDecay: 1.25, hatGainScale: 0.65, kickGainScale: 0.62 },
+  'space-pad': { bassWave: 'sine', arpWave: 'sine', padWave: 'sine', cutoffScale: 0.48, arpDecay: 1.60, hatGainScale: 0.15, kickGainScale: 0.22 },
 };
 
 interface MoodConfig {
@@ -119,7 +123,9 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
   }
 
   let mood: BuiltInMoodId = 'arcade-drive';
-  let bpm = MOODS[mood].bpm;
+  let baseBpm = MOODS[mood].bpm;
+  let bpmScale = 1;
+  let bpm = baseBpm;
   let customScaleHz: readonly number[] | null = null;
   let timbre: MusicTimbreId | null = null;
   let intensity = 0.5;
@@ -285,9 +291,11 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
       }
       if (state.mood !== undefined) {
         mood = state.mood;
-        if (state.bpm === undefined) bpm = MOODS[mood].bpm;
+        if (state.bpm === undefined) baseBpm = MOODS[mood].bpm;
       }
-      if (state.bpm !== undefined) bpm = clamp(state.bpm, 60, 200);
+      if (state.bpm !== undefined && Number.isFinite(state.bpm)) baseBpm = clamp(state.bpm, 60, 200);
+      if (state.bpmScale !== undefined && Number.isFinite(state.bpmScale)) bpmScale = clamp(state.bpmScale, 0.5, 1.6);
+      bpm = clamp(Math.round(baseBpm * bpmScale), 60, 200);
       if (state.scaleHz !== undefined) {
         const clean = state.scaleHz.filter((hz) => Number.isFinite(hz) && hz > 0);
         customScaleHz = clean.length >= 2 ? clean : null;
@@ -312,7 +320,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
       outGain.gain.cancelScheduledValues(now);
       outGain.gain.setTargetAtTime(1.2, now, 0.05);
       const curBar = Math.floor(stepIndex / 16) % 4;
-      ensurePad(cfg, curBar, cfg.rootsMidi[curBar] ?? 45);
+      ensurePad(tv ? { ...cfg, padWave: tv.padWave } : cfg, curBar, cfg.rootsMidi[curBar] ?? 45);
       if (!active) {
         active = true;
         nextNoteTime = now;

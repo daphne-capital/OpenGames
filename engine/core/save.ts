@@ -194,6 +194,10 @@ export type MetaProgressionSchemaId =
   | 'ability-gate-keys'
   | 'branching-endings'
   | 'prestige-reset'
+  | 'daily-streak-calendar'
+  | 'town-hub-rebuild'
+  | 'deck-relic-collection'
+  | 'season-ladder-elo'
   | 'custom';
 
 export interface MetaSaveBase {
@@ -214,6 +218,23 @@ export interface MetaSaveBase {
   readonly prestigeLevel?: number;
   readonly prestigeMultiplier?: number;
   readonly lifetimeEarned?: number;
+  readonly currentStreak?: number;
+  readonly bestStreak?: number;
+  readonly completedDays?: string[];
+  readonly lastCompletedDay?: string | null;
+  readonly hubTier?: number;
+  readonly buildings?: Record<string, number>;
+  readonly resources?: Record<string, number>;
+  readonly residents?: string[];
+  readonly unlockedCards?: string[];
+  readonly unlockedRelics?: string[];
+  readonly activeDeckIds?: string[];
+  readonly masteryCounts?: Record<string, number>;
+  readonly elo?: number;
+  readonly peakElo?: number;
+  readonly rankTier?: string;
+  readonly wins?: number;
+  readonly losses?: number;
 }
 
 export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
@@ -250,6 +271,43 @@ function buildMetaDefaults(metaProgression: string): MetaSaveBase {
         prestigeLevel: 0,
         prestigeMultiplier: 1,
         lifetimeEarned: 0,
+      };
+    case 'daily-streak-calendar':
+      return {
+        schema: 'daily-streak-calendar',
+        ...base,
+        currentStreak: 0,
+        bestStreak: 0,
+        completedDays: [],
+        lastCompletedDay: null,
+      };
+    case 'town-hub-rebuild':
+      return {
+        schema: 'town-hub-rebuild',
+        ...base,
+        hubTier: 1,
+        buildings: {},
+        resources: {},
+        residents: [],
+      };
+    case 'deck-relic-collection':
+      return {
+        schema: 'deck-relic-collection',
+        ...base,
+        unlockedCards: [],
+        unlockedRelics: [],
+        activeDeckIds: [],
+        masteryCounts: {},
+      };
+    case 'season-ladder-elo':
+      return {
+        schema: 'season-ladder-elo',
+        ...base,
+        elo: 1000,
+        peakElo: 1000,
+        rankTier: 'bronze',
+        wins: 0,
+        losses: 0,
       };
     default:
       return { schema: 'custom', ...base };

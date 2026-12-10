@@ -1,16 +1,12 @@
 /**
- * Extended Orthogonal Game Matrix Axes (Axes 6-16):
- * - Axis 6: Setting / World Universe (`SETTING_IDS`, 22 universes)
- * - Axis 7: Progression / Session Loop (`LOOP_STYLE_IDS`, 16 loops)
- * - Axis 8: Audio & Soundscape Direction (`AUDIO_STYLE_IDS`, 17 soundscapes)
- * - Axis 9: Physics & Simulation Model (`PHYSICS_MODEL_IDS`, 18 models)
- * - Axis 10: Player Structure (`PLAYER_MODE_IDS`, 10 modes)
- * - Axis 11: Difficulty & Pacing Curve (`DIFFICULTY_CURVE_IDS`, 9 curves)
- * - Axis 12: World Generation & Structure (`WORLD_GEN_IDS`, 11 structures)
- * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 14 HUD styles)
- * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 11 tones)
- * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 12 moods)
- * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 9 metas)
+ * Extended Orthogonal Game Matrix Axes (Axes 6-12; Axes 13-20 re-exported from `matrix-axes-ext.ts`):
+ * - Axis 6: Setting / World Universe (`SETTING_IDS`, 30 universes)
+ * - Axis 7: Progression / Session Loop (`LOOP_STYLE_IDS`, 21 loops)
+ * - Axis 8: Audio & Soundscape Direction (`AUDIO_STYLE_IDS`, 23 soundscapes)
+ * - Axis 9: Physics & Simulation Model (`PHYSICS_MODEL_IDS`, 23 models)
+ * - Axis 10: Player Structure (`PLAYER_MODE_IDS`, 13 modes)
+ * - Axis 11: Difficulty & Pacing Curve (`DIFFICULTY_CURVE_IDS`, 12 curves)
+ * - Axis 12: World Generation & Structure (`WORLD_GEN_IDS`, 15 structures)
  * Pure TypeScript data — zero DOM, Canvas, or Three.js dependencies.
  */
 
@@ -18,48 +14,23 @@ import type { ArtStyleId } from './art-recipes.ts';
 import type { GenreId, PlayStyleId } from './genre-catalog.ts';
 import {
   AUDIO_STYLE_IDS,
-  HUD_STYLE_IDS,
-  LIGHTING_MOOD_IDS,
-  META_PROGRESSION_IDS,
   RUNTIME_AUDIO_STYLES,
-  RUNTIME_LIGHTING_MOODS,
-  RUNTIME_META_DEFAULTS,
-  RUNTIME_TONE_SCALES,
-  TONE_IDS,
   isAudioStyleId,
-  isHudStyleId,
-  isLightingMoodId,
-  isMetaProgressionId,
-  isToneId,
   type AudioStyleId,
-  type HudStyleId,
-  type RuntimeLightingMood,
-  type ToneId,
 } from './runtime-recipes.ts';
-import type { LightingMoodId, MetaProgressionId, MusicMoodId, MusicTimbreId, SfxPresetId } from './types.ts';
+import type { MusicMoodId, MusicTimbreId, SfxPresetId } from './types.ts';
 
-export {
-  AUDIO_STYLE_IDS,
-  HUD_STYLE_IDS,
-  LIGHTING_MOOD_IDS,
-  META_PROGRESSION_IDS,
-  TONE_IDS,
-  isAudioStyleId,
-  isHudStyleId,
-  isLightingMoodId,
-  isMetaProgressionId,
-  isToneId,
-  type AudioStyleId,
-  type HudStyleId,
-  type ToneId,
-};
+export { AUDIO_STYLE_IDS, isAudioStyleId, type AudioStyleId };
 
 export const SETTING_IDS = [
   'sci-fi-space', 'cyberpunk-metro', 'high-fantasy', 'dark-medieval', 'modern-urban',
   'post-apocalyptic', 'historical-ancient', 'steampunk-clockwork', 'cozy-pastoral',
   'underwater-abyss', 'microscopic-bio', 'mythic-eastern', 'western-frontier',
   'horror-eldritch', 'abstract-geometric', 'pirate-maritime', 'noir-detective-1940s',
-  'solarpunk-botanical', 'prehistoric-primal', 'arctic-expedition', 'dreamcore-surreal', 'custom',
+  'solarpunk-botanical', 'prehistoric-primal', 'arctic-expedition', 'dreamcore-surreal',
+  'feudal-edo-japan', 'ancient-egypt-desert', 'mythic-olympus', 'suburban-1990s-nostalgia',
+  'alpine-mountain-peak', 'floating-sky-islands', 'biopunk-organic', 'miniature-backyard-insects',
+  'custom',
 ] as const;
 export type SettingId = (typeof SETTING_IDS)[number];
 
@@ -67,7 +38,8 @@ export const LOOP_STYLE_IDS = [
   'endless-score-chase', 'wave-survival', 'roguelike-run', 'stage-campaign', 'puzzle-pack',
   'match-versus', 'open-sandbox', 'narrative-chapters', 'daily-challenge', 'idle-prestige',
   'boss-rush', 'extraction-expedition', 'calendar-life-cycle', 'tournament-bracket',
-  'time-attack-trial', 'custom',
+  'time-attack-trial', 'heist-plan-execute', 'mystery-case-deduction', 'draft-then-autobattle',
+  'procedural-expedition-map', 'contract-gig-board', 'custom',
 ] as const;
 export type LoopStyleId = (typeof LOOP_STYLE_IDS)[number];
 
@@ -75,26 +47,30 @@ export const PHYSICS_MODEL_IDS = [
   'arcade-kinematic', 'platformer-gravity', 'topdown-steering', 'grid-discrete', 'hex-tactical',
   'rigid-bounce', 'vehicle-drift', 'flight-6dof', 'turn-state-machine', 'card-rule-engine',
   'fighting-frame-data', 'pinball-elastic', 'ballistic-trajectory', 'belt-graph-flow',
-  'fluid-buoyancy', 'cellular-automata', 'none', 'custom',
+  'fluid-buoyancy', 'cellular-automata', 'golf-putting-friction', 'grapple-pendulum',
+  'orbital-gravity-wells', 'buoyant-ship-sailing', 'cloth-rope-verlet', 'none', 'custom',
 ] as const;
 export type PhysicsModelId = (typeof PHYSICS_MODEL_IDS)[number];
 
 export const PLAYER_MODE_IDS = [
   'solo-endless', 'solo-campaign', 'vs-ai-duel', 'local-hotseat', 'local-coop-split',
-  'async-leaderboard', 'local-split-screen', 'local-versus-couch', 'party-squad-ai', 'custom',
+  'async-leaderboard', 'local-split-screen', 'local-versus-couch', 'party-squad-ai',
+  'one-vs-many-boss', 'asymmetric-coop-roles', 'battle-royale-ffa', 'custom',
 ] as const;
 export type PlayerModeId = (typeof PLAYER_MODE_IDS)[number];
 
 export const DIFFICULTY_CURVE_IDS = [
   'relaxed-cozy', 'steady-ramp', 'arcade-steep', 'punishing-precision', 'adaptive-dynamic',
-  'sandbox-peaceful', 'ascension-tiered', 'fair-puzzle-par', 'custom',
+  'sandbox-peaceful', 'ascension-tiered', 'fair-puzzle-par', 'rubber-band-arcade',
+  'puzzle-hint-graduated', 'risk-reward-greed', 'custom',
 ] as const;
 export type DifficultyCurveId = (typeof DIFFICULTY_CURVE_IDS)[number];
 
 export const WORLD_GEN_IDS = [
   'authored-levels', 'procedural-rooms', 'procedural-endless', 'open-chunked', 'arena-single',
   'board-seeded', 'branching-nodes', 'metroidvania-interconnected', 'overworld-plus-encounters',
-  'procedural-track-spline', 'custom',
+  'procedural-track-spline', 'island-archipelago', 'vertical-tower-floors',
+  'solar-system-sectors', 'infinite-chunk-biome', 'custom',
 ] as const;
 export type WorldGenId = (typeof WORLD_GEN_IDS)[number];
 
@@ -154,34 +130,6 @@ export interface WorldGenRecipe {
   readonly structureNote: string;
 }
 
-export interface HudStyleRecipe {
-  readonly id: HudStyleId;
-  readonly label: string;
-  readonly layoutCue: string;
-  readonly borderTreatment: string;
-}
-
-export interface ToneRecipe {
-  readonly id: ToneId;
-  readonly label: string;
-  readonly juiceScale: number;
-  readonly copyVoice: string;
-}
-
-export interface LightingMoodRecipe extends RuntimeLightingMood {
-  readonly id: LightingMoodId;
-  readonly label: string;
-}
-
-export interface MetaProgressionRecipe {
-  readonly id: MetaProgressionId;
-  readonly label: string;
-  readonly persistKeys: readonly string[];
-  readonly hudBadgeFormat: string;
-  readonly usesSaveStore: boolean;
-  readonly replayHook: string;
-}
-
 export const SETTING_RECIPES: Readonly<Record<SettingId, SettingRecipe>> = {
   'sci-fi-space': { id: 'sci-fi-space', label: 'Sci-Fi Deep Space', defaultArtStyle: 'orbital-hdr', defaultAudioStyle: 'synthwave-retro', propVocabulary: ['starfighter', 'asteroid', 'relay-beacon', 'plasma-core'], lightingCue: 'Rim-lit solar zenith against deep nebula' },
   'cyberpunk-metro': { id: 'cyberpunk-metro', label: 'Cyberpunk Metropolis', defaultArtStyle: 'neon-cyber', defaultAudioStyle: 'synthwave-retro', propVocabulary: ['holo-sign', 'drone', 'mag-rail', 'data-shard'], lightingCue: 'Rain-slick obsidian with selective cyan/magenta highlights' },
@@ -204,6 +152,14 @@ export const SETTING_RECIPES: Readonly<Record<SettingId, SettingRecipe>> = {
   'prehistoric-primal': { id: 'prehistoric-primal', label: 'Prehistoric Primal', defaultArtStyle: 'lowpoly-clay', defaultAudioStyle: 'tribal-percussive', propVocabulary: ['obsidian-spear', 'fern-canopy', 'volcanic-vent', 'megalith'], lightingCue: 'Amber volcanic haze under humid canopy sunbeams' },
   'arctic-expedition': { id: 'arctic-expedition', label: 'Arctic Polar Expedition', defaultArtStyle: 'watercolor-storybook', defaultAudioStyle: 'dark-ambient', propVocabulary: ['ice-ridge', 'research-tent', 'flare-beacon', 'sled-crate'], lightingCue: 'Crisp cerulean snow bounce against aurora-tinted twilight' },
   'dreamcore-surreal': { id: 'dreamcore-surreal', label: 'Dreamcore Liminal Surreal', defaultArtStyle: 'analog-vhs', defaultAudioStyle: 'dark-ambient', propVocabulary: ['floating-door', 'tiled-pool', 'cloud-pillar', 'crt-monolith'], lightingCue: 'Uncanny pastel twilight with soft VHS halation and distant fog' },
+  'feudal-edo-japan': { id: 'feudal-edo-japan', label: 'Feudal Edo Japan', defaultArtStyle: 'ukiyo-woodblock', defaultAudioStyle: 'eastern-pentatonic', propVocabulary: ['castle-keep', 'shoji-screen', 'cedar-bridge', 'tea-house'], lightingCue: 'Crisp autumn gold filtering through cedar eaves and mist' },
+  'ancient-egypt-desert': { id: 'ancient-egypt-desert', label: 'Ancient Egypt & Nile', defaultArtStyle: 'mosaic-byzantine', defaultAudioStyle: 'eastern-pentatonic', propVocabulary: ['obelisk', 'sandstone-pylon', 'scarab-altar', 'papyrus-barge'], lightingCue: 'Blazing desert zenith with lapis and gold temple inlays' },
+  'mythic-olympus': { id: 'mythic-olympus', label: 'Mythic Mount Olympus', defaultArtStyle: 'hand-painted-parchment', defaultAudioStyle: 'orchestral-epic', propVocabulary: ['marble-colonnade', 'laurel-brazier', 'bronze-aegis', 'cloud-plinth'], lightingCue: 'Radiant Aegean sky light over warm veined marble' },
+  'suburban-1990s-nostalgia': { id: 'suburban-1990s-nostalgia', label: '1990s Suburban Nostalgia', defaultArtStyle: 'risograph-duotone', defaultAudioStyle: 'funk-groove-bass', propVocabulary: ['skate-rail', 'corner-arcade', 'vhs-shelf', 'payphone'], lightingCue: 'Late-afternoon peach sky with warm sodium streetlight glow' },
+  'alpine-mountain-peak': { id: 'alpine-mountain-peak', label: 'Alpine Mountain Peak', defaultArtStyle: 'gouache-storybook', defaultAudioStyle: 'celtic-tavern', propVocabulary: ['rope-bridge', 'stone-cairn', 'pine-ridge', 'cable-gondola'], lightingCue: 'Thin crisp summit sunlight with cobalt glacial shadow fills' },
+  'floating-sky-islands': { id: 'floating-sky-islands', label: 'Floating Sky Islands', defaultArtStyle: 'cel-oceanic', defaultAudioStyle: 'orchestral-epic', propVocabulary: ['wind-mill', 'sky-dock', 'cloud-arch', 'aether-beacon'], lightingCue: 'Bright cerulean upper sky with soft cloud-deck rim bounce' },
+  'biopunk-organic': { id: 'biopunk-organic', label: 'Biopunk Organic Hive', defaultArtStyle: 'bioluminescent-abyss', defaultAudioStyle: 'ambient-space-drone', propVocabulary: ['chitin-vat', 'nerve-conduit', 'spore-pod', 'amber-sac'], lightingCue: 'Subsurface chartreuse glow pulsing through wet chitin shadows' },
+  'miniature-backyard-insects': { id: 'miniature-backyard-insects', label: 'Miniature Backyard Garden', defaultArtStyle: 'isometric-diorama', defaultAudioStyle: 'folk-acoustic', propVocabulary: ['acorn-cap', 'dew-drop', 'leaf-bridge', 'pebble-fort'], lightingCue: 'Dappled macro sunlight through towering grass blades' },
   custom: { id: 'custom', label: 'Custom Universe', defaultArtStyle: 'custom', defaultAudioStyle: 'custom', propVocabulary: ['focal-actor', 'landmark', 'objective', 'hazard'], lightingCue: 'Art-directed to match your game fiction' },
 };
 
@@ -223,32 +179,42 @@ export const LOOP_STYLE_RECIPES: Readonly<Record<LoopStyleId, LoopStyleRecipe>> 
   'calendar-life-cycle': { id: 'calendar-life-cycle', label: 'Seasonal Calendar Cycle', needsSaveStore: true, winCondition: 'Grow homestead, fulfill seasonal orders, and reach festival milestone', escalationCue: 'Day/season shifts unlock rare crops, weather events, and recipes' },
   'tournament-bracket': { id: 'tournament-bracket', label: 'Tournament Bracket', needsSaveStore: true, winCondition: 'Win quarterfinal, semifinal, and championship matches in sequence', escalationCue: 'Each bracket round raises rival skill and arena complexity' },
   'time-attack-trial': { id: 'time-attack-trial', label: 'Time Attack Trial', needsSaveStore: true, winCondition: 'Beat bronze/silver/gold split targets and personal ghost best', escalationCue: 'Checkpoints and chain boosts reward cleaner racing/platform lines' },
+  'heist-plan-execute': { id: 'heist-plan-execute', label: 'Heist Plan & Execute', needsSaveStore: true, winCondition: 'Scout security patrols, crack vault, and escape before lockdown', escalationCue: 'Alarm tier escalates guard patrols and laser grids after vault breach' },
+  'mystery-case-deduction': { id: 'mystery-case-deduction', label: 'Mystery Case Deduction', needsSaveStore: true, winCondition: 'Inspect scenes, link corroborating clues, and accuse the culprit', escalationCue: 'Later cases weave red herrings, timelines, and multi-suspect alibis' },
+  'draft-then-autobattle': { id: 'draft-then-autobattle', label: 'Draft & Auto-Battle', needsSaveStore: true, winCondition: 'Draft unit synergies between rounds to win 10-round gauntlet', escalationCue: 'Higher tiers unlock triple-merges, artifacts, and counter formations' },
+  'procedural-expedition-map': { id: 'procedural-expedition-map', label: 'Procedural Expedition Map', needsSaveStore: true, winCondition: 'Chart supply-managed routes across uncharted zones to final landmark', escalationCue: 'Fuel/morale tension rises with weather hazards and ambush nodes' },
+  'contract-gig-board': { id: 'contract-gig-board', label: 'Contract & Gig Board', needsSaveStore: true, winCondition: 'Accept tiered contracts, complete objectives, and upgrade gear at hub', escalationCue: 'Reputation unlocks hazard-modified high-payout elite contracts' },
   custom: { id: 'custom', label: 'Custom Progression Loop', needsSaveStore: false, winCondition: 'Custom win/gameover rules defined in DESIGN.md', escalationCue: 'Visible mechanical & visual evolution across 3 minutes' },
 };
 
-function makeAudioRecipe(id: AudioStyleId, label: string, sfxPalette: readonly SfxPresetId[]): AudioStyleRecipe {
-  const rt = RUNTIME_AUDIO_STYLES[id];
-  return { id, label, musicMood: rt.musicMood, bpm: rt.bpm, timbre: rt.timbre, sfxPalette, scaleHz: rt.scaleHz };
+function makeAudioRecipe(id: AudioStyleId, label: string): AudioStyleRecipe {
+  return { id, label, ...RUNTIME_AUDIO_STYLES[id] };
 }
 
 export const AUDIO_STYLE_RECIPES: Readonly<Record<AudioStyleId, AudioStyleRecipe>> = {
-  'arcade-synth': makeAudioRecipe('arcade-synth', 'Arcade Synth', ['shoot', 'hit', 'explosion', 'coin', 'powerup', 'dash', 'alarm']),
-  'chiptune-8bit': makeAudioRecipe('chiptune-8bit', '8-Bit Chiptune', ['jump', 'land', 'coin', 'powerup', 'hit', 'victory', 'gameover']),
-  'synthwave-retro': makeAudioRecipe('synthwave-retro', 'Synthwave Outrun', ['laser', 'dash', 'explosion', 'powerup', 'alarm', 'uiClick']),
-  'lofi-cozy': makeAudioRecipe('lofi-cozy', 'Cozy Lo-Fi', ['woodTap', 'chime', 'pageTurn', 'coin', 'uiHover', 'uiClick']),
-  'acoustic-tabletop': makeAudioRecipe('acoustic-tabletop', 'Acoustic Tabletop', ['cardFlip', 'woodTap', 'diceRoll', 'pageTurn', 'chime', 'swordClash']),
-  'dark-ambient': makeAudioRecipe('dark-ambient', 'Dark Ambient', ['footstep', 'swordClash', 'alarm', 'hit', 'chime', 'splash']),
-  'orchestral-epic': makeAudioRecipe('orchestral-epic', 'Heroic Fantasy', ['swordClash', 'chime', 'footstep', 'powerup', 'victory', 'gameover']),
-  'industrial-percussive': makeAudioRecipe('industrial-percussive', 'Industrial Mechanical', ['hit', 'explosion', 'shoot', 'alarm', 'dash', 'land']),
-  'minimal-foley': makeAudioRecipe('minimal-foley', 'Minimal Tactile Foley', ['woodTap', 'chime', 'splash', 'footstep', 'uiClick', 'uiHover']),
-  'silent-tactile': makeAudioRecipe('silent-tactile', 'No Music (Pure Tactile SFX)', ['woodTap', 'cardFlip', 'chime', 'pageTurn', 'uiClick']),
-  'jazz-noir': makeAudioRecipe('jazz-noir', 'Jazz Noir Brush', ['footstep', 'pageTurn', 'woodTap', 'uiClick', 'chime', 'alarm']),
-  'baroque-harpsichord': makeAudioRecipe('baroque-harpsichord', 'Baroque Harpsichord', ['swordClash', 'chime', 'pageTurn', 'cardFlip', 'victory', 'gameover']),
-  'folk-acoustic': makeAudioRecipe('folk-acoustic', 'Folk Acoustic Pluck', ['woodTap', 'splash', 'coin', 'chime', 'footstep', 'pageTurn']),
-  'eastern-pentatonic': makeAudioRecipe('eastern-pentatonic', 'Eastern Pentatonic', ['swordClash', 'chime', 'woodTap', 'dash', 'footstep', 'splash']),
-  'tribal-percussive': makeAudioRecipe('tribal-percussive', 'Tribal Percussive', ['hit', 'land', 'dash', 'explosion', 'alarm', 'powerup']),
-  'chiptune-16bit-fm': makeAudioRecipe('chiptune-16bit-fm', '16-Bit FM Synth', ['shoot', 'jump', 'coin', 'powerup', 'explosion', 'victory', 'gameover']),
-  custom: makeAudioRecipe('custom', 'Custom Soundscape', ['uiClick', 'chime', 'hit', 'victory', 'gameover']),
+  'arcade-synth': makeAudioRecipe('arcade-synth', 'Arcade Synth'),
+  'chiptune-8bit': makeAudioRecipe('chiptune-8bit', '8-Bit Chiptune'),
+  'synthwave-retro': makeAudioRecipe('synthwave-retro', 'Synthwave Outrun'),
+  'lofi-cozy': makeAudioRecipe('lofi-cozy', 'Cozy Lo-Fi'),
+  'acoustic-tabletop': makeAudioRecipe('acoustic-tabletop', 'Acoustic Tabletop'),
+  'dark-ambient': makeAudioRecipe('dark-ambient', 'Dark Ambient'),
+  'orchestral-epic': makeAudioRecipe('orchestral-epic', 'Heroic Fantasy'),
+  'industrial-percussive': makeAudioRecipe('industrial-percussive', 'Industrial Mechanical'),
+  'minimal-foley': makeAudioRecipe('minimal-foley', 'Minimal Tactile Foley'),
+  'silent-tactile': makeAudioRecipe('silent-tactile', 'No Music (Pure Tactile SFX)'),
+  'jazz-noir': makeAudioRecipe('jazz-noir', 'Jazz Noir Brush'),
+  'baroque-harpsichord': makeAudioRecipe('baroque-harpsichord', 'Baroque Harpsichord'),
+  'folk-acoustic': makeAudioRecipe('folk-acoustic', 'Folk Acoustic Pluck'),
+  'eastern-pentatonic': makeAudioRecipe('eastern-pentatonic', 'Eastern Pentatonic'),
+  'tribal-percussive': makeAudioRecipe('tribal-percussive', 'Tribal Percussive'),
+  'chiptune-16bit-fm': makeAudioRecipe('chiptune-16bit-fm', '16-Bit FM Synth'),
+  'synthwave-arp': makeAudioRecipe('synthwave-arp', 'Synthwave Arpeggiator'),
+  'cathedral-organ': makeAudioRecipe('cathedral-organ', 'Cathedral Pipe Organ'),
+  'bossa-lounge': makeAudioRecipe('bossa-lounge', 'Bossa Electric Lounge'),
+  'celtic-tavern': makeAudioRecipe('celtic-tavern', 'Celtic Tavern Acoustic'),
+  'ambient-space-drone': makeAudioRecipe('ambient-space-drone', 'Ambient Space Pad'),
+  'funk-groove-bass': makeAudioRecipe('funk-groove-bass', 'Funk Groove & Keys'),
+  custom: makeAudioRecipe('custom', 'Custom Soundscape'),
 };
 
 export const PHYSICS_MODEL_RECIPES: Readonly<Record<PhysicsModelId, PhysicsModelRecipe>> = {
@@ -268,6 +234,11 @@ export const PHYSICS_MODEL_RECIPES: Readonly<Record<PhysicsModelId, PhysicsModel
   'belt-graph-flow': { id: 'belt-graph-flow', label: 'Conveyor Belt & Graph Flow', primitives: ['findPathGrid', 'createRegistry', 'SpatialHash2D'] },
   'fluid-buoyancy': { id: 'fluid-buoyancy', label: 'Buoyancy, Current & Line Tension', primitives: ['springStep', 'normalizeSafe2D', 'createJuice'] },
   'cellular-automata': { id: 'cellular-automata', label: 'Falling-Sand & Cellular Automata', primitives: ['Tilemap2D', 'createRng', 'SpatialHash2D'] },
+  'golf-putting-friction': { id: 'golf-putting-friction', label: 'Golf Slope & Rolling Friction', primitives: ['normalizeSafe2D', 'overlapCircleAABB2D', 'sweepAABB2D'] },
+  'grapple-pendulum': { id: 'grapple-pendulum', label: 'Grapple Hook & Pendulum Arc', primitives: ['normalizeSafe2D', 'springStep', 'CharacterMover2D'] },
+  'orbital-gravity-wells': { id: 'orbital-gravity-wells', label: 'Orbital N-Body Gravity Wells', primitives: ['normalizeSafe2D', 'overlapCircle2D', 'Pool'] },
+  'buoyant-ship-sailing': { id: 'buoyant-ship-sailing', label: 'Naval Wind Tack & Wave Buoyancy', primitives: ['normalizeSafe2D', 'springStep', 'SpatialHash2D'] },
+  'cloth-rope-verlet': { id: 'cloth-rope-verlet', label: 'Verlet Rope & Soft-Cloth Constraints', primitives: ['normalizeSafe2D', 'springStep', 'overlapCircle2D'] },
   none: { id: 'none', label: 'Pure State / Narrative Logic', primitives: ['createFsm', 'createSaveStore'] },
   custom: { id: 'custom', label: 'Custom Simulation Model', primitives: ['defineGame', 'createRng'] },
 };
@@ -282,6 +253,9 @@ export const PLAYER_MODE_RECIPES: Readonly<Record<PlayerModeId, PlayerModeRecipe
   'local-split-screen': { id: 'local-split-screen', label: 'Local Split-Screen 2P', supportsMultiplayer: true, botRole: 'Dual-viewport P1 verification bot + P2 rival/partner AI' },
   'local-versus-couch': { id: 'local-versus-couch', label: 'Local Couch Versus (2-4P)', supportsMultiplayer: true, botRole: 'Multi-seat arena AI + automated P1 verification bot' },
   'party-squad-ai': { id: 'party-squad-ai', label: 'Player + AI Squad Party', supportsMultiplayer: false, botRole: 'Autonomous companion AI squad + P1 verification bot' },
+  'one-vs-many-boss': { id: 'one-vs-many-boss', label: '1-vs-Many Asymmetric Boss', supportsMultiplayer: true, botRole: 'Coordinated hunter squad AI + P1 verification bot' },
+  'asymmetric-coop-roles': { id: 'asymmetric-coop-roles', label: 'Asymmetric Role Co-op', supportsMultiplayer: true, botRole: 'Specialist partner AI covering complementary role + P1 bot' },
+  'battle-royale-ffa': { id: 'battle-royale-ffa', label: 'Battle Royale Free-For-All', supportsMultiplayer: false, botRole: 'Multi-rival survival AI + P1 verification bot' },
   custom: { id: 'custom', label: 'Custom Player Structure', supportsMultiplayer: false, botRole: 'Automated verification bot via botInput' },
 };
 
@@ -294,6 +268,9 @@ export const DIFFICULTY_CURVE_RECIPES: Readonly<Record<DifficultyCurveId, Diffic
   'sandbox-peaceful': { id: 'sandbox-peaceful', label: 'Sandbox Peaceful', telegraphMinSec: 0.80, hurtboxScale: 0.75, allowUndo: true, pacingNote: 'Zero fail-state stress; focus on mastery, creativity, and score goals' },
   'ascension-tiered': { id: 'ascension-tiered', label: 'Ascension Heat Tiers', telegraphMinSec: 0.58, hurtboxScale: 0.76, allowUndo: false, pacingNote: 'Stackable opt-in heat modifiers unlock after each clear' },
   'fair-puzzle-par': { id: 'fair-puzzle-par', label: 'Fair Puzzle Par Mastery', telegraphMinSec: 0.85, hurtboxScale: 0.8, allowUndo: true, pacingNote: 'Solvable boards with optional par-move gold star challenges' },
+  'rubber-band-arcade': { id: 'rubber-band-arcade', label: 'Rubber-Band Arcade', telegraphMinSec: 0.58, hurtboxScale: 0.78, allowUndo: false, pacingNote: 'Tight pack competition keeping races and duels photo-finish close' },
+  'puzzle-hint-graduated': { id: 'puzzle-hint-graduated', label: 'Graduated Puzzle Hints', telegraphMinSec: 0.85, hurtboxScale: 0.8, allowUndo: true, pacingNote: 'Non-punitive nudge -> region highlight -> step reveal hint ladder' },
+  'risk-reward-greed': { id: 'risk-reward-greed', label: 'Risk-Reward Greed Escalation', telegraphMinSec: 0.55, hurtboxScale: 0.76, allowUndo: false, pacingNote: 'Players choose when to push deeper for multipliers or bank safely' },
   custom: { id: 'custom', label: 'Custom Pacing Curve', telegraphMinSec: 0.55, hurtboxScale: 0.78, allowUndo: false, pacingNote: 'Bespoke difficulty curve documented in DESIGN.md' },
 };
 
@@ -308,77 +285,11 @@ export const WORLD_GEN_RECIPES: Readonly<Record<WorldGenId, WorldGenRecipe>> = {
   'metroidvania-interconnected': { id: 'metroidvania-interconnected', label: 'Interconnected Ability-Gated Map', primitives: ['Tilemap2D', 'createRegistry', 'createSaveStore'], structureNote: 'Looping biome sectors unlocked via traversal abilities and shortcuts' },
   'overworld-plus-encounters': { id: 'overworld-plus-encounters', label: 'Overworld + Tactical Encounters', primitives: ['findPathGrid', 'createRegistry', 'createFsm'], structureNote: 'Explorable overworld transitioning into focused combat/event scenes' },
   'procedural-track-spline': { id: 'procedural-track-spline', label: 'Procedural Track / Rail Spline', primitives: ['createRng', 'Pool'], structureNote: 'Deterministic spline circuit or rail corridor with landmark gates' },
+  'island-archipelago': { id: 'island-archipelago', label: 'Sea Island Archipelago', primitives: ['createRng', 'SpatialHash2D', 'findPathGrid'], structureNote: 'Charted island chain with ports, currents, and sea-lane encounters' },
+  'vertical-tower-floors': { id: 'vertical-tower-floors', label: 'Vertical Tower Ascent', primitives: ['createRng', 'createRegistry'], structureNote: 'Stacked floor climbs with rising hazards and landmark boss decks' },
+  'solar-system-sectors': { id: 'solar-system-sectors', label: 'Solar System Sectors', primitives: ['createRng', 'createRegistry'], structureNote: 'Jump-linked orbital sectors with gravity wells, stations, and nebulae' },
+  'infinite-chunk-biome': { id: 'infinite-chunk-biome', label: 'Infinite Seeded Biome Chunks', primitives: ['createRng', 'SpatialHash2D', 'Tilemap2D'], structureNote: 'Noise-driven infinite terrain streaming distinct resource biomes' },
   custom: { id: 'custom', label: 'Custom World Structure', primitives: ['createRng'], structureNote: 'Custom world layout defined in src/content/' },
-};
-
-export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
-  'cockpit-mfd': { id: 'cockpit-mfd', label: 'Cockpit MFD', layoutCue: 'Corner segmented hull/shield gauges + tabular telemetry strip', borderTreatment: 'Chamfered glass bezel with hairline cyan/amber accents' },
-  'parchment-ribbon': { id: 'parchment-ribbon', label: 'Illuminated Parchment Ribbon', layoutCue: 'Top vellum header scrolls + wax-seal action badges', borderTreatment: 'Double-ruled sepia ink borders with serif numerals' },
-  'minimal-floating': { id: 'minimal-floating', label: 'Minimal Floating Numerals', layoutCue: 'Ultra-clean corner counters with generous open playfield sightlines', borderTreatment: 'Crisp hairline or shadow-only framing' },
-  'arcade-marquee': { id: 'arcade-marquee', label: 'Arcade Marquee Bar', layoutCue: 'Bold high-contrast score/combo/lives strip with kinetic popups', borderTreatment: 'Vibrant accent underline + chunky tabular counters' },
-  'tactical-bezel': { id: 'tactical-bezel', label: 'Tactical Command Bezel', layoutCue: 'Compact resource rail + turn/wave order bar + contextual tooltip', borderTreatment: 'Riveted slate or brass framing with crisp dividers' },
-  'pixel-frame': { id: 'pixel-frame', label: 'Crisp Pixel Frame', layoutCue: 'Integer-snapped heart/pip meters + monospace counters', borderTreatment: '2px stepped pixel double-border with zero blur' },
-  'storybook-banner': { id: 'storybook-banner', label: 'Storybook Ribbon Banner', layoutCue: 'Soft pill cards with botanical/emblem icons & gentle hover lift', borderTreatment: 'Warm rounded paper borders with soft drop shadow' },
-  'diegetic-world': { id: 'diegetic-world', label: 'Diegetic In-World Meters', layoutCue: 'World-space health arcs, charge rings, and minimal corner score', borderTreatment: 'Integrated visual indicators over minimal corner controls' },
-  'typewriter-dossier': { id: 'typewriter-dossier', label: 'Noir Typewriter Dossier', layoutCue: 'Manila case tabs, stamped evidence tags, and typewriter monospace', borderTreatment: 'Paper-clipped card stock with red ink rubber-stamp accents' },
-  'comic-speech': { id: 'comic-speech', label: 'Comic Panel & Callouts', layoutCue: 'Angled caption boxes, halftone health meters, and kinetic SFX bursts', borderTreatment: 'Heavy 2.5px ink borders with hard offset drop shadows' },
-  'rpg-spellbook': { id: 'rpg-spellbook', label: 'RPG Party & Spellbook Bar', layoutCue: 'Bottom party portraits, MP/HP bars, and hotbar skill medallions', borderTreatment: 'Filigree metallic corners over deep velvet/parchment trays' },
-  'broadcast-scoreboard': { id: 'broadcast-scoreboard', label: 'Sports Broadcast Scorebug', layoutCue: 'Top-center TV match clock, team crests, and lap/split ticker', borderTreatment: 'Skewed broadcast chyron bars with bold tabular numerals' },
-  'crt-terminal': { id: 'crt-terminal', label: 'Phosphor CRT Terminal', layoutCue: 'Monospace command readouts, bracketed meters, and scanline status bar', borderTreatment: 'Phosphor hairline frame with subtle corner telemetry ticks' },
-  custom: { id: 'custom', label: 'Custom World-Themed HUD', layoutCue: 'Bespoke mountHud tailored to the game fiction', borderTreatment: 'Matched to meta.artStyle CSS variables' },
-};
-
-function makeToneRecipe(id: ToneId, label: string, copyVoice: string): ToneRecipe {
-  return { id, label, juiceScale: RUNTIME_TONE_SCALES[id], copyVoice };
-}
-
-export const TONE_RECIPES: Readonly<Record<ToneId, ToneRecipe>> = {
-  'heroic-epic': makeToneRecipe('heroic-epic', 'Heroic & Epic', 'Bold mythic callouts and triumphant victory fanfare'),
-  'cozy-wholesome': makeToneRecipe('cozy-wholesome', 'Cozy & Wholesome', 'Warm, gentle encouragement with soft bouncy feedback'),
-  'tense-suspense': makeToneRecipe('tense-suspense', 'Tense & Atmospheric', 'Sparse, ominous alerts and restrained high-contrast cues'),
-  'whimsical-playful': makeToneRecipe('whimsical-playful', 'Whimsical & Playful', 'Cheerful squash-stretch energy and witty milestone popups'),
-  'gritty-tactical': makeToneRecipe('gritty-tactical', 'Gritty & Tactical', 'Crisp military/command brevity with exact numerical telemetry'),
-  'melancholic-poetic': makeToneRecipe('melancholic-poetic', 'Melancholic & Poetic', 'Evocative, unhurried phrasing with lingering harmonic resonance'),
-  'arcade-kinetic': makeToneRecipe('arcade-kinetic', 'Arcade Kinetic', 'Punchy combo callouts, hitstop impact, and crisp score multipliers'),
-  'satirical-absurd': makeToneRecipe('satirical-absurd', 'Satirical & Absurd', 'Deadpan comedic quips, exaggerated physics gags, and sly parody'),
-  'cerebral-clinical': makeToneRecipe('cerebral-clinical', 'Cerebral & Clinical', 'Clean analytical feedback, sparse minimalist cues, and crisp precision'),
-  'campy-pulp': makeToneRecipe('campy-pulp', 'Campy Pulp Adventure', 'Dramatic B-movie exclamation banners and flamboyant comic flair'),
-  custom: makeToneRecipe('custom', 'Custom Narrative Tone', 'Bespoke voice and feedback pacing defined in DESIGN.md'),
-};
-
-function makeLightingRecipe(id: LightingMoodId, label: string): LightingMoodRecipe {
-  return { id, label, ...RUNTIME_LIGHTING_MOODS[id] };
-}
-
-export const LIGHTING_MOOD_RECIPES: Readonly<Record<LightingMoodId, LightingMoodRecipe>> = {
-  'golden-hour': makeLightingRecipe('golden-hour', 'Golden Hour Amber'),
-  'noir-chiaroscuro': makeLightingRecipe('noir-chiaroscuro', 'Noir Chiaroscuro'),
-  'overcast-mist': makeLightingRecipe('overcast-mist', 'Overcast Diffused Mist'),
-  'neon-night': makeLightingRecipe('neon-night', 'Neon Rain Night'),
-  'candlelit-warm': makeLightingRecipe('candlelit-warm', 'Candlelit Hearth Warmth'),
-  'harsh-desert': makeLightingRecipe('harsh-desert', 'Harsh Sunlit Desert'),
-  'abyssal-biolum': makeLightingRecipe('abyssal-biolum', 'Abyssal Bioluminescence'),
-  'moonlit-silver': makeLightingRecipe('moonlit-silver', 'Moonlit Silver Dusk'),
-  'storm-electric': makeLightingRecipe('storm-electric', 'Electric Storm Squall'),
-  'dawn-pastel': makeLightingRecipe('dawn-pastel', 'Soft Pastel Dawn'),
-  'studio-flat': makeLightingRecipe('studio-flat', 'Clean Flat Studio'),
-  custom: makeLightingRecipe('custom', 'Custom Lighting Mood'),
-};
-
-function makeMetaRecipe(id: MetaProgressionId, label: string, replayHook: string): MetaProgressionRecipe {
-  return { id, label, ...RUNTIME_META_DEFAULTS[id], replayHook };
-}
-
-export const META_PROGRESSION_RECIPES: Readonly<Record<MetaProgressionId, MetaProgressionRecipe>> = {
-  'score-only': makeMetaRecipe('score-only', 'Pure Arcade Score Chase', 'Beat personal high score and combo rank with clean arcade resets'),
-  'star-rating-mastery': makeMetaRecipe('star-rating-mastery', '3-Star Stage Mastery', 'Replay stages to earn all stars, par moves, and gold split medals'),
-  'meta-currency-shop': makeMetaRecipe('meta-currency-shop', 'Persistent Upgrade Shop', 'Bank run shards between attempts to unlock permanent gear & perks'),
-  'unlock-codex': makeMetaRecipe('unlock-codex', 'Discovery Codex & Compendium', 'Catalog rare creatures, relics, recipes, or fish across sessions'),
-  'skill-tree-rpg': makeMetaRecipe('skill-tree-rpg', 'XP & Skill Tree Growth', 'Level up attributes and specialize build branches across encounters'),
-  'ability-gate-keys': makeMetaRecipe('ability-gate-keys', 'Ability Gates & Key Relics', 'Acquire traversal relics that open secret rooms and shortcut loops'),
-  'branching-endings': makeMetaRecipe('branching-endings', 'Branching Story Endings', 'Replay chapters with new choices to uncover alternate routes & clues'),
-  'prestige-reset': makeMetaRecipe('prestige-reset', 'Prestige Ascension Loop', 'Reset economy milestones for compounding permanent prestige multipliers'),
-  custom: makeMetaRecipe('custom', 'Custom Meta-Progression', 'Bespoke cross-session persistence defined in DESIGN.md'),
 };
 
 const SETTING_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(SETTING_IDS);
@@ -398,18 +309,6 @@ export function isWorldGenId(v: string | undefined | null): v is WorldGenId { re
 export function getAudioStyleRecipe(audioStyle?: AudioStyleId | string | null): AudioStyleRecipe {
   return isAudioStyleId(audioStyle) ? AUDIO_STYLE_RECIPES[audioStyle] : AUDIO_STYLE_RECIPES.custom;
 }
-export function getHudStyleRecipe(hudStyle?: HudStyleId | string | null): HudStyleRecipe {
-  return isHudStyleId(hudStyle) ? HUD_STYLE_RECIPES[hudStyle] : HUD_STYLE_RECIPES.custom;
-}
-export function getToneRecipe(tone?: ToneId | string | null): ToneRecipe {
-  return isToneId(tone) ? TONE_RECIPES[tone] : TONE_RECIPES.custom;
-}
-export function getLightingMoodRecipe(mood?: LightingMoodId | string | null): LightingMoodRecipe {
-  return isLightingMoodId(mood) ? LIGHTING_MOOD_RECIPES[mood] : LIGHTING_MOOD_RECIPES.custom;
-}
-export function getMetaProgressionRecipe(meta?: MetaProgressionId | string | null): MetaProgressionRecipe {
-  return isMetaProgressionId(meta) ? META_PROGRESSION_RECIPES[meta] : META_PROGRESSION_RECIPES.custom;
-}
 
 const GENRE_DEFAULT_SETTING: Readonly<Record<GenreId, SettingId>> = {
   'action-survivor': 'cyberpunk-metro', 'shmup-bullet-hell': 'sci-fi-space', 'brawler-beatemup': 'modern-urban',
@@ -427,6 +326,10 @@ const GENRE_DEFAULT_SETTING: Readonly<Record<GenreId, SettingId>> = {
   'dungeon-crawler-fp': 'dark-medieval', 'rail-shooter': 'sci-fi-space', 'action-rpg-soulslike': 'dark-medieval',
   'mech-vehicular-combat': 'post-apocalyptic', 'party-minigame': 'modern-urban', 'fishing-foraging-cozy': 'cozy-pastoral',
   'casino-dice-roguelike': 'noir-detective-1940s', 'turn-based-jrpg': 'high-fantasy', 'artillery-trajectory': 'western-frontier',
+  'sokoban-push-puzzle': 'steampunk-clockwork', 'falling-block-arcade': 'abstract-geometric', 'nonogram-logic': 'cozy-pastoral',
+  'mahjong-tile-match': 'feudal-edo-japan', 'golf-precision': 'cozy-pastoral', 'typing-combat': 'cyberpunk-metro',
+  'shopkeeper-merchant': 'high-fantasy', 'colony-management': 'alpine-mountain-peak', 'naval-maritime-combat': 'pirate-maritime',
+  'skate-trick-arcade': 'suburban-1990s-nostalgia', 'hidden-object-seek': 'noir-detective-1940s', 'heist-caper-tactics': 'modern-urban',
   custom: 'custom',
 };
 
@@ -441,15 +344,19 @@ const GENRE_DEFAULT_LOOP: Readonly<Record<GenreId, LoopStyleId>> = {
   'sports-arcade': 'match-versus', 'sandbox-creative': 'open-sandbox', 'horror-stealth': 'stage-campaign',
   'fighting-duel': 'match-versus', 'auto-battler': 'roguelike-run', 'survival-crafting': 'open-sandbox',
   'mystery-detective': 'narrative-chapters', 'arcade-pinball-breaker': 'endless-score-chase',
-  'factory-automation': 'open-sandbox',
-  'farming-life-sim': 'calendar-life-cycle', 'cooking-time-mgmt': 'stage-campaign', 'creature-collector': 'stage-campaign',
-  'escape-room-adventure': 'puzzle-pack', 'dungeon-crawler-fp': 'roguelike-run', 'rail-shooter': 'stage-campaign',
-  'action-rpg-soulslike': 'boss-rush', 'mech-vehicular-combat': 'wave-survival', 'party-minigame': 'tournament-bracket',
-  'fishing-foraging-cozy': 'calendar-life-cycle', 'casino-dice-roguelike': 'roguelike-run', 'turn-based-jrpg': 'stage-campaign',
-  'artillery-trajectory': 'match-versus', custom: 'custom',
+  'factory-automation': 'open-sandbox', 'farming-life-sim': 'calendar-life-cycle', 'cooking-time-mgmt': 'stage-campaign',
+  'creature-collector': 'stage-campaign', 'escape-room-adventure': 'puzzle-pack', 'dungeon-crawler-fp': 'roguelike-run',
+  'rail-shooter': 'stage-campaign', 'action-rpg-soulslike': 'boss-rush', 'mech-vehicular-combat': 'wave-survival',
+  'party-minigame': 'tournament-bracket', 'fishing-foraging-cozy': 'calendar-life-cycle',
+  'casino-dice-roguelike': 'roguelike-run', 'turn-based-jrpg': 'stage-campaign', 'artillery-trajectory': 'match-versus',
+  'sokoban-push-puzzle': 'puzzle-pack', 'falling-block-arcade': 'endless-score-chase', 'nonogram-logic': 'puzzle-pack',
+  'mahjong-tile-match': 'puzzle-pack', 'golf-precision': 'stage-campaign', 'typing-combat': 'wave-survival',
+  'shopkeeper-merchant': 'calendar-life-cycle', 'colony-management': 'open-sandbox', 'naval-maritime-combat': 'procedural-expedition-map',
+  'skate-trick-arcade': 'time-attack-trial', 'hidden-object-seek': 'mystery-case-deduction', 'heist-caper-tactics': 'heist-plan-execute',
+  custom: 'custom',
 };
 
-const ART_DEFAULT_AUDIO: Partial<Record<ArtStyleId, AudioStyleId>> = {
+const ART_DEFAULT_AUDIO: Readonly<Record<ArtStyleId, AudioStyleId | undefined>> = {
   'neon-cyber': 'synthwave-retro', 'sunny-stylized': 'chiptune-8bit', 'retro-crt': 'chiptune-8bit',
   'tactical-clean': 'arcade-synth', 'orbital-hdr': 'synthwave-retro', 'pixel-8bit': 'chiptune-8bit',
   'pixel-16bit': 'chiptune-16bit-fm', 'hand-painted-parchment': 'acoustic-tabletop', 'watercolor-storybook': 'lofi-cozy',
@@ -463,6 +370,10 @@ const ART_DEFAULT_AUDIO: Partial<Record<ArtStyleId, AudioStyleId>> = {
   'art-deco-gilded': 'jazz-noir', 'blueprint-schematic': 'minimal-foley', 'chalkboard-sketch': 'lofi-cozy',
   'bioluminescent-abyss': 'dark-ambient', 'botanical-herbarium': 'folk-acoustic', 'embroidered-textile': 'folk-acoustic',
   'mosaic-byzantine': 'baroque-harpsichord', 'steampunk-brass': 'baroque-harpsichord', 'analog-vhs': 'synthwave-retro',
+  'y2k-liquid-chrome': 'synthwave-arp', 'risograph-duotone': 'lofi-cozy', 'cel-oceanic': 'bossa-lounge',
+  'tarot-occult': 'cathedral-organ', 'paper-theater': 'baroque-harpsichord', 'brutalist-concrete': 'industrial-percussive',
+  'vector-wireframe': 'arcade-synth', 'gouache-storybook': 'celtic-tavern', 'kawaii-sticker': 'bossa-lounge',
+  'frosted-glass': 'ambient-space-drone', 'isometric-pixel': 'chiptune-16bit-fm', custom: undefined,
 };
 
 export function inferSettingForGenre(genre: GenreId): SettingId { return GENRE_DEFAULT_SETTING[genre]; }
@@ -479,35 +390,42 @@ export function inferPhysicsForGenreAndPlay(genre: GenreId, play: PlayStyleId): 
   if (genre === 'artillery-trajectory') return 'ballistic-trajectory';
   if (genre === 'arcade-pinball-breaker') return 'pinball-elastic';
   if (genre === 'fishing-foraging-cozy') return 'fluid-buoyancy';
+  if (genre === 'golf-precision') return 'golf-putting-friction';
+  if (genre === 'naval-maritime-combat') return 'buoyant-ship-sailing';
+  if (genre === 'skate-trick-arcade') return 'platformer-gravity';
+  if (genre === 'sokoban-push-puzzle' || genre === 'falling-block-arcade' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'colony-management' || genre === 'heist-caper-tactics') return 'grid-discrete';
   if (genre === 'fighting-duel' && play === 'fighting-command') return 'fighting-frame-data';
   if (genre === 'tactical-srpg' || genre === 'board-tabletop') return 'hex-tactical';
   if (genre === 'physics-contraption' || genre === 'sports-arcade') return 'rigid-bounce';
-  if (genre === 'visual-novel-narrative' || genre === 'tycoon-idle' || genre === 'word-trivia' || genre === 'mystery-detective' || genre === 'escape-room-adventure') return 'none';
+  if (genre === 'visual-novel-narrative' || genre === 'tycoon-idle' || genre === 'word-trivia' || genre === 'mystery-detective' || genre === 'escape-room-adventure' || genre === 'typing-combat' || genre === 'shopkeeper-merchant' || genre === 'hidden-object-seek') return 'none';
   if (play === 'precision-platformer') return 'platformer-gravity';
   if (play === 'fighting-command') return 'fighting-frame-data';
-  if (play === 'grid-step-turn') return 'grid-discrete';
+  if (play === 'physics-slingshot') return 'ballistic-trajectory';
+  if (play === 'grid-step-turn' || play === 'command-queue-program') return 'grid-discrete';
   if (play === 'turn-based') return 'turn-state-machine';
   if (play === 'pointer-tactile' || play === 'realtime-with-pause') return 'grid-discrete';
-  if (play === 'twin-stick-aim') return 'topdown-steering';
+  if (play === 'twin-stick-aim' || play === 'stealth-line-of-sight') return 'topdown-steering';
   if (genre === 'custom') return 'custom';
   return 'arcade-kinematic';
 }
 
 export function inferPlayerModeForGenre(genre: GenreId, loop: LoopStyleId): PlayerModeId {
   if (genre === 'party-minigame') return 'local-versus-couch';
-  if (genre === 'turn-based-jrpg' || genre === 'creature-collector') return 'party-squad-ai';
+  if (genre === 'turn-based-jrpg' || genre === 'creature-collector' || genre === 'heist-caper-tactics') return 'party-squad-ai';
   if (genre === 'fighting-duel' || genre === 'sports-arcade' || genre === 'board-tabletop' || genre === 'rts-4x' || genre === 'artillery-trajectory') return 'vs-ai-duel';
-  if (loop === 'time-attack-trial' || loop === 'daily-challenge') return 'async-leaderboard';
-  if (loop === 'endless-score-chase') return 'solo-endless';
+  if (loop === 'time-attack-trial' || loop === 'daily-challenge' || genre === 'golf-precision' || genre === 'skate-trick-arcade') return 'async-leaderboard';
+  if (loop === 'endless-score-chase' || genre === 'falling-block-arcade') return 'solo-endless';
   if (genre === 'custom') return 'custom';
   return 'solo-campaign';
 }
 
 export function inferDifficultyForGenreAndLoop(genre: GenreId, loop: LoopStyleId): DifficultyCurveId {
   if (genre === 'sandbox-creative' || genre === 'visual-novel-narrative' || genre === 'tycoon-idle' || genre === 'farming-life-sim' || genre === 'fishing-foraging-cozy') return 'sandbox-peaceful';
-  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'escape-room-adventure') return 'fair-puzzle-par';
-  if (genre === 'city-base-builder' || genre === 'factory-automation') return 'relaxed-cozy';
+  if (genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'hidden-object-seek') return 'puzzle-hint-graduated';
+  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'escape-room-adventure' || genre === 'sokoban-push-puzzle' || genre === 'golf-precision') return 'fair-puzzle-par';
+  if (genre === 'city-base-builder' || genre === 'factory-automation' || genre === 'shopkeeper-merchant' || genre === 'colony-management') return 'relaxed-cozy';
   if (genre === 'shmup-bullet-hell' || genre === 'fighting-duel' || genre === 'rhythm-music' || genre === 'action-rpg-soulslike') return 'punishing-precision';
+  if (genre === 'heist-caper-tactics' || loop === 'extraction-expedition' || loop === 'heist-plan-execute') return 'risk-reward-greed';
   if (loop === 'roguelike-run' && (genre === 'casino-dice-roguelike' || genre === 'auto-battler')) return 'ascension-tiered';
   if (loop === 'endless-score-chase' || loop === 'wave-survival') return 'arcade-steep';
   if (genre === 'custom') return 'custom';
@@ -515,71 +433,18 @@ export function inferDifficultyForGenreAndLoop(genre: GenreId, loop: LoopStyleId
 }
 
 export function inferWorldGenForGenreAndLoop(genre: GenreId, loop: LoopStyleId): WorldGenId {
-  if (genre === 'card-deckbuilder' || genre === 'casino-dice-roguelike') return 'branching-nodes';
+  if (genre === 'naval-maritime-combat') return 'island-archipelago';
+  if (genre === 'card-deckbuilder' || genre === 'casino-dice-roguelike' || loop === 'procedural-expedition-map') return 'branching-nodes';
+  if (genre === 'colony-management') return 'infinite-chunk-biome';
   if (genre === 'topdown-rpg-roguelike' || genre === 'dungeon-crawler-fp') return 'procedural-rooms';
   if (genre === 'creature-collector' || genre === 'turn-based-jrpg') return 'overworld-plus-encounters';
   if (genre === 'racing-driving' || genre === 'rail-shooter') return 'procedural-track-spline';
-  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'board-tabletop') return 'board-seeded';
+  if (genre === 'puzzle-match-logic' || genre === 'word-trivia' || genre === 'board-tabletop' || genre === 'falling-block-arcade' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match') return 'board-seeded';
   if (genre === 'sandbox-creative' || genre === 'city-base-builder' || genre === 'factory-automation' || genre === 'farming-life-sim') return 'open-chunked';
-  if (genre === 'action-survivor' || genre === 'fighting-duel' || genre === 'sports-arcade' || genre === 'party-minigame') return 'arena-single';
+  if (genre === 'action-survivor' || genre === 'fighting-duel' || genre === 'sports-arcade' || genre === 'party-minigame' || genre === 'shopkeeper-merchant' || genre === 'typing-combat') return 'arena-single';
   if (loop === 'endless-score-chase') return 'procedural-endless';
   if (genre === 'custom') return 'custom';
   return 'authored-levels';
 }
 
-export function inferHudStyleForArtAndGenre(art: ArtStyleId, genre: GenreId): HudStyleId {
-  if (art === 'retro-crt' || art === 'analog-vhs' || art === 'blueprint-schematic') return 'crt-terminal';
-  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'monochrome-1bit' || art === 'retro-gb-4shade') return 'pixel-frame';
-  if (art === 'comic-halftone' || art === 'rubberhose-1930s') return 'comic-speech';
-  if (genre === 'mystery-detective' || genre === 'escape-room-adventure') return 'typewriter-dossier';
-  if (genre === 'sports-arcade' || genre === 'racing-driving') return 'broadcast-scoreboard';
-  if (genre === 'turn-based-jrpg' || genre === 'dungeon-crawler-fp' || genre === 'creature-collector') return 'rpg-spellbook';
-  if (art === 'hand-painted-parchment' || art === 'dark-gothic' || art === 'sumi-e-wash') return 'parchment-ribbon';
-  if (art === 'watercolor-storybook' || art === 'cozy-pastel' || art === 'botanical-herbarium' || art === 'embroidered-textile') return 'storybook-banner';
-  if (art === 'minimalist-bauhaus' || art === 'noir-monochrome') return 'minimal-floating';
-  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter' || genre === 'mech-vehicular-combat') return 'cockpit-mfd';
-  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop' || genre === 'factory-automation') return 'tactical-bezel';
-  if (genre === 'custom') return 'custom';
-  return 'arcade-marquee';
-}
-
-export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): ToneId {
-  if (setting === 'horror-eldritch' || setting === 'dark-medieval' || setting === 'noir-detective-1940s' || art === 'dark-gothic' || art === 'noir-monochrome' || art === 'analog-vhs') return 'tense-suspense';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile') return 'cozy-wholesome';
-  if (setting === 'post-apocalyptic' || art === 'tactical-clean' || art === 'sci-fi-industrial') return 'gritty-tactical';
-  if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus') return 'cerebral-clinical';
-  if (art === 'comic-halftone' || art === 'rubberhose-1930s') return 'campy-pulp';
-  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || art === 'ink-cel-manga') return 'heroic-epic';
-  if (setting === 'underwater-abyss' || setting === 'arctic-expedition' || setting === 'dreamcore-surreal' || art === 'sumi-e-wash') return 'melancholic-poetic';
-  if (art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky') return 'whimsical-playful';
-  if (setting === 'custom' && art === 'custom') return 'custom';
-  return 'arcade-kinetic';
-}
-
-export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtStyleId): LightingMoodId {
-  if (art === 'bioluminescent-abyss' || setting === 'underwater-abyss') return 'abyssal-biolum';
-  if (art === 'noir-monochrome' || art === 'monochrome-1bit' || setting === 'noir-detective-1940s') return 'noir-chiaroscuro';
-  if (art === 'neon-cyber' || art === 'synthwave-vapor' || setting === 'cyberpunk-metro') return 'neon-night';
-  if (art === 'dark-gothic' || art === 'steampunk-brass' || setting === 'dark-medieval') return 'candlelit-warm';
-  if (art === 'minimalist-bauhaus' || art === 'blueprint-schematic' || art === 'chalkboard-sketch') return 'studio-flat';
-  if (setting === 'western-frontier' || setting === 'post-apocalyptic' || art === 'mosaic-byzantine') return 'harsh-desert';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel') return 'dawn-pastel';
-  if (setting === 'arctic-expedition' || setting === 'horror-eldritch' || art === 'sumi-e-wash') return 'overcast-mist';
-  if (setting === 'sci-fi-space' || art === 'orbital-hdr') return 'moonlit-silver';
-  if (setting === 'high-fantasy' || setting === 'pirate-maritime' || art === 'sunny-stylized' || art === 'lowpoly-clay') return 'golden-hour';
-  if (setting === 'custom' && art === 'custom') return 'custom';
-  return 'golden-hour';
-}
-
-export function inferMetaProgressionForGenreAndLoop(genre: GenreId, loop: LoopStyleId): MetaProgressionId {
-  if (loop === 'idle-prestige' || genre === 'tycoon-idle') return 'prestige-reset';
-  if (loop === 'narrative-chapters' || genre === 'visual-novel-narrative' || genre === 'mystery-detective') return 'branching-endings';
-  if (genre === 'platformer-metroidvania' || genre === 'escape-room-adventure') return 'ability-gate-keys';
-  if (genre === 'turn-based-jrpg' || genre === 'action-rpg-soulslike' || genre === 'tactical-srpg') return 'skill-tree-rpg';
-  if (genre === 'creature-collector' || genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim') return 'unlock-codex';
-  if (loop === 'roguelike-run' || loop === 'extraction-expedition') return 'meta-currency-shop';
-  if (loop === 'puzzle-pack' || loop === 'stage-campaign' || loop === 'time-attack-trial') return 'star-rating-mastery';
-  if (loop === 'endless-score-chase' || loop === 'daily-challenge' || loop === 'match-versus') return 'score-only';
-  if (genre === 'custom') return 'custom';
-  return 'meta-currency-shop';
-}
+export * from './matrix-axes-ext.ts';

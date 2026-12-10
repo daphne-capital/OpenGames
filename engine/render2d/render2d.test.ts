@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { PALETTES_2D, getPalette2DForArtStyle, hexToRgba, lerpColorHex } from './palettes.ts';
+import {
+  PALETTES_2D,
+  applyColorPaletteMood2D,
+  desaturateHex,
+  getPalette2DForArtStyle,
+  hexToRgba,
+  lerpColorHex,
+} from './palettes.ts';
 import { PROCEDURAL_SURFACE_KINDS, synthesizeSurfacePixels } from './canvas2d-textures.ts';
 import { drawCard2D, drawHex2D, drawIsoTile2D, drawRoundRect2D, drawSpeechBubble2D } from './canvas2d-kit.ts';
 import { TERRAIN_KINDS_2D, paintTerrain2D } from './terrain2d.ts';
@@ -118,8 +125,8 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
 
-  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 11 kinds
-  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 11);
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 13 kinds
+  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 13);
   for (const kind of PROCEDURAL_SURFACE_KINDS) {
     const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
@@ -172,8 +179,8 @@ function createMockCanvas2D(): {
   return { ctx, ops, lastImage: () => image };
 }
 
-test('all 15 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
-  assert.equal(TERRAIN_KINDS_2D.length, 15);
+test('all 17 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
+  assert.equal(TERRAIN_KINDS_2D.length, 17);
   for (const kind of TERRAIN_KINDS_2D) {
     const mockA = createMockCanvas2D();
     const mockB = createMockCanvas2D();
@@ -205,6 +212,32 @@ test('getPalette2DForArtStyle honors lightingMood deltas while studio-flat appli
   assert.ok(noir.vignette > base.vignette);
   assert.equal(base.grain, 0.08);
   assert.equal(getPalette2DForArtStyle('monochrome-1bit').ditherSteps, 2);
+});
+
+test('applyColorPaletteMood2D and desaturateHex honor style-native passthrough, Okabe-Ito, and high-contrast', () => {
+  const gray = desaturateHex(0xff0000, 0);
+  assert.equal((gray >> 16) & 0xff, (gray >> 8) & 0xff);
+  assert.equal((gray >> 8) & 0xff, gray & 0xff);
+  assert.equal(desaturateHex(0x38bdf8, 1), 0x38bdf8);
+
+  const base = getPalette2DForArtStyle('neon-cyber');
+  assert.equal(applyColorPaletteMood2D(base, 'style-native'), base, 'style-native must be zero-op passthrough');
+  assert.equal(applyColorPaletteMood2D(base, 'custom'), base, 'custom must be zero-op passthrough');
+  assert.deepEqual(getPalette2DForArtStyle('neon-cyber', undefined, 'style-native'), base);
+
+  const okabe = getPalette2DForArtStyle('neon-cyber', undefined, 'colorblind-okabe-ito');
+  assert.equal(okabe.player, 0x56b4e9);
+  assert.equal(okabe.enemy, 0xd55e00);
+  assert.equal(okabe.pickupCyan, 0x009e73);
+  assert.equal(okabe.hazard, 0xcc79a7);
+  assert.notEqual(okabe.player, okabe.enemy);
+  assert.ok(okabe.bloomIntensity <= 0.26 && okabe.bloomThreshold >= 0.88);
+
+  const hc = applyColorPaletteMood2D(base, 'high-contrast-accessible');
+  assert.equal(hc.bgTop, 0x05070c);
+  assert.equal(hc.accent, 0xffd600);
+  assert.equal(hc.textPrimary, '#ffffff');
+  assert.ok(hc.bloomIntensity <= 0.26 && hc.bloomThreshold >= 0.88);
 });
 
 test('canvas2d-kit helpers render rounded rects, cards, speech bubbles, hexes, and iso tiles', () => {

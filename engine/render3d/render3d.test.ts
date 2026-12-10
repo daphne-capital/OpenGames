@@ -96,9 +96,11 @@ function createSingleScriptDoc(id: string, base64Payload: string): DocumentLike 
 }
 
 describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & VisualMetrics', () => {
-  it('bakes all 14 procedural PBR materials with SRGBColorSpace on .map, linear NoColorSpace on normal/ORM, and nearestFilter support', () => {
+  it('bakes all 16 procedural PBR materials with SRGBColorSpace on .map, linear NoColorSpace on normal/ORM, and nearestFilter support', () => {
     clearProceduralPbrCache();
-    assert.equal(PROCEDURAL_PBR_KINDS.length, 14);
+    assert.equal(PROCEDURAL_PBR_KINDS.length, 16);
+    assert.ok(PROCEDURAL_PBR_KINDS.includes('voxel-grid'));
+    assert.ok(PROCEDURAL_PBR_KINDS.includes('concrete-slabs'));
 
     for (const kind of PROCEDURAL_PBR_KINDS) {
       const mat = bakeProceduralPbrMaterial(kind, { resolution: 128, repeat: 2, seed: 42 });
@@ -157,6 +159,26 @@ describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & Visual
     assert.equal(applied.nearestFilter, true);
     assert.ok(applied.bloomStrength <= 0.26);
     assert.ok(applied.bloomThreshold >= 0.88);
+
+    // Axis 19 colorPaletteMood modulation: style-native passthrough vs colorblind/high-contrast
+    assert.deepEqual(
+      getPreset3DConfigForArtStyle('steampunk-brass', undefined, 'style-native'),
+      base,
+      'style-native must be passthrough in 3D preset config',
+    );
+    const okabe3d = getPreset3DConfigForArtStyle('steampunk-brass', undefined, 'colorblind-okabe-ito');
+    assert.notEqual(okabe3d.rimHex, base.rimHex);
+    assert.notEqual(okabe3d.groundAccentHex, base.groundAccentHex);
+    assert.ok(okabe3d.bloomStrength <= 0.26 && okabe3d.bloomThreshold >= 0.88);
+
+    const hc3d = applyArtStyle3D(scene, 'dark-gothic', {
+      colorPaletteMood: 'high-contrast-accessible',
+      sky: false,
+      horizon: false,
+      ground: false,
+    });
+    assert.ok(hc3d.bloomStrength <= 0.26 && hc3d.bloomThreshold >= 0.88);
+    assert.notEqual(hc3d.rimHex, getPreset3DConfigForArtStyle('dark-gothic').rimHex);
   });
 
   it('decompresses and normalizes .glb.gz streams via GLTFLoader.parse with independent hit-flash instances', async () => {

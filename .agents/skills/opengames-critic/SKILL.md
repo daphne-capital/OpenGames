@@ -42,7 +42,7 @@ Verify that `node tools/review.mjs <slug> --json` generated and passed all 20 me
 
 ## 3. The 12-Point Automatic Rejection Rubric (Universal Craft Floor + Genre-Profile Adaptation)
 
-Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`), `meta.artStyle` (39 styles), `meta.hudStyle`, `meta.lightingMood`, `meta.metaProgression`, and `meta.viewport` from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre- and medium-specific thresholds adapt cleanly to the game's art direction and mechanics.
+Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`), `meta.artStyle` (50 styles), `meta.hudStyle` (19 styles), `meta.lightingMood` (16 moods), `meta.metaProgression` (13 schemas), `meta.pacing`, `meta.controlScheme`, `meta.colorPaletteMood` (incl. `colorblind-okabe-ito` & `high-contrast-accessible`), `meta.failStateStyle`, and `meta.viewport` from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre- and medium-specific thresholds adapt cleanly to the game's art direction and mechanics.
 
 Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 points makes the overall verdict `VERDICT: REJECT`.**
 
@@ -52,7 +52,7 @@ Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 po
 
 ### 2. Muddy HDR Bloom Washout (`> 6%` Near-White Pixels, or `> 45%` on Zero-Bloom Light Paper)
 - **Fail Condition**: Overblown glow turns actors, projectiles, or floor tiles into radioactive white blobs (`> 6%` of viewport pixels clipped near pure white for bloomed/dark games, or `> 45%` on zero-bloom light-paper styles; or when bloom is active: `bloomThreshold < 0.88` or `bloomStrength > 0.26`).
-- **Required Bar**: Either **tight, selective HDR accents** (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to energy cores/highlights, OR **intentional zero-bloom (`bloomStrength === 0`)** for crisp pixel-art, ink/manga, watercolor, parchment, woodblock, origami, Bauhaus, or matte tabletop styles—with crisp contrast and zero muddy washout.
+- **Required Bar**: Either **tight, selective HDR accents** (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to energy cores/highlights, OR **intentional zero-bloom (`bloomStrength === 0`)** for all 24 crisp zero-bloom styles (pixel-art, `isometric-pixel`, ink/manga, `risograph-duotone`, `gouache-storybook`, `kawaii-sticker`, `paper-theater`, watercolor, parchment, woodblock, origami, Bauhaus, or matte tabletop)—with crisp contrast and zero muddy washout.
 
 ### 3. Tiny Focal Subject / Zoomed-Out Ant Void
 - **Fail Condition**: At `1280×720`, the hero measures `< 48 px` (`< 64–96 px` for platformers/brawlers/character-action), OR for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`), the primary interactive focal subject (`focalSubjectSizePx` — tile, card, unit, contraption, or portrait) measures `< 36 px` and feels cramped or unreadable in vast dead space.
@@ -88,7 +88,7 @@ Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 po
 
 ### 11. Unfair Untelegraphed Instant-Hit Damage, Unclear Affordances, or F2P Dark Patterns
 - **Fail Condition**: Action enemies spawn on the player or deal instant-hitscan damage without a `>= 0.5s` wind-up telegraph; puzzle/strategy/builder rules hide consequences or punish inputs unpredictably; or any F2P dark patterns (energy timers, fake currency shops, nag popups) appear.
-- **Required Bar**: Every real-time lethal attack displays a **`>= 0.5s` visual + audio telegraph** with forgiving hurtboxes (`0.75–0.85x`); puzzle/strategy/narrative games show clear hover/selection/turn affordances and deterministic feedback; zero predatory UI exists.
+- **Required Bar**: Every real-time lethal attack displays a **`>= 0.5s` visual + audio telegraph** (enforced via `resolveTelegraphSec` across all `pacing` profiles) with forgiving hurtboxes (`0.75–0.85x`); puzzle/strategy/narrative games show clear hover/selection/turn affordances (and honest `failStateStyle` recovery hints) with deterministic feedback; zero predatory UI exists.
 
 ### 12. Unfinished Title Screen or Broken 1-Input Start
 - **Fail Condition**: `title-1280x720.png` looks like a placeholder modal sitting over a dead black canvas, mismatches in-game art direction, or requires hunting through multiple sub-menus before playing.

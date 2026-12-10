@@ -16,6 +16,8 @@ export interface JuiceOptions {
   readonly traumaDecayPerSec?: number;
   /** Global intensity multiplier (e.g. from `meta.tone` recipe `juiceScale`, clamped 0.25–2.0). */
   readonly scale?: number;
+  /** Optional hitstop duration multiplier (clamped 0.25–2.0, default 1). */
+  readonly hitstopScale?: number;
 }
 
 interface EntityModifierState {
@@ -43,6 +45,9 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
   const seed = (opts?.seed ?? 0x51a7e) >>> 0;
   const rawScale = opts?.scale;
   const scale = typeof rawScale === 'number' && Number.isFinite(rawScale) ? clamp(rawScale, 0.25, 2.0) : 1;
+  const rawHitstopScale = opts?.hitstopScale;
+  const hitstopScale =
+    typeof rawHitstopScale === 'number' && Number.isFinite(rawHitstopScale) ? clamp(rawHitstopScale, 0.25, 2.0) : 1;
   const maxShakePx = (opts?.maxShakePx ?? 16) * scale;
   const maxShakeAngleRad = (opts?.maxShakeAngleRad ?? 0.06) * scale;
   const traumaDecay = opts?.traumaDecayPerSec ?? 1.8;
@@ -77,7 +82,7 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
 
   function hitstop(durationMs: number): void {
     if (!Number.isFinite(durationMs) || durationMs <= 0) return;
-    const sec = (durationMs * scale) / 1000;
+    const sec = (durationMs * scale * hitstopScale) / 1000;
     if (sec > hitstopRemainingSec) {
       hitstopRemainingSec = sec;
     }

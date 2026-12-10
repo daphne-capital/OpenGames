@@ -1,17 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {
-  assertFinite,
-  guardEntity,
-  OpenGamesDiagnosticError,
-  validateCartridge,
-} from './diagnostics.ts';
-import {
-  buildTextSnapshot,
-  createHeadlessRunner,
-  runHeadlessSimulation,
-} from './harness-bridge.ts';
+import { assertFinite, guardEntity, OpenGamesDiagnosticError, validateCartridge } from './diagnostics.ts';
+import { buildTextSnapshot, createHeadlessRunner, runHeadlessSimulation } from './harness-bridge.ts';
 import { createJuice } from './juice.ts';
 import { findPathGrid, findPathHex, bfsReachable } from './pathfinding.ts';
 import { createDeck, draftWeightedUnique } from './deck.ts';
@@ -19,31 +10,12 @@ import { createFsm, easeInOutCubic, easeInQuad, easeOutBack, easeOutElastic, eas
 import { createActionBuffer } from './action-buffer.ts';
 import { createHistoryStack } from './history.ts';
 import { createInventory } from './inventory.ts';
-import {
-  createMulberry32,
-  fbmTileable2D,
-  hash2D,
-  valueNoiseTileable2D,
-  worleyTileable2D,
-  wrapMod,
-} from './noise.ts';
+import { createMulberry32, fbmTileable2D, hash2D, valueNoiseTileable2D, worleyTileable2D, wrapMod } from './noise.ts';
 import { createTweenManager, EASINGS } from './tween.ts';
 import { createDialogueRunner } from './dialogue.ts';
 import { createTurnQueue } from './turn-queue.ts';
 import { createBotInputAdapter } from '../input/input-manager.ts';
-import {
-  clamp,
-  clamp01,
-  clampByte,
-  damp,
-  dist2D,
-  dist3D,
-  lerp,
-  normalizeSafe2D,
-  normalizeSafe3D,
-  smoothstep,
-  wrapAngle,
-} from './math.ts';
+import { clamp, clamp01, clampByte, damp, dist2D, dist3D, lerp, normalizeSafe2D, normalizeSafe3D, smoothstep, wrapAngle } from './math.ts';
 import { EventQueue, Pool } from './pool.ts';
 import { ContentRegistry } from './registry.ts';
 import { createRng } from './rng.ts';
@@ -162,27 +134,15 @@ test('Pool, EventQueue, SpatialHash2D/3D, ContentRegistry, SaveStore, and Juice'
   const backing = new Map<string, string>();
   const mockStorage: StorageLike = {
     getItem: (k) => backing.get(k) ?? null,
-    setItem: (k, v) => {
-      backing.set(k, v);
-    },
-    removeItem: (k) => {
-      backing.delete(k);
-    },
+    setItem: (k, v) => { backing.set(k, v); },
+    removeItem: (k) => { backing.delete(k); },
   };
   backing.set('demo.save.v1', '{corrupted-json');
-  const saveV1 = createSaveStore({
-    gameId: 'demo',
-    version: 1,
-    defaults: { best: 0 },
-    storage: mockStorage,
-  });
+  const saveV1 = createSaveStore({ gameId: 'demo', version: 1, defaults: { best: 0 }, storage: mockStorage });
   assert.deepEqual(saveV1.load(), { best: 0 });
   saveV1.save({ best: 99 });
   const saveV2 = createSaveStore({
-    gameId: 'demo',
-    version: 2,
-    defaults: { best: 0, stars: 0 },
-    storage: mockStorage,
+    gameId: 'demo', version: 2, defaults: { best: 0, stars: 0 }, storage: mockStorage,
     migrate: (old) => ({ best: (old as { best: number }).best, stars: 3 }),
   });
   assert.deepEqual(saveV2.load(), { best: 99, stars: 3 });
@@ -211,6 +171,17 @@ test('Pool, EventQueue, SpatialHash2D/3D, ContentRegistry, SaveStore, and Juice'
   const softMag = Math.hypot(softJuice.getShakeOffset().x, softJuice.getShakeOffset().y);
   const punchyMag = Math.hypot(punchyJuice.getShakeOffset().x, punchyJuice.getShakeOffset().y);
   assert.ok(softMag > 0 && punchyMag > softMag * 1.5, `Expected punchy shake (${punchyMag}) > soft (${softMag})`);
+
+  // hitstopScale scaling & [0.25, 2.0] clamping
+  const shortStop = createJuice({ hitstopScale: 0.1 }); // clamped to 0.25 -> 100ms becomes 25ms
+  shortStop.hitstop(100);
+  assert.equal(shortStop.consumeHitstop(0.03), true);
+  assert.equal(shortStop.consumeHitstop(0.01), false);
+  const longStop = createJuice({ hitstopScale: 5.0 }); // clamped to 2.0 -> 50ms becomes 100ms
+  longStop.hitstop(50);
+  assert.equal(longStop.consumeHitstop(0.06), true);
+  assert.equal(longStop.consumeHitstop(0.05), true);
+  assert.equal(longStop.consumeHitstop(0.01), false);
 });
 
 test('buildTextSnapshot produces 24x12 asciiMinimap, priority tokens, and warnings', () => {
@@ -285,11 +256,7 @@ test('runHeadlessSimulation determinism: 60 steps matches 2 x 30 steps identical
 test('Phase 1-2 primitives: pathfinding, deck, FSM/spring, turn-queue, and rich pointer/wheel input', () => {
   // Grid A* + BFS reachability
   const wall = new Set(['2,0', '2,1', '2,2']);
-  const path = findPathGrid({ x: 0, y: 1 }, { x: 4, y: 1 }, {
-    width: 5,
-    height: 4,
-    isWalkable: (x, y) => !wall.has(`${x},${y}`),
-  });
+  const path = findPathGrid({ x: 0, y: 1 }, { x: 4, y: 1 }, { width: 5, height: 4, isWalkable: (x, y) => !wall.has(`${x},${y}`) });
   assert.ok(path !== null && path.length > 5);
   assert.deepEqual(path[0], { x: 0, y: 1 });
   assert.deepEqual(path[path.length - 1], { x: 4, y: 1 });
@@ -305,17 +272,11 @@ test('Phase 1-2 primitives: pathfinding, deck, FSM/spring, turn-queue, and rich 
   // Deck + weighted unique draft
   const rng = createRng(99);
   const deck = createDeck(['strike', 'defend', 'spark', 'mend'], rng);
-  const hand1 = deck.draw(3, rng);
-  assert.equal(hand1.length, 3);
+  assert.equal(deck.draw(3, rng).length, 3);
   deck.discardHand();
-  const hand2 = deck.draw(3, rng);
-  assert.equal(hand2.length, 3);
+  assert.equal(deck.draw(3, rng).length, 3);
   assert.equal(deck.totalCount(), 4);
-  const draft = draftWeightedUnique(
-    [{ item: 'a', weight: 3 }, { item: 'b', weight: 2 }, { item: 'c', weight: 1 }],
-    2,
-    rng,
-  );
+  const draft = draftWeightedUnique([{ item: 'a', weight: 3 }, { item: 'b', weight: 2 }, { item: 'c', weight: 1 }], 2, rng);
   assert.equal(draft.length, 2);
   assert.notEqual(draft[0], draft[1]);
 
@@ -609,6 +570,20 @@ test('createActionBuffer: input buffer, coyote/cooldown timers, and combo decay'
   assert.equal(ab.hasBuffered('attack'), false);
   assert.equal(ab.active('invuln'), false);
   assert.equal(ab.combo(), 0);
+
+  // Default windowSec (0.12 fallback & custom defaultWindowSec option)
+  ab.buffer('parry');
+  ab.step(0.10);
+  assert.equal(ab.hasBuffered('parry'), true);
+  ab.step(0.03);
+  assert.equal(ab.hasBuffered('parry'), false);
+
+  const wideAb = createActionBuffer({ defaultWindowSec: 0.25 });
+  wideAb.buffer('dodge');
+  wideAb.step(0.20);
+  assert.equal(wideAb.hasBuffered('dodge'), true);
+  wideAb.step(0.06);
+  assert.equal(wideAb.hasBuffered('dodge'), false);
 });
 
 test('createMetaSaveStore: canonical schema defaults and typed extra fields', () => {
@@ -639,4 +614,25 @@ test('createMetaSaveStore: canonical schema defaults and typed extra fields', ()
   assert.equal(createMetaSaveStore('g6', 'prestige-reset', undefined, { storage }).load().prestigeMultiplier, 1);
   assert.equal(createMetaSaveStore('g7', 'score-only', undefined, { storage }).load().schema, 'score-only');
   assert.equal(createMetaSaveStore('g8', 'unknown-schema', undefined, { storage }).load().schema, 'custom');
+
+  const daily = createMetaSaveStore('g9', 'daily-streak-calendar', undefined, { storage }).load();
+  assert.deepEqual(
+    { schema: daily.schema, cur: daily.currentStreak, best: daily.bestStreak, days: daily.completedDays, last: daily.lastCompletedDay },
+    { schema: 'daily-streak-calendar', cur: 0, best: 0, days: [], last: null },
+  );
+  const town = createMetaSaveStore('g10', 'town-hub-rebuild', undefined, { storage }).load();
+  assert.deepEqual(
+    { schema: town.schema, tier: town.hubTier, b: town.buildings, r: town.resources, res: town.residents },
+    { schema: 'town-hub-rebuild', tier: 1, b: {}, r: {}, res: [] },
+  );
+  const deck = createMetaSaveStore('g11', 'deck-relic-collection', undefined, { storage }).load();
+  assert.deepEqual(
+    { schema: deck.schema, c: deck.unlockedCards, rel: deck.unlockedRelics, d: deck.activeDeckIds, m: deck.masteryCounts },
+    { schema: 'deck-relic-collection', c: [], rel: [], d: [], m: {} },
+  );
+  const ladder = createMetaSaveStore('g12', 'season-ladder-elo', undefined, { storage }).load();
+  assert.deepEqual(
+    { schema: ladder.schema, elo: ladder.elo, peak: ladder.peakElo, tier: ladder.rankTier, w: ladder.wins, l: ladder.losses },
+    { schema: 'season-ladder-elo', elo: 1000, peak: 1000, tier: 'bronze', w: 0, l: 0 },
+  );
 });

@@ -1,5 +1,5 @@
 /**
- * Universal 16-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × RenderMode × Viewport × ... × LightingMood × MetaProgression`).
+ * Universal 20-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × Pacing × ControlScheme × ColorPaletteMood × FailStateStyle`).
  * Deterministic blueprint composer shared by `@engine/matrix`, `tools/new-game.mjs`, and game cartridges.
  * Pure TypeScript — zero DOM, Canvas, or Three.js dependencies.
  */
@@ -35,8 +35,14 @@ import {
 import {
   AUDIO_STYLE_IDS,
   AUDIO_STYLE_RECIPES,
+  COLOR_PALETTE_MOOD_IDS,
+  COLOR_PALETTE_MOOD_RECIPES,
+  CONTROL_SCHEME_IDS,
+  CONTROL_SCHEME_RECIPES,
   DIFFICULTY_CURVE_IDS,
   DIFFICULTY_CURVE_RECIPES,
+  FAIL_STATE_STYLE_IDS,
+  FAIL_STATE_STYLE_RECIPES,
   HUD_STYLE_IDS,
   HUD_STYLE_RECIPES,
   LIGHTING_MOOD_IDS,
@@ -45,6 +51,8 @@ import {
   LOOP_STYLE_RECIPES,
   META_PROGRESSION_IDS,
   META_PROGRESSION_RECIPES,
+  PACING_IDS,
+  PACING_RECIPES,
   PHYSICS_MODEL_IDS,
   PHYSICS_MODEL_RECIPES,
   PLAYER_MODE_IDS,
@@ -56,22 +64,30 @@ import {
   WORLD_GEN_IDS,
   WORLD_GEN_RECIPES,
   inferAudioForArtAndSetting,
+  inferColorPaletteMoodForArtAndSetting,
+  inferControlSchemeForPlay,
   inferDifficultyForGenreAndLoop,
+  inferFailStateForGenreLoopAndDifficulty,
   inferHudStyleForArtAndGenre,
   inferLightingMoodForSettingAndArt,
   inferLoopForGenre,
   inferMetaProgressionForGenreAndLoop,
+  inferPacingForGenreAndLoop,
   inferPhysicsForGenreAndPlay,
   inferPlayerModeForGenre,
   inferSettingForGenre,
   inferToneForSettingAndArt,
   inferWorldGenForGenreAndLoop,
   isAudioStyleId,
+  isColorPaletteMoodId,
+  isControlSchemeId,
   isDifficultyCurveId,
+  isFailStateStyleId,
   isHudStyleId,
   isLightingMoodId,
   isLoopStyleId,
   isMetaProgressionId,
+  isPacingId,
   isPhysicsModelId,
   isPlayerModeId,
   isSettingId,
@@ -79,14 +95,22 @@ import {
   isWorldGenId,
   type AudioStyleId,
   type AudioStyleRecipe,
+  type ColorPaletteMoodId,
+  type ColorPaletteMoodRecipe,
+  type ControlSchemeId,
+  type ControlSchemeRecipe,
   type DifficultyCurveId,
   type DifficultyCurveRecipe,
+  type FailStateStyleId,
+  type FailStateStyleRecipe,
   type HudStyleId,
   type HudStyleRecipe,
   type LightingMoodRecipe,
   type LoopStyleId,
   type LoopStyleRecipe,
   type MetaProgressionRecipe,
+  type PacingId,
+  type PacingRecipe,
   type PhysicsModelId,
   type PhysicsModelRecipe,
   type PlayerModeId,
@@ -129,6 +153,10 @@ export interface GameMatrixInput {
   readonly tone?: ToneId;
   readonly lightingMood?: LightingMoodId;
   readonly metaProgression?: MetaProgressionId;
+  readonly pacing?: PacingId;
+  readonly controlScheme?: ControlSchemeId;
+  readonly colorPaletteMood?: ColorPaletteMoodId;
+  readonly failStateStyle?: FailStateStyleId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -172,6 +200,10 @@ export interface ComposedGameBlueprint {
   readonly tone: ToneId;
   readonly lightingMood: LightingMoodId;
   readonly metaProgression: MetaProgressionId;
+  readonly pacing: PacingId;
+  readonly controlScheme: ControlSchemeId;
+  readonly colorPaletteMood: ColorPaletteMoodId;
+  readonly failStateStyle: FailStateStyleId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -205,6 +237,10 @@ export interface ComposedGameBlueprint {
     readonly tone: ToneRecipe;
     readonly lightingMood: LightingMoodRecipe;
     readonly metaProgression: MetaProgressionRecipe;
+    readonly pacing: PacingRecipe;
+    readonly controlScheme: ControlSchemeRecipe;
+    readonly colorPaletteMood: ColorPaletteMoodRecipe;
+    readonly failStateStyle: FailStateStyleRecipe;
   };
 }
 
@@ -226,6 +262,10 @@ export interface MatrixAxesSummary {
   readonly tones: readonly ToneId[];
   readonly lightingMoods: readonly LightingMoodId[];
   readonly metaProgressions: readonly MetaProgressionId[];
+  readonly pacings: readonly PacingId[];
+  readonly controlSchemes: readonly ControlSchemeId[];
+  readonly colorPaletteMoods: readonly ColorPaletteMoodId[];
+  readonly failStateStyles: readonly FailStateStyleId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -256,26 +296,16 @@ function resolveArchetypeAndTemplate(
   genreId: GenreId,
   pointerFirst: boolean,
 ): { readonly archetype: ScaffoldArchetype; readonly templateName: StarterTemplateName } {
-  if (explicitArchetype === 'blank') {
-    return { archetype: 'blank', templateName: 'starter-blank' };
-  }
-  if (explicitArchetype === 'pointer') {
-    return { archetype: 'pointer', templateName: 'starter-canvas2d' };
-  }
+  if (explicitArchetype === 'blank') return { archetype: 'blank', templateName: 'starter-blank' };
+  if (explicitArchetype === 'pointer') return { archetype: 'pointer', templateName: 'starter-canvas2d' };
   if (explicitArchetype === 'action') {
     const templateName: StarterTemplateName =
       mode === '3d' ? 'starter-3d' : mode === 'canvas2d' ? 'starter-canvas2d' : 'starter-2d';
     return { archetype: 'action', templateName };
   }
-  if (mode === 'custom' && genreId === 'custom') {
-    return { archetype: 'blank', templateName: 'starter-blank' };
-  }
-  if (mode === '3d') {
-    return { archetype: 'action', templateName: 'starter-3d' };
-  }
-  if (mode === 'canvas2d') {
-    return { archetype: pointerFirst ? 'pointer' : 'action', templateName: 'starter-canvas2d' };
-  }
+  if (mode === 'custom' && genreId === 'custom') return { archetype: 'blank', templateName: 'starter-blank' };
+  if (mode === '3d') return { archetype: 'action', templateName: 'starter-3d' };
+  if (mode === 'canvas2d') return { archetype: pointerFirst ? 'pointer' : 'action', templateName: 'starter-canvas2d' };
   return { archetype: pointerFirst ? 'pointer' : 'action', templateName: 'starter-2d' };
 }
 
@@ -378,6 +408,29 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ? { width: 720, height: 1280, orientation }
       : { width: 1280, height: 720, orientation };
 
+  const pacingId: PacingId =
+    input.pacing && isPacingId(input.pacing) ? input.pacing : inferPacingForGenreAndLoop(genreId, loopId);
+  const pc = PACING_RECIPES[pacingId];
+
+  const explicitControlScheme = Boolean(input.controlScheme && isControlSchemeId(input.controlScheme));
+  const controlSchemeId: ControlSchemeId =
+    input.controlScheme && isControlSchemeId(input.controlScheme)
+      ? input.controlScheme
+      : inferControlSchemeForPlay(playId, orientation);
+  const cs = CONTROL_SCHEME_RECIPES[controlSchemeId];
+
+  const colorPaletteMoodId: ColorPaletteMoodId =
+    input.colorPaletteMood && isColorPaletteMoodId(input.colorPaletteMood)
+      ? input.colorPaletteMood
+      : inferColorPaletteMoodForArtAndSetting(artId, settingId);
+  const cm = COLOR_PALETTE_MOOD_RECIPES[colorPaletteMoodId];
+
+  const failStateStyleId: FailStateStyleId =
+    input.failStateStyle && isFailStateStyleId(input.failStateStyle)
+      ? input.failStateStyle
+      : inferFailStateForGenreLoopAndDifficulty(genreId, loopId, difficultyId);
+  const fs = FAIL_STATE_STYLE_RECIPES[failStateStyleId];
+
   const genreProfile: GenreProfile = input.profile ?? g.genreProfile;
   const preset: VisualPresetId = input.preset ?? a.basePreset;
   const themeOverrides: ShellThemeOverrides = {
@@ -407,12 +460,15 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     p.pointerFirst,
   );
 
+  const inputs: readonly ActiveDevice[] = explicitControlScheme ? cs.primaryDevices : p.inputs;
+  const touchLayout: TouchLayoutKind = explicitControlScheme ? cs.touchLayout : p.touchLayout;
   const pointerLock = p.pointerLock && mode === '3d' && cameraId !== 'first-person-grid';
   const trackPlayerStuck =
     g.trackPlayerStuck &&
     !p.pointerFirst &&
     playId !== 'turn-based' &&
     playId !== 'grid-step-turn' &&
+    playId !== 'command-queue-program' &&
     playId !== 'typing-text' &&
     playId !== 'idle-incremental' &&
     playId !== 'narrative-choice';
@@ -433,6 +489,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ...ph.primitives,
       ...wg.primitives,
       ...(l.needsSaveStore || mp.usesSaveStore ? ['createSaveStore'] : []),
+      ...(fs.allowRewind ? ['createHistoryStack'] : []),
     ]),
   );
 
@@ -458,6 +515,18 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (hudStyleId === 'pixel-frame' && mode === '3d' && !a.pixelArt) {
     warnings.push('HUD style "pixel-frame" paired with smooth 3D rendering — consider "cockpit-mfd" or "tactical-bezel" for cohesive chrome.');
   }
+  if (pacingId === 'rhythm-locked' && audioId === 'silent-tactile') {
+    warnings.push('Pacing "rhythm-locked" paired with "silent-tactile" audio — beat-locked pacing requires audible beat cues.');
+  }
+  if (failStateStyleId === 'no-fail-cozy' && difficultyId === 'punishing-precision') {
+    warnings.push('Fail state "no-fail-cozy" paired with "punishing-precision" difficulty — confirm zero-fail penalty matches precision stakes.');
+  }
+  if (failStateStyleId === 'ironman-hardcore' && difficultyId === 'sandbox-peaceful') {
+    warnings.push('Fail state "ironman-hardcore" paired with "sandbox-peaceful" difficulty — ironman wipe conflicts with peaceful sandbox rules.');
+  }
+  if (controlSchemeId === 'typing-keyboard' && orientation === 'portrait') {
+    warnings.push('Control scheme "typing-keyboard" paired with "portrait" viewport — physical keyboard typing usually plays best in landscape.');
+  }
 
   return {
     genre: genreId,
@@ -477,6 +546,10 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     tone: toneId,
     lightingMood: lightingMoodId,
     metaProgression: metaProgressionId,
+    pacing: pacingId,
+    controlScheme: controlSchemeId,
+    colorPaletteMood: colorPaletteMoodId,
+    failStateStyle: failStateStyleId,
     mode,
     preset,
     musicMood,
@@ -485,8 +558,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     archetype,
     templateName,
     themeOverrides,
-    inputs: p.inputs,
-    touchLayout: p.touchLayout,
+    inputs,
+    touchLayout,
     pointerLock,
     trackPlayerStuck,
     tickRate: p.defaultTickRate,
@@ -510,6 +583,10 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       tone: tn,
       lightingMood: lm,
       metaProgression: mp,
+      pacing: pc,
+      controlScheme: cs,
+      colorPaletteMood: cm,
+      failStateStyle: fs,
     },
   };
 }
@@ -531,6 +608,10 @@ export function listMatrixAxes(): MatrixAxesSummary {
     tones: TONE_IDS,
     lightingMoods: LIGHTING_MOOD_IDS,
     metaProgressions: META_PROGRESSION_IDS,
+    pacings: PACING_IDS,
+    controlSchemes: CONTROL_SCHEME_IDS,
+    colorPaletteMoods: COLOR_PALETTE_MOOD_IDS,
+    failStateStyles: FAIL_STATE_STYLE_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

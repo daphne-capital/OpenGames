@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES } from '../core/matrix-axes.ts';
 import type { MusicTimbreId, SfxPresetId } from '../core/types.ts';
 import { createAudioDirector } from './audio-director.ts';
-import { MUSIC_MOOD_IDS, MUSIC_TIMBRE_VOICES, resolveSequencerNoteHz } from './music-sequencer.ts';
+import { MUSIC_MOOD_IDS, MUSIC_TIMBRE_VOICES, createMusicSequencer, resolveSequencerNoteHz } from './music-sequencer.ts';
 import { SFX_PRESET_IDS, synthesizeSfxBuffer } from './sfx-presets.ts';
 
 const EXPECTED_PRESETS: readonly SfxPresetId[] = [
@@ -122,12 +122,67 @@ describe('createAudioDirector in Node', () => {
       'harpsichord',
       'tribal-drums',
       'fm-16bit',
+      'synth-arp',
+      'cathedral-organ',
+      'electric-piano',
+      'space-pad',
     ];
-    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 9);
+    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 13);
     for (const timbre of expectedTimbres) {
       const voice = MUSIC_TIMBRE_VOICES[timbre];
       assert.ok(voice, `Missing timbre voice for ${timbre}`);
       assert.ok(voice.cutoffScale > 0 && voice.arpDecay > 0);
+    }
+  });
+
+  it('applies bpmScale without compounding across repeated sequencer updates', () => {
+    const startTimes: number[] = [];
+    const mkParam = () => ({
+      value: 0,
+      setValueAtTime() {},
+      setTargetAtTime() {},
+      linearRampToValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      cancelScheduledValues() {},
+    });
+    let nowSec = 0;
+    const mockCtx = {
+      sampleRate: 44100,
+      get currentTime() { return nowSec; },
+      createBiquadFilter: () => ({ type: 'lowpass', frequency: mkParam(), Q: mkParam(), connect() {}, disconnect() {} }),
+      createGain: () => ({ gain: mkParam(), connect() {}, disconnect() {} }),
+      createBuffer: (_ch: number, len: number) => ({ getChannelData: () => new Float32Array(len) }),
+      createBufferSource: () => ({ buffer: null, connect() {}, disconnect() {}, start() {}, onended: null }),
+      createOscillator: () => ({
+        type: 'sine',
+        frequency: mkParam(),
+        detune: mkParam(),
+        connect() {},
+        disconnect() {},
+        start(t?: number) { if (typeof t === 'number') startTimes.push(t); },
+        stop() {},
+        onended: null,
+      }),
+    } as unknown as AudioContext;
+    const mockDest = {} as AudioNode;
+    const seq = createMusicSequencer(mockCtx, mockDest);
+    try {
+      // Base 120 BPM * 1.25 = 150 BPM -> 16th-note step = 100ms; repeated updates must not compound bpmScale
+      seq.update({ mood: 'synthwave-pulse', bpm: 120, bpmScale: 1.25, intensity: 0.7, active: true });
+      const firstBatch = Array.from(new Set(startTimes.filter((t) => t > 0).map((t) => Math.round(t * 1000))));
+      assert.ok(firstBatch.includes(100), `Expected 100ms 16th-note step at 150 BPM, got ${JSON.stringify(firstBatch)}`);
+
+      // Advance clock, re-apply intensity + same bpmScale multiple times; step must stay 100ms (not 80ms / 64ms)
+      seq.stop();
+      startTimes.length = 0;
+      nowSec = 1.0;
+      seq.update({ intensity: 0.75, bpmScale: 1.25, active: true });
+      seq.update({ intensity: 0.85, bpmScale: 1.25, active: true });
+      const secondBatch = Array.from(new Set(startTimes.map((t) => Math.round((t - 1.0) * 1000)))).filter((dt) => dt > 0);
+      assert.ok(secondBatch.includes(100), `Expected non-compounded 100ms step, got ${JSON.stringify(secondBatch)}`);
+      assert.equal(secondBatch.includes(80), false, 'bpmScale must not compound across updates');
+    } finally {
+      seq.dispose();
     }
   });
 });

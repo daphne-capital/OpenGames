@@ -1,8 +1,9 @@
 import { resolveArtThemeOverrides } from '../core/art-recipes.ts';
+import type { ControlSchemeId, FailStateStyleId } from '../core/runtime-recipes.ts';
 import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
 import { createMenuFocus } from '../input/menu-focus.ts';
 import type { I18nController } from './i18n.ts';
-import { applyHudStyleTokens, applyVisualPreset, injectShellTheme } from './theme.ts';
+import { applyColorPaletteMoodTokens, applyHudStyleTokens, applyVisualPreset, injectShellTheme } from './theme.ts';
 
 export interface GameShellOptions {
   readonly uiRoot: HTMLElement;
@@ -46,6 +47,33 @@ export interface GameShellController {
 }
 
 const QUALITIES: readonly QualityTier[] = ['low', 'medium', 'high', 'ultra'];
+
+const CONTROL_SCHEME_SUMMARIES: Readonly<Record<ControlSchemeId, string>> = {
+  'universal-hybrid': 'WASD / Arrows / Mouse / Gamepad / Touch',
+  'one-hand-tap': 'Tap / Left Click / Space',
+  'pointer-drag-drop': 'Click & Drag / Touch Drag',
+  'twin-stick-aim': 'WASD + Mouse Aim / Dual Sticks',
+  'keyboard-precision': 'WASD / Arrows + Space / Shift / Gamepad',
+  'mouse-only-tactical': 'Left / Right Click / Tap',
+  'typing-keyboard': 'Keyboard Letters + Enter / Backspace',
+  'touch-gesture-swipe': 'Swipe / Flick / Mouse Drag',
+  'gamepad-first': 'Gamepad Analog + Face Buttons / WASD',
+  'accessibility-one-switch': 'Single Switch / Space / Tap',
+  custom: 'WASD / Arrows / Mouse / Touch',
+};
+
+const FAIL_STATE_RECOVERY_HINTS: Readonly<Record<FailStateStyleId, string>> = {
+  'permadeath-run': 'Run ended — meta unlocks carry forward into your next fresh seed.',
+  'checkpoint-retry': 'Retry instantly from the last checkpoint.',
+  'lives-arcade': 'All lives depleted — launch a fresh arcade run to beat your score.',
+  'hp-respawn-penalty': 'Respawn cleanly and rebuild your streak.',
+  'no-fail-cozy': 'Take your time — continue or reset whenever you like.',
+  'undo-turn-rewind': 'Use Undo / Rewind to step back and try a new line.',
+  'extraction-lose-loot': 'Unbanked loot lost — banked stash remains safe for the next run.',
+  'time-over-score': 'Clock expired — replay to push your split and medal rank.',
+  'ironman-hardcore': 'Hardcore run concluded — begin a new ironman attempt.',
+  custom: '',
+};
 
 function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, children?: readonly (Node | string)[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -131,7 +159,12 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', resolvedThemeOverrides);
   applyHudStyleTokens(uiRoot, meta.hudStyle);
   applyHudStyleTokens(shellEl, meta.hudStyle);
+  applyColorPaletteMoodTokens(uiRoot, meta.colorPaletteMood);
+  applyColorPaletteMoodTokens(shellEl, meta.colorPaletteMood);
   shellEl.dataset['ogTone'] = meta.tone ?? 'custom';
+  if (meta.pacing) shellEl.dataset['ogPacing'] = meta.pacing;
+  if (meta.controlScheme) shellEl.dataset['ogControls'] = meta.controlScheme;
+  if (meta.failStateStyle) shellEl.dataset['ogFailState'] = meta.failStateStyle;
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 
@@ -232,8 +265,9 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   setDialogAttrs(settingsOverlay, settingsH2, 'og-settings-heading');
 
   const resultsH2 = mk('h2', 'og-title'); const resultsStats = mk('div', 'og-stats');
+  const resultsHint = mk('p', 'og-subtitle og-hidden');
   const playAgainBtn = mkBtn('og-btn og-btn-primary', true, triggerRestart);
-  const resultsCard = mk('div', 'og-card', [resultsH2, resultsStats, mk('div', 'og-actions', [playAgainBtn])]);
+  const resultsCard = mk('div', 'og-card', [resultsH2, resultsStats, resultsHint, mk('div', 'og-actions', [playAgainBtn])]);
   const resultsOverlay = mk('div', 'og-overlay og-hidden', [resultsCard]);
   setDialogAttrs(resultsOverlay, resultsH2, 'og-results-heading');
 
@@ -261,6 +295,11 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     if (lastInsp?.wave !== undefined) resultsStats.appendChild(mk('div', 'og-chip', [`${i18n.t('wave')}: ${lastInsp.wave}`]));
     if (lastInsp?.level !== undefined) resultsStats.appendChild(mk('div', 'og-chip', [`${i18n.t('level')}: ${lastInsp.level}`]));
     if (lastInsp?.hud) for (const [k, v] of Object.entries(lastInsp.hud)) resultsStats.appendChild(mk('div', 'og-chip', [`${k}: ${v}`]));
+    const hint = mode === 'gameover' && meta.failStateStyle && meta.failStateStyle !== 'custom'
+      ? FAIL_STATE_RECOVERY_HINTS[meta.failStateStyle] ?? ''
+      : '';
+    resultsHint.textContent = hint;
+    resultsHint.classList.toggle('og-hidden', !hint);
   };
 
   const updateHud = (insp: WorldInspection): void => {
@@ -291,7 +330,11 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
 
     qualSel.replaceChildren(...QUALITIES.map((q) => { const o = mk('option', undefined, [i18n.t(q)]); o.value = q; o.selected = q === quality; return o; }));
     langSel.replaceChildren(...i18n.languages.map((c) => { const o = mk('option', undefined, [c.toUpperCase()]); o.value = c; o.selected = c === i18n.lang; return o; }));
-    const hints = meta.controlsHint?.length ? meta.controlsHint : [{ action: i18n.t('move'), keys: 'WASD / Arrows' }, { action: i18n.t('play'), keys: 'Space / Click' }];
+    const hints = meta.controlsHint?.length
+      ? meta.controlsHint
+      : meta.controlScheme
+        ? [{ action: i18n.t('play'), keys: CONTROL_SCHEME_SUMMARIES[meta.controlScheme] ?? CONTROL_SCHEME_SUMMARIES.custom }]
+        : [{ action: i18n.t('move'), keys: 'WASD / Arrows' }, { action: i18n.t('play'), keys: 'Space / Click' }];
     const nodes: HTMLElement[] = [mk('table', 'og-table', hints.map((r) => mk('tr', undefined, [mk('td', undefined, [i18n.t(r.action)]), mk('td', 'og-kbd', [r.keys])])))];
     if (meta.howToPlay?.length) nodes.push(mk('ul', 'og-howto-list', meta.howToPlay.map((tip) => mk('li', undefined, [i18n.t(tip)]))));
     howToWrap.replaceChildren(...nodes);
@@ -355,6 +398,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     setPreset: (p: VisualPresetId): void => {
       applyVisualPreset(uiRoot, p, resolvedThemeOverrides);
       applyVisualPreset(shellEl, p, resolvedThemeOverrides);
+      applyColorPaletteMoodTokens(uiRoot, meta.colorPaletteMood);
+      applyColorPaletteMoodTokens(shellEl, meta.colorPaletteMood);
     },
     setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
     openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },

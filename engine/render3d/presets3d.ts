@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { getArtStyleRecipe, type ArtStyleId } from '../core/art-recipes.ts';
 import { clamp } from '../core/math.ts';
 import { createMulberry32 } from '../core/noise.ts';
-import { getRuntimeLightingMood } from '../core/runtime-recipes.ts';
-import type { LightingMoodId, VisualPresetId } from '../core/types.ts';
+import { getRuntimeColorPaletteMood, getRuntimeLightingMood } from '../core/runtime-recipes.ts';
+import type { ColorPaletteMoodId, LightingMoodId, VisualPresetId } from '../core/types.ts';
 import { disposeObject3D } from './kit3d.ts';
 import { bakeProceduralPbrMaterial, type ProceduralPbrKind } from './materials3d.ts';
 
@@ -48,6 +48,7 @@ export interface ApplyPreset3DOptions {
   readonly horizon?: boolean;
   readonly ground?: boolean;
   readonly lightingMood?: LightingMoodId;
+  readonly colorPaletteMood?: ColorPaletteMoodId;
   readonly overrides?: Partial<Preset3DConfig>;
 }
 
@@ -130,9 +131,18 @@ function blendHex(baseHex: number, tintHex: number, amount: number): number {
   return c.getHex();
 }
 
+function parseCssHex24(css: string | undefined): number | null {
+  if (!css) return null;
+  const clean = css.replace(/^#/, '').trim();
+  if (clean.length !== 6) return null;
+  const n = Number.parseInt(clean, 16);
+  return Number.isFinite(n) ? n & 0xffffff : null;
+}
+
 export function getPreset3DConfigForArtStyle(
   artStyle: ArtStyleId,
   lightingMood?: LightingMoodId,
+  colorPaletteMood?: ColorPaletteMoodId,
 ): Preset3DConfig {
   const recipe = getArtStyleRecipe(artStyle);
   const baseCfg = getPreset3DConfig(recipe.basePreset);
@@ -161,6 +171,36 @@ export function getPreset3DConfigForArtStyle(
       bloomStrength: clamp(merged.bloomStrength, 0, 0.26),
       bloomThreshold: clamp(merged.bloomThreshold, 0.88, 1.0),
     };
+  }
+  if (colorPaletteMood) {
+    const pm = getRuntimeColorPaletteMood(colorPaletteMood);
+    if (!pm.passthrough) {
+      const accentHex = parseCssHex24(pm.accentHex);
+      const dangerHex = parseCssHex24(pm.dangerHex);
+      const envHex = colorPaletteMood === 'high-contrast-accessible'
+        ? 0x080b12
+        : (parseCssHex24(pm.swatchesHex[0]) ?? accentHex);
+      const envMix = colorPaletteMood === 'high-contrast-accessible' ? 0.68 : 0.26;
+      const accentMix = colorPaletteMood === 'high-contrast-accessible' ? 0.85 : 0.58;
+      merged = {
+        ...merged,
+        ...(envHex !== null ? {
+          bgHex: blendHex(merged.bgHex, envHex, envMix),
+          fogHex: blendHex(merged.fogHex, envHex, envMix),
+          horizonHex: blendHex(merged.horizonHex, envHex, envMix * 0.9),
+          groundBaseHex: blendHex(merged.groundBaseHex, envHex, envMix * 0.8),
+        } : {}),
+        ...(accentHex !== null ? {
+          groundAccentHex: blendHex(merged.groundAccentHex, accentHex, accentMix),
+          rimHex: blendHex(merged.rimHex, accentHex, accentMix * 0.9),
+        } : {}),
+        ...(dangerHex !== null || accentHex !== null ? {
+          solarGlowHex: blendHex(merged.solarGlowHex, dangerHex ?? accentHex ?? merged.solarGlowHex, 0.48),
+        } : {}),
+        bloomStrength: clamp(merged.bloomStrength, 0, 0.26),
+        bloomThreshold: clamp(merged.bloomThreshold, 0.88, 1.0),
+      };
+    }
   }
   return merged;
 }
@@ -422,7 +462,7 @@ export function applyArtStyle3D(
   opts?: ApplyPreset3DOptions,
 ): Preset3DConfig {
   const recipe = getArtStyleRecipe(artStyle);
-  const artCfg = getPreset3DConfigForArtStyle(artStyle, opts?.lightingMood);
+  const artCfg = getPreset3DConfigForArtStyle(artStyle, opts?.lightingMood, opts?.colorPaletteMood);
   const mergedOverrides: Partial<Preset3DConfig> = opts?.overrides
     ? {
         ...artCfg,

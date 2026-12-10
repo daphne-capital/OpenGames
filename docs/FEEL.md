@@ -25,9 +25,9 @@ Never draw gameplay over a solid clear color or a raw debug grid (`debugGridActi
 
 ### Intentional Lighting, `lightingMood` & Tight HDR Bloom (`bloomStrength: 0` or `threshold >= 0.88`, `strength <= 0.26`)
 
-Loose bloom (`threshold < 0.7`, `strength > 0.5`) washes actors and text into a muddy radioactive white haze. Pair `meta.artStyle` with Axis 15 `meta.lightingMood` (`--lighting`: `golden-hour`, `noir-chiaroscuro`, `overcast-mist`, `neon-night`, `candlelit-warm`, `harsh-desert`, `abyssal-biolum`, `moonlit-silver`, `storm-electric`, `dawn-pastel`, `studio-flat`, `custom` via `getLightingMoodRecipe`) and choose one of two clean lighting modes (`docs/MATRIX.md`):
-- **Crisp Zero-Bloom (`bloomStrength: 0`)**: Ideal for all 19 zero-bloom art styles (`pixel-8bit`, `pixel-16bit`, `monochrome-1bit`, `retro-gb-4shade`, `hand-painted-parchment`, `watercolor-storybook`, `ink-cel-manga`, `comic-halftone`, `rubberhose-1930s`, `sumi-e-wash`, `ukiyo-woodblock`, `papercraft-origami`, `cozy-pastel`, `tabletop-wood`, `minimalist-bauhaus`, `blueprint-schematic`, `chalkboard-sketch`, `botanical-herbarium`, `embroidered-textile`) where sharp outlines, paper grain, halftone dots, or pixel edges must never glow. Light-paper zero-bloom styles automatically allow up to `45%` bright paper pixels in `craft-stages.mjs`.
-- **Tight Selective HDR (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`)**: Ideal for `neon-cyber`, `orbital-hdr`, `synthwave-vapor`, `dark-gothic`, `art-deco-gilded`, `bioluminescent-abyss`, `steampunk-brass`, `analog-vhs`, and `sci-fi-industrial` worlds so **`<= 6%`** of viewport pixels clip near white. Keep base material albedos in the `0.08–0.78` luminance range and push only compact high-energy details (thruster cores, plasma tips, parry sparks) above `0.88`.
+Loose bloom (`threshold < 0.7`, `strength > 0.5`) washes actors and text into a muddy radioactive white haze. Pair `meta.artStyle` (50 styles) with Axis 15 `meta.lightingMood` (16 moods via `--lighting`: `golden-hour`, `noir-chiaroscuro`, `overcast-mist`, `neon-night`, `candlelit-warm`, `harsh-desert`, `abyssal-biolum`, `moonlit-silver`, `storm-electric`, `dawn-pastel`, `studio-flat`, `aurora-polar`, `volcanic-ember`, `underwater-caustics`, `eclipse-crimson`, `custom` via `getLightingMoodRecipe`) and choose one of two clean lighting modes (`docs/MATRIX.md`):
+- **Crisp Zero-Bloom (`bloomStrength: 0`)**: Ideal for all **24 zero-bloom art styles** (`pixel-8bit`, `pixel-16bit`, `isometric-pixel`, `monochrome-1bit`, `retro-gb-4shade`, `hand-painted-parchment`, `watercolor-storybook`, `gouache-storybook`, `ink-cel-manga`, `comic-halftone`, `risograph-duotone`, `rubberhose-1930s`, `sumi-e-wash`, `ukiyo-woodblock`, `papercraft-origami`, `paper-theater`, `cozy-pastel`, `kawaii-sticker`, `tabletop-wood`, `minimalist-bauhaus`, `blueprint-schematic`, `chalkboard-sketch`, `botanical-herbarium`, `embroidered-textile`) where sharp outlines, paper grain, halftone dots, vinyl sticker edges, or pixel boundaries must never glow. Light-paper zero-bloom styles automatically allow up to `45%` bright paper pixels in `craft-stages.mjs`.
+- **Tight Selective HDR (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`)**: Ideal for `neon-cyber`, `orbital-hdr`, `synthwave-vapor`, `y2k-liquid-chrome`, `vector-wireframe`, `frosted-glass`, `cel-oceanic`, `dark-gothic`, `art-deco-gilded`, `tarot-occult`, `bioluminescent-abyss`, `steampunk-brass`, `analog-vhs`, `brutalist-concrete`, and `sci-fi-industrial` worlds so **`<= 6%`** of viewport pixels clip near white. Keep base material albedos in the `0.08–0.78` luminance range and push only compact high-energy details (thruster cores, plasma tips, parry sparks) above `0.88`.
 
 ---
 
@@ -134,7 +134,21 @@ if (input.released('jump') && player.vy < -JUMP_VELOCITY * 0.4) {
 
 ---
 
-## 5. Hostile vs. Hero Color & Silhouette Hierarchy
+## 5. Axes 17–20 Feel & Accessibility Controls (`pacing`, `controlScheme`, `colorPaletteMood`, `failStateStyle`)
+
+OpenGames wires Axes 17–20 directly into game feel, accessibility, and retry ergonomics (`docs/MATRIX.md`):
+
+- **Pacing & Tempo (`meta.pacing` / `--pacing`)**: Use `resolveTelegraphSec(baseSec, meta.pacing)` so brisk/frantic profiles (`brisk-arcade`, `frantic-bullethell`, `micro-burst-5sec`) stay razor-sharp while **never violating the `>= 0.50s` telegraph floor**, and calm profiles (`zen-meditative`, `contemplative-turn`, `slow-burn-tension`) breathe naturally. Pair `JuiceOptions.hitstopScale` and `MusicState.bpmScale` with the pacing recipe so impact freeze and musical cadence lock together.
+- **Control Scheme & Accessibility (`meta.controlScheme` / `--controls`)**: Match physical ergonomics to the game (`one-hand-tap`, `pointer-drag-drop`, `twin-stick-aim`, `keyboard-precision`, `mouse-only-tactical`, `typing-keyboard`, `touch-gesture-swipe`, `gamepad-first`, or **`accessibility-one-switch`** single-switch scanning). Feed `inputBufferSec` into `createActionBuffer({ defaultWindowSec })` and honor `touchLayoutHint` / `oneHanded` / `autoAimAssist` so touch, keyboard, mouse, and single-switch players feel equally empowered.
+- **Color Palette & Accessibility Mood (`meta.colorPaletteMood` / `--palette`)**: Layer semantic accessibility over any of the 50 art styles using `applyColorPaletteMood2D` (`@engine/2d`) and `applyColorPaletteMoodTokens` (`@engine`):
+  - **`style-native`**: Exact zero-op passthrough preserving the art recipe's native palette.
+  - **`colorblind-okabe-ito`**: Remaps friendly, hostile, pickup, and UI accent roles onto the scientifically validated 7-hue Okabe-Ito palette (`#E69F00`, `#56B4E9`, `#009E73`, `#F0E442`, `#0072B2`, `#D55E00`, `#CC79A7`) — legible across deuteranopia, protanopia, and tritanopia.
+  - **`high-contrast-accessible`**: Maximizes WCAG figure-ground luminance separation (`#FFFFFF` / `#000000` / `#FFD600` / `#00E5FF` / `#FF3B30` / `#00E676`) for low-vision clarity.
+- **Fail-State & Recovery Economy (`meta.failStateStyle` / `--fail-state`)**: Calibrate defeat stakes intentionally — `undo-turn-rewind` and `no-fail-cozy` pair with `createHistoryStack` for stress-free puzzle/cozy flow; `checkpoint-retry` gives zero-latency platformer restarts; `extraction-lose-loot`, `permadeath-run`, `lives-arcade`, `time-over-score`, and `ironman-hardcore` communicate clear stakes and Game Over recovery hints.
+
+---
+
+## 6. Hostile vs. Hero Color & Silhouette Hierarchy
 
 Pair every `VisualPresetId` with unmistakable shape AND hue separation so `busy-play-1280x720.png` reads in `< 0.5s`:
 - **Hero & Friendly Projectiles**: Sleek forward-swept silhouette, cool/royal primary hue + crisp rim light (`#00f5ff` in `neon-cyber`, `#2563eb` in `sunny-stylized`, `#39ff14` in `retro-crt`, `#14b8a6` in `tactical-clean`, `#7dd3fc` in `orbital-hdr`).
@@ -143,9 +157,9 @@ Pair every `VisualPresetId` with unmistakable shape AND hue separation so `busy-
 
 ---
 
-## 6. Layered WebAudio Choreography (`onAudio`)
+## 7. Layered WebAudio Choreography (`onAudio`)
 
-Avoid silent mixes, clipping, or monotonous single-pitch beep spam. Layer all 22 `SfxPresetId` synths (arcade + tactile foley: `cardFlip`, `woodTap`, `diceRoll`, `footstep`, `splash`, `swordClash`, `chime`, `pageTurn`) and use `audio.playTone(freqHz, opts)` / `audio.playChord(freqsHz, opts)` for melodic combos, puzzle scales, or custom procedural music:
+Avoid silent mixes, clipping, or monotonous single-pitch beep spam. Layer all 22 `SfxPresetId` synths (arcade + tactile foley: `cardFlip`, `woodTap`, `diceRoll`, `footstep`, `splash`, `swordClash`, `chime`, `pageTurn`), all **13 `MusicTimbreId` adaptive music timbres** (`synth`, `lofi-keys`, `acoustic-pluck`, `dark-drone`, `industrial`, `jazz-brush`, `harpsichord`, `tribal-drums`, `fm-16bit`, `synth-arp`, `cathedral-organ`, `electric-piano`, `space-pad`) with `bpmScale` tempo pacing, and `audio.playTone(freqHz, opts)` / `audio.playChord(freqsHz, opts)` for melodic combos, puzzle scales, or custom procedural music:
 
 ```ts
 import type { AudioDirectorInterface } from '@engine';

@@ -18,10 +18,10 @@ import { scaffoldNewGame } from './new-game.mjs';
 import { buildGame } from './build.mjs';
 
 const CASES = [
-  { slug: 'smoke-2d', opts: { genreId: 'action-survivor', art: 'neon-cyber', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'meta-currency-shop' } },
-  { slug: 'smoke-canvas2d', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'cozy-wholesome', lighting: 'candlelit-warm', metaProg: 'unlock-codex' } },
-  { slug: 'smoke-3d', opts: { genreId: 'flight-space-sim', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'score-only' } },
-  { slug: 'smoke-blank', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery' } },
+  { slug: 'smoke-2d', opts: { genreId: 'action-survivor', art: 'neon-cyber', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'meta-currency-shop', pacing: 'brisk-arcade', controls: 'twin-stick-aim', palette: 'colorblind-okabe-ito', failState: 'permadeath-run' } },
+  { slug: 'smoke-canvas2d', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'cozy-wholesome', lighting: 'candlelit-warm', metaProg: 'unlock-codex', pacing: 'contemplative-turn', controls: 'pointer-drag-drop', palette: 'style-native', failState: 'undo-turn-rewind' } },
+  { slug: 'smoke-3d', opts: { genreId: 'flight-space-sim', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'score-only', pacing: 'steady-adventure', controls: 'gamepad-first', palette: 'cool-nordic-triad', failState: 'checkpoint-retry' } },
+  { slug: 'smoke-blank', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery', pacing: 'zen-meditative', controls: 'mouse-only-tactical', palette: 'style-native', failState: 'no-fail-cozy' } },
 ];
 
 export async function runBrowserE2ESmoke(opts = {}) {

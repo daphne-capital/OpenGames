@@ -3,9 +3,13 @@
  * Advance deterministically inside `stepWorld(world, input, ctx)` via `actions.step(ctx.dt)`.
  */
 
+export interface ActionBufferOptions {
+  readonly defaultWindowSec?: number;
+}
+
 export interface ActionBuffer {
   step(dt: number): void;
-  buffer(action: string, windowSec: number): void;
+  buffer(action: string, windowSec?: number): void;
   hasBuffered(action: string): boolean;
   consume(action: string): boolean;
   setTimer(name: string, sec: number): void;
@@ -31,7 +35,10 @@ function tickMap(map: Map<string, number>, dt: number): void {
   }
 }
 
-export function createActionBuffer(): ActionBuffer {
+export function createActionBuffer(opts?: ActionBufferOptions): ActionBuffer {
+  const rawDefault = opts?.defaultWindowSec;
+  const defaultWindowSec =
+    typeof rawDefault === 'number' && Number.isFinite(rawDefault) && rawDefault > 0 ? rawDefault : 0.12;
   const buffers = new Map<string, number>();
   const timers = new Map<string, number>();
   let comboCount = 0;
@@ -51,12 +58,13 @@ export function createActionBuffer(): ActionBuffer {
       }
     },
 
-    buffer(action: string, windowSec: number): void {
-      if (!Number.isFinite(windowSec) || windowSec <= 0) {
+    buffer(action: string, windowSec?: number): void {
+      const win = windowSec ?? defaultWindowSec;
+      if (!Number.isFinite(win) || win <= 0) {
         buffers.delete(action);
         return;
       }
-      buffers.set(action, windowSec);
+      buffers.set(action, win);
     },
 
     hasBuffered(action: string): boolean {

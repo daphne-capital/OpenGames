@@ -80,8 +80,8 @@ export class Stage2D {
   constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta?: Partial<GameMeta>) {
     this.gl = gl; this.canvas = canvas; this.overlayCanvas = overlayCanvas;
     this.preset = meta?.preset ?? 'neon-cyber';
-    if (meta?.artStyle) this.paletteOverrides = getPalette2DForArtStyle(meta.artStyle, meta.lightingMood);
-    else if (meta?.lightingMood) this.paletteOverrides = getPalette2DForArtStyle(this.preset, meta.lightingMood);
+    if (meta?.artStyle) this.paletteOverrides = getPalette2DForArtStyle(meta.artStyle, meta.lightingMood, meta.colorPaletteMood);
+    else if (meta?.lightingMood || meta?.colorPaletteMood) this.paletteOverrides = getPalette2DForArtStyle(this.preset, meta.lightingMood, meta.colorPaletteMood);
     const vw = meta?.viewport?.width ?? (canvas.clientWidth || canvas.width || 1280);
     const vh = meta?.viewport?.height ?? (canvas.clientHeight || canvas.height || 720);
     this.cssW = vw; this.cssH = vh;

@@ -224,7 +224,11 @@ export type MusicTimbreId =
   | 'jazz-brush'
   | 'harpsichord'
   | 'tribal-drums'
-  | 'fm-16bit';
+  | 'fm-16bit'
+  | 'synth-arp'
+  | 'cathedral-organ'
+  | 'electric-piano'
+  | 'space-pad';
 
 export type LightingMoodId =
   | 'golden-hour'
@@ -238,6 +242,10 @@ export type LightingMoodId =
   | 'storm-electric'
   | 'dawn-pastel'
   | 'studio-flat'
+  | 'aurora-polar'
+  | 'volcanic-ember'
+  | 'underwater-caustics'
+  | 'eclipse-crimson'
   | 'custom';
 
 export type MetaProgressionId =
@@ -249,11 +257,67 @@ export type MetaProgressionId =
   | 'ability-gate-keys'
   | 'branching-endings'
   | 'prestige-reset'
+  | 'daily-streak-calendar'
+  | 'town-hub-rebuild'
+  | 'deck-relic-collection'
+  | 'season-ladder-elo'
+  | 'custom';
+
+export type PacingId =
+  | 'zen-meditative'
+  | 'contemplative-turn'
+  | 'steady-adventure'
+  | 'tactical-deliberate'
+  | 'brisk-arcade'
+  | 'frantic-bullethell'
+  | 'micro-burst-5sec'
+  | 'slow-burn-tension'
+  | 'rhythm-locked'
+  | 'custom';
+
+export type ControlSchemeId =
+  | 'universal-hybrid'
+  | 'one-hand-tap'
+  | 'pointer-drag-drop'
+  | 'twin-stick-aim'
+  | 'keyboard-precision'
+  | 'mouse-only-tactical'
+  | 'typing-keyboard'
+  | 'touch-gesture-swipe'
+  | 'gamepad-first'
+  | 'accessibility-one-switch'
+  | 'custom';
+
+export type ColorPaletteMoodId =
+  | 'style-native'
+  | 'high-contrast-accessible'
+  | 'colorblind-okabe-ito'
+  | 'warm-sunset-analogous'
+  | 'cool-nordic-triad'
+  | 'acid-cyber-complementary'
+  | 'sepia-archival'
+  | 'pastel-macaron'
+  | 'monochrome-accent'
+  | 'jewel-rich'
+  | 'earth-terracotta'
+  | 'custom';
+
+export type FailStateStyleId =
+  | 'permadeath-run'
+  | 'checkpoint-retry'
+  | 'lives-arcade'
+  | 'hp-respawn-penalty'
+  | 'no-fail-cozy'
+  | 'undo-turn-rewind'
+  | 'extraction-lose-loot'
+  | 'time-over-score'
+  | 'ironman-hardcore'
   | 'custom';
 
 export interface MusicState {
   readonly mood?: MusicMoodId;
   readonly bpm?: number;
+  readonly bpmScale?: number;
   readonly intensity?: number;
   readonly active?: boolean;
   /** Optional harmonic scale in Hz (e.g. from `AudioStyleRecipe.scaleHz`) to retune procedural music. */
@@ -358,6 +422,10 @@ export interface GameMeta {
   readonly tone?: ToneId;
   readonly lightingMood?: LightingMoodId;
   readonly metaProgression?: MetaProgressionId;
+  readonly pacing?: PacingId;
+  readonly controlScheme?: ControlSchemeId;
+  readonly colorPaletteMood?: ColorPaletteMoodId;
+  readonly failStateStyle?: FailStateStyleId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

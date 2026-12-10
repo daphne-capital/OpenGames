@@ -1,5 +1,10 @@
 import { ART_FONT_STACKS } from '../core/art-recipes.ts';
-import type { HudStyleId } from '../core/runtime-recipes.ts';
+import {
+  getRuntimeColorPaletteMood,
+  isColorPaletteMoodId,
+  type ColorPaletteMoodId,
+  type HudStyleId,
+} from '../core/runtime-recipes.ts';
 import type { ShellThemeOverrides, VisualPresetId } from '../core/types.ts';
 
 export interface HudStyleCssTokens {
@@ -24,6 +29,11 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'rpg-spellbook': { radius: '8px', borderWidth: '3px', borderStyle: 'double', shadow: '0 8px 24px rgba(24, 14, 6, 0.48)', blur: 'none' },
   'broadcast-scoreboard': { radius: '4px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.50)', blur: 'blur(6px)' },
   'crt-terminal': { radius: '2px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 14px var(--og-glow, rgba(57, 255, 136, 0.38))', blur: 'none' },
+  'minimal-floating-pips': { radius: '999px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 2px 10px rgba(0, 0, 0, 0.20)', blur: 'blur(6px)' },
+  'art-deco-marquee': { radius: '2px', borderWidth: '2px', borderStyle: 'double', shadow: '0 6px 20px rgba(212, 175, 55, 0.28)', blur: 'blur(6px)' },
+  'hand-drawn-sketch': { radius: '10px', borderWidth: '2px', borderStyle: 'dashed', shadow: '2px 3px 0 rgba(28, 22, 16, 0.35)', blur: 'none' },
+  'glass-frosted-card': { radius: '14px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 8px 24px rgba(15, 23, 42, 0.28)', blur: 'blur(14px)' },
+  'retro-lcd-bezel': { radius: '4px', borderWidth: '2px', borderStyle: 'inset', shadow: 'inset 0 2px 6px rgba(15, 56, 15, 0.32)', blur: 'none' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 
@@ -314,6 +324,37 @@ export function applyHudStyleTokens(target: HTMLElement, hudStyle?: HudStyleId):
   s.setProperty('--og-hud-border-style', tok.borderStyle);
   s.setProperty('--og-hud-shadow', tok.shadow);
   s.setProperty('--og-hud-blur', tok.blur);
+}
+
+const PALETTE_SURFACE_OVERRIDES: Partial<Record<ColorPaletteMoodId, { readonly uiFg: string; readonly uiSurface: string; readonly uiAccentInk?: string }>> = {
+  'high-contrast-accessible': { uiFg: '#ffffff', uiSurface: 'rgba(0, 0, 0, 0.92)', uiAccentInk: '#000000' },
+  'monochrome-accent': { uiFg: '#f8fafc', uiSurface: 'rgba(17, 19, 23, 0.90)' },
+};
+
+export function applyColorPaletteMoodTokens(target: HTMLElement, moodId?: ColorPaletteMoodId): void {
+  const id: ColorPaletteMoodId = isColorPaletteMoodId(moodId) ? moodId : 'style-native';
+  target.dataset['ogPalette'] = id;
+  const mood = getRuntimeColorPaletteMood(id);
+  if (mood.passthrough) return;
+  const s = target.style;
+  const accent2 = mood.safeHex || mood.swatchesHex[1] || mood.accentHex;
+  if (mood.accentHex) {
+    s.setProperty('--og-accent', mood.accentHex);
+    s.setProperty('--og-border', mood.accentHex);
+    s.setProperty('--og-color-player', mood.accentHex);
+  }
+  if (accent2) s.setProperty('--og-accent-2', accent2);
+  if (mood.dangerHex) {
+    s.setProperty('--og-color-enemy', mood.dangerHex);
+    s.setProperty('--og-color-hazard', mood.dangerHex);
+  }
+  if (mood.safeHex) s.setProperty('--og-color-pickup', mood.safeHex);
+  const surf = PALETTE_SURFACE_OVERRIDES[id];
+  if (surf) {
+    s.setProperty('--og-fg', surf.uiFg);
+    s.setProperty('--og-surface', surf.uiSurface);
+    if (surf.uiAccentInk) s.setProperty('--og-accent-ink', surf.uiAccentInk);
+  }
 }
 
 export function injectShellTheme(

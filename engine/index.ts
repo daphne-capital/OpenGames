@@ -5,7 +5,6 @@
  * (never pulling in design-time `matrix-axes.ts` catalogs).
  */
 
-import type { SfxPresetId } from './core/types.ts';
 import {
   getRuntimeAudioStyle,
   getRuntimeToneScale,
@@ -22,53 +21,54 @@ export * from './core/types.ts';
 export * from './core/art-recipes.ts';
 export {
   AUDIO_STYLE_IDS,
+  COLOR_PALETTE_MOOD_IDS,
+  CONTROL_SCHEME_IDS,
+  FAIL_STATE_STYLE_IDS,
   HUD_STYLE_IDS,
   LIGHTING_MOOD_IDS,
   META_PROGRESSION_IDS,
+  PACING_IDS,
   TONE_IDS,
   getRuntimeAudioStyle,
+  getRuntimeColorPaletteMood,
+  getRuntimeControlScheme,
+  getRuntimeFailStateStyle,
   getRuntimeLightingMood,
   getRuntimeMetaDefaults,
+  getRuntimePacing,
   getRuntimeToneScale,
   isAudioStyleId,
+  isColorPaletteMoodId,
+  isControlSchemeId,
+  isFailStateStyleId,
   isHudStyleId,
   isLightingMoodId,
   isMetaProgressionId,
+  isPacingId,
   isToneId,
+  resolveTelegraphSec,
   type AudioStyleId,
+  type ColorPaletteMoodId,
+  type ControlSchemeId,
+  type FailStateStyleId,
   type HudStyleId,
+  type PacingId,
   type RuntimeAudioStyle,
+  type RuntimeColorPaletteMood,
+  type RuntimeControlScheme,
+  type RuntimeFailStateStyle,
   type RuntimeLightingMood,
   type RuntimeMetaDefaults,
+  type RuntimePacing,
   type ToneId,
 } from './core/runtime-recipes.ts';
-
-const RUNTIME_SFX_PALETTES: Readonly<Record<AudioStyleId, readonly SfxPresetId[]>> = {
-  'arcade-synth': ['shoot', 'hit', 'explosion', 'coin', 'powerup', 'dash', 'alarm'],
-  'chiptune-8bit': ['jump', 'land', 'coin', 'powerup', 'hit', 'victory', 'gameover'],
-  'synthwave-retro': ['laser', 'dash', 'explosion', 'powerup', 'alarm', 'uiClick'],
-  'lofi-cozy': ['woodTap', 'chime', 'pageTurn', 'coin', 'uiHover', 'uiClick'],
-  'acoustic-tabletop': ['cardFlip', 'woodTap', 'diceRoll', 'pageTurn', 'chime', 'swordClash'],
-  'dark-ambient': ['footstep', 'swordClash', 'alarm', 'hit', 'chime', 'splash'],
-  'orchestral-epic': ['swordClash', 'chime', 'footstep', 'powerup', 'victory', 'gameover'],
-  'industrial-percussive': ['hit', 'explosion', 'shoot', 'alarm', 'dash', 'land'],
-  'minimal-foley': ['woodTap', 'chime', 'splash', 'footstep', 'uiClick', 'uiHover'],
-  'silent-tactile': ['woodTap', 'cardFlip', 'chime', 'pageTurn', 'uiClick'],
-  'jazz-noir': ['footstep', 'pageTurn', 'woodTap', 'uiClick', 'chime', 'alarm'],
-  'baroque-harpsichord': ['swordClash', 'chime', 'pageTurn', 'cardFlip', 'victory', 'gameover'],
-  'folk-acoustic': ['woodTap', 'splash', 'coin', 'chime', 'footstep', 'pageTurn'],
-  'eastern-pentatonic': ['swordClash', 'chime', 'woodTap', 'dash', 'footstep', 'splash'],
-  'tribal-percussive': ['hit', 'land', 'dash', 'explosion', 'alarm', 'powerup'],
-  'chiptune-16bit-fm': ['shoot', 'jump', 'coin', 'powerup', 'explosion', 'victory', 'gameover'],
-  custom: ['uiClick', 'chime', 'hit', 'victory', 'gameover'],
-};
 
 /** Lean browser-safe alias backed by `runtime-recipes.ts`. */
 export function getAudioStyleRecipe(
   audioStyle?: AudioStyleId | string | null,
-): RuntimeAudioStyle & { readonly id: AudioStyleId; readonly sfxPalette: readonly SfxPresetId[] } {
+): RuntimeAudioStyle & { readonly id: AudioStyleId } {
   const id: AudioStyleId = isAudioStyleId(audioStyle) ? audioStyle : 'custom';
-  return { id, ...getRuntimeAudioStyle(id), sfxPalette: RUNTIME_SFX_PALETTES[id] };
+  return { id, ...getRuntimeAudioStyle(id) };
 }
 
 /** Lean browser-safe alias backed by `runtime-recipes.ts`. */
@@ -132,4 +132,9 @@ export * from './audio/audio-director.ts';
 export * from './input/input-manager.ts';
 export * from './ui/i18n.ts';
 export * from './ui/shell.ts';
-export { HUD_STYLE_CSS_TOKENS, applyHudStyleTokens, type HudStyleCssTokens } from './ui/theme.ts';
+export {
+  HUD_STYLE_CSS_TOKENS,
+  applyColorPaletteMoodTokens,
+  applyHudStyleTokens,
+  type HudStyleCssTokens,
+} from './ui/theme.ts';

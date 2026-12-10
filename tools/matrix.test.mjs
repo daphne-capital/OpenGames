@@ -1,5 +1,5 @@
 /**
- * 16-Axis Universal Matrix, light-paper detection, backdrop mapping, and 4-template E2E scaffold/determinism tests.
+ * 20-Axis Universal Matrix, light-paper detection, backdrop mapping, and 4-template E2E scaffold/determinism tests.
  * Run via: `node --test tools/matrix.test.mjs`
  */
 
@@ -19,6 +19,10 @@ import {
   SETTING_IDS,
   LIGHTING_MOOD_IDS,
   META_PROGRESSION_IDS,
+  PACING_IDS,
+  CONTROL_SCHEME_IDS,
+  COLOR_PALETTE_MOOD_IDS,
+  FAIL_STATE_STYLE_IDS,
   MATRIX_AXIS_SPECS,
   pickMatrixMeta,
   blueprintToMatrixMeta,
@@ -32,17 +36,22 @@ import { previewGameBlueprint, scaffoldNewGame } from './new-game.mjs';
 import { buildCatalog } from './catalog.mjs';
 import { runGameSim } from './sim.mjs';
 
-test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 diverse corners with portal-safe copy', () => {
-  assert.equal(ART_STYLE_IDS.length, 39);
-  assert.equal(GENRE_IDS.length, 44);
-  assert.equal(LIGHTING_MOOD_IDS.length, 12);
-  assert.equal(META_PROGRESSION_IDS.length, 9);
-  assert.equal(MATRIX_AXIS_SPECS.length, 16);
+test('game-schema validates 20-axis matrix fields, --preview dry-run, and 6 diverse corners with portal-safe copy', () => {
+  assert.equal(ART_STYLE_IDS.length, 50);
+  assert.equal(GENRE_IDS.length, 56);
+  assert.equal(LIGHTING_MOOD_IDS.length, 16);
+  assert.equal(META_PROGRESSION_IDS.length, 13);
+  assert.equal(PACING_IDS.length, 10);
+  assert.equal(CONTROL_SCHEME_IDS.length, 11);
+  assert.equal(COLOR_PALETTE_MOOD_IDS.length, 12);
+  assert.equal(FAIL_STATE_STYLE_IDS.length, 10);
+  assert.equal(MATRIX_AXIS_SPECS.length, 20);
 
-  // Dynamic light-paper art styles include newly added bright zero-bloom styles
+  // Dynamic light-paper art styles include bright zero-bloom styles including risograph-duotone & kawaii-sticker
   for (const id of [
     'hand-painted-parchment', 'ink-cel-manga', 'comic-halftone',
     'rubberhose-1930s', 'sumi-e-wash', 'botanical-herbarium', 'embroidered-textile', 'retro-gb-4shade',
+    'risograph-duotone', 'kawaii-sticker',
   ]) {
     assert.ok(LIGHT_PAPER_ART_STYLES.has(id), `Expected LIGHT_PAPER_ART_STYLES to include "${id}"`);
   }
@@ -52,7 +61,7 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
   const baseMeta = {
     id: 'matrix-check',
     title: 'Matrix Check',
-    description: 'Cross-genre verification title exercising all 16 composable matrix axes including lighting mood and meta progression cleanly.',
+    description: 'Cross-genre verification title exercising all 20 composable matrix axes including pacing, controls, palette mood, and fail state.',
     genre: 'Card Deckbuilder',
     genreId: 'card-deckbuilder',
     genreProfile: 'pointer-puzzle',
@@ -70,6 +79,10 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
     tone: 'heroic-epic',
     lightingMood: 'candlelit-warm',
     metaProgression: 'unlock-codex',
+    pacing: 'contemplative-turn',
+    controlScheme: 'pointer-drag-drop',
+    colorPaletteMood: 'colorblind-okabe-ito',
+    failStateStyle: 'permadeath-run',
     mode: 'canvas2d',
     preset: 'custom',
     musicMood: 'tactical-ambient',
@@ -89,6 +102,8 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
     ['audioStyle', 'invalid-audio'], ['physicsModel', 'invalid-phys'], ['playerMode', 'invalid-players'],
     ['difficultyCurve', 'invalid-diff'], ['worldGen', 'invalid-worldgen'], ['hudStyle', 'invalid-hud'],
     ['tone', 'invalid-tone'], ['lightingMood', 'invalid-light'], ['metaProgression', 'invalid-meta'],
+    ['pacing', 'invalid-pacing'], ['controlScheme', 'invalid-ctrl'], ['colorPaletteMood', 'invalid-pal'],
+    ['failStateStyle', 'invalid-fail'],
   ]) {
     assert.equal(validateGameJson({ ...baseMeta, [k]: badVal }, 'matrix-check').valid, false, `Expected invalid ${k} to fail`);
   }
@@ -97,9 +112,19 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
   const picked = pickMatrixMeta(baseMeta);
   assert.equal(picked.lightingMood, 'candlelit-warm');
   assert.equal(picked.metaProgression, 'unlock-codex');
+  assert.equal(picked.pacing, 'contemplative-turn');
+  assert.equal(picked.controlScheme, 'pointer-drag-drop');
+  assert.equal(picked.colorPaletteMood, 'colorblind-okabe-ito');
+  assert.equal(picked.failStateStyle, 'permadeath-run');
   assert.equal(picked.genreProfile, 'pointer-puzzle');
 
-  const prev = previewGameBlueprint({ fromPrompt: 'cozy underwater watercolor puzzle with diegetic hud and golden-hour lighting and codex' });
+  const prev = previewGameBlueprint({
+    fromPrompt: 'cozy underwater watercolor puzzle with diegetic hud and golden-hour lighting and codex',
+    pacing: 'zen-meditative',
+    controls: 'mouse-only-tactical',
+    palette: 'colorblind-okabe-ito',
+    failState: 'undo-turn-rewind',
+  });
   assert.equal(prev.preview, true);
   assert.equal(prev.blueprint.setting, 'underwater-abyss');
   assert.equal(prev.blueprint.art, 'watercolor-storybook');
@@ -107,11 +132,19 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
   assert.equal(prev.blueprint.tone, 'cozy-wholesome');
   assert.equal(prev.blueprint.lightingMood, 'golden-hour');
   assert.equal(prev.blueprint.metaProgression, 'unlock-codex');
+  assert.equal(prev.blueprint.pacing, 'zen-meditative');
+  assert.equal(prev.blueprint.controlScheme, 'mouse-only-tactical');
+  assert.equal(prev.blueprint.colorPaletteMood, 'colorblind-okabe-ito');
+  assert.equal(prev.blueprint.failStateStyle, 'undo-turn-rewind');
   assert.equal(prev.howToPlay.length, 3);
 
   const bpMeta = blueprintToMatrixMeta(prev.blueprint);
   assert.equal(bpMeta.lightingMood, 'golden-hour');
   assert.equal(bpMeta.metaProgression, 'unlock-codex');
+  assert.equal(bpMeta.pacing, 'zen-meditative');
+  assert.equal(bpMeta.controlScheme, 'mouse-only-tactical');
+  assert.equal(bpMeta.colorPaletteMood, 'colorblind-okabe-ito');
+  assert.equal(bpMeta.failStateStyle, 'undo-turn-rewind');
 
   const corners = [
     { name: '8-bit pixel platformer', input: { art: 'pixel-8bit', genre: 'platformer-metroidvania' }, check: (b) => assert.equal(b.craftTargets.pixelArt, true) },
@@ -119,7 +152,7 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
     { name: 'dark-gothic 3D FPS', input: { art: 'dark-gothic', genre: 'fps-tps-shooter' }, check: (b) => { assert.equal(b.mode, '3d'); assert.equal(b.pointerLock, true); } },
     { name: 'vertical portrait bullet-hell', input: { genre: 'shmup-bullet-hell', camera: 'vertical-scroll', orientation: 'portrait' }, check: (b) => { assert.equal(b.viewport.width, 720); assert.equal(b.viewport.height, 1280); } },
     { name: 'sumi-e tactical SRPG', input: { art: 'sumi-e-wash', genre: 'tactical-srpg', lightingMood: 'overcast-mist' }, check: (b) => { assert.equal(b.play, 'turn-based'); assert.equal(b.craftTargets.bloomStrength, 0); assert.equal(b.lightingMood, 'overcast-mist'); } },
-    { name: 'first-person grid dungeon crawler', input: { art: 'dark-gothic', genre: 'dungeon-crawler-fp', metaProgression: 'skill-tree-rpg' }, check: (b) => { assert.equal(b.play, 'grid-step-turn'); assert.equal(b.camera, 'first-person-grid'); assert.equal(b.metaProgression, 'skill-tree-rpg'); } },
+    { name: 'heist stealth caper', input: { art: 'noir-monochrome', genre: 'heist-caper-tactics', colorPaletteMood: 'monochrome-accent' }, check: (b) => { assert.equal(b.play, 'stealth-line-of-sight'); assert.equal(b.colorPaletteMood, 'monochrome-accent'); assert.equal(b.failStateStyle, 'extraction-lose-loot'); } },
   ];
 
   for (const c of corners) {
@@ -140,18 +173,23 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
     });
     assert.equal(portal.valid, true, `${c.name} failed portal meta: ${portal.errors.join('; ')}`);
     const md = buildMatrixDesignMd({ slug: 'corner-test', title: 'Corner Test', description: 'Matrix test brief.', quality: 'polished', target: 'demo', blueprint: bp });
-    assert.ok(md.includes(bp.playbook) && md.includes(bp.art) && md.includes(bp.lightingMood) && md.includes(bp.metaProgression));
+    assert.ok(md.includes(bp.playbook) && md.includes(bp.art) && md.includes(bp.pacing) && md.includes(bp.failStateStyle));
   }
   const summary = formatMatrixSummary();
-  assert.match(summary, /Art Styles \(39\)/);
-  assert.match(summary, /Genres \(44\)/);
-  assert.match(summary, /HUD & UI Styles \(14\)/);
-  assert.match(summary, /Narrative Tones \(11\)/);
-  assert.match(summary, /Lighting Moods \(12\)/);
-  assert.match(summary, /Meta-Progressions \(9\)/);
+  assert.match(summary, /20-Axis Game Matrix/);
+  assert.match(summary, /Art Styles \(50\)/);
+  assert.match(summary, /Genres \(56\)/);
+  assert.match(summary, /HUD & UI Styles \(19\)/);
+  assert.match(summary, /Narrative Tones \(15\)/);
+  assert.match(summary, /Lighting Moods \(16\)/);
+  assert.match(summary, /Meta-Progressions \(13\)/);
+  assert.match(summary, /Pacing Rhythms \(10\)/);
+  assert.match(summary, /Control Schemes \(11\)/);
+  assert.match(summary, /Color Palette Moods \(12\)/);
+  assert.match(summary, /Fail-State Styles \(10\)/);
 
-  // Every ArtStyleId (39) and SettingId (22) maps to a valid offline WebGL2 backdrop preset
-  assert.equal(BACKDROP_PRESETS.length, 14);
+  // Every ArtStyleId (50) and SettingId (30) maps to a valid offline WebGL2 backdrop preset
+  assert.equal(BACKDROP_PRESETS.length, 17);
   for (const art of ART_STYLE_IDS) {
     const p = resolveBackdropPreset({ art });
     assert.ok(BACKDROP_PRESETS.includes(p), `Art style "${art}" mapped to invalid backdrop "${p}"`);
@@ -165,29 +203,30 @@ test('game-schema validates 16-axis matrix fields, --preview dry-run, and 6 dive
   assert.equal(resolveBackdropPreset({ preset: 'deep-nebula', art: 'cozy-pastel' }), 'deep-nebula');
 });
 
-test('E2E 16-axis scaffold across all 4 starter templates passes TS audit, headless sim determinism, and catalog preservation', async () => {
+test('E2E 20-axis scaffold across all 4 starter templates passes TS audit, headless sim determinism, and catalog preservation', async () => {
   const tmpGames = fs.mkdtempSync(path.join(os.tmpdir(), 'og-matrix-e2e-'));
   try {
     const cases = [
-      { slug: 'e2d-shmup', opts: { genreId: 'shmup-bullet-hell', art: 'synthwave-vapor', orientation: 'portrait', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'score-only' }, expectMode: '2d', checkCart: /orientation:\s*'portrait'/ },
-      { slug: 'e3d-fps', opts: { genreId: 'fps-tps-shooter', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'meta-currency-shop' }, expectMode: '3d', checkCart: /pointerLock:\s*true/ },
-      { slug: 'ec2d-deck', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'melancholic-poetic', lighting: 'candlelit-warm', metaProg: 'unlock-codex' }, expectMode: 'canvas2d', checkCart: /lightingMood:\s*'candlelit-warm'/ },
-      { slug: 'eblk-art', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery' }, expectMode: 'canvas2d', checkCart: /metaProgression:\s*'star-rating-mastery'/ },
+      { slug: 'e2d-shmup', opts: { genreId: 'shmup-bullet-hell', art: 'synthwave-vapor', orientation: 'portrait', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'score-only', pacing: 'frantic-bullethell', controls: 'one-hand-tap', palette: 'colorblind-okabe-ito', failState: 'lives-arcade' }, expectMode: '2d', checkCart: /colorPaletteMood:\s*'colorblind-okabe-ito'/ },
+      { slug: 'e3d-fps', opts: { genreId: 'fps-tps-shooter', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'meta-currency-shop', pacing: 'slow-burn-tension', controls: 'universal-hybrid', palette: 'cool-nordic-triad', failState: 'checkpoint-retry' }, expectMode: '3d', checkCart: /pointerLock:\s*true/ },
+      { slug: 'ec2d-deck', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'melancholic-poetic', lighting: 'candlelit-warm', metaProg: 'unlock-codex', pacing: 'contemplative-turn', controls: 'pointer-drag-drop', palette: 'sepia-archival', failState: 'permadeath-run' }, expectMode: 'canvas2d', checkCart: /failStateStyle:\s*'permadeath-run'/ },
+      { slug: 'eblk-art', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery', pacing: 'zen-meditative', controls: 'mouse-only-tactical', palette: 'style-native', failState: 'no-fail-cozy' }, expectMode: 'canvas2d', checkCart: /pacing:\s*'zen-meditative'/ },
     ];
     for (const c of cases) {
       const res = scaffoldNewGame({ slug: c.slug, ...c.opts, gamesDir: tmpGames, writeCatalog: false });
       assert.equal(res.mode, c.expectMode);
       assert.equal(res.lightingMood, c.opts.lighting);
       assert.equal(res.metaProgression, c.opts.metaProg);
+      assert.equal(res.pacing, c.opts.pacing);
+      assert.equal(res.controlScheme, c.opts.controls);
+      assert.equal(res.colorPaletteMood, c.opts.palette);
+      assert.equal(res.failStateStyle, c.opts.failState);
       const gameDir = path.join(tmpGames, c.slug);
       const cartSrc = fs.readFileSync(path.join(gameDir, 'src', 'cartridge.ts'), 'utf8');
       assert.match(cartSrc, c.checkCart, `${c.slug}: cartridge.ts missing expected patched field`);
-      // Verify starter flavor text was patched when matrix flags are passed
-      if (c.slug === 'ec2d-deck') {
-        assert.match(cartSrc, /Drag cards from your hand/);
-      }
+      if (c.slug === 'ec2d-deck') assert.match(cartSrc, /Drag cards from your hand/);
       const designMd = fs.readFileSync(path.join(gameDir, 'DESIGN.md'), 'utf8');
-      assert.match(designMd, /16-Axis Composable Universal Matrix/);
+      assert.match(designMd, /20-Axis Composable Universal Matrix/);
       for (const full of walkFiles(path.join(gameDir, 'src'), (_p, name) => name.endsWith('.ts'))) {
         const rel = path.relative(gameDir, full).replace(/\\/g, '/');
         const scan = scanTsSource(fs.readFileSync(full, 'utf8'), rel);
@@ -207,6 +246,10 @@ test('E2E 16-axis scaffold across all 4 starter templates passes TS audit, headl
     assert.equal(fpsEntry?.tone, 'tense-suspense');
     assert.equal(fpsEntry?.lightingMood, 'moonlit-silver');
     assert.equal(fpsEntry?.metaProgression, 'meta-currency-shop');
+    assert.equal(fpsEntry?.pacing, 'slow-burn-tension');
+    assert.equal(fpsEntry?.controlScheme, 'universal-hybrid');
+    assert.equal(fpsEntry?.colorPaletteMood, 'cool-nordic-triad');
+    assert.equal(fpsEntry?.failStateStyle, 'checkpoint-retry');
   } finally {
     fs.rmSync(tmpGames, { recursive: true, force: true });
   }

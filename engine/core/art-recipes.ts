@@ -1,5 +1,5 @@
 /**
- * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 21 styles).
+ * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 24 styles).
  * Single source of truth for `@engine`, `shell.ts`, `@engine/2d`, `@engine/3d`, and `tools/new-game.mjs`.
  * Pure TypeScript data — zero DOM or Three.js imports.
  */
@@ -27,6 +27,9 @@ export const ART_STYLE_IDS = [
   'sci-fi-industrial',
   'isometric-diorama',
   'minimalist-bauhaus',
+  'ukiyo-woodblock',
+  'papercraft-origami',
+  'stained-glass',
   'custom',
 ] as const;
 
@@ -316,6 +319,27 @@ const RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = {
     theme: { fg: '#141414', muted: '#525252', accent: '#d62828', accent2: '#1d4ed8', accentInk: '#ffffff', surface: 'rgba(247,244,238,0.95)', surfaceStrong: 'rgba(255,253,249,0.98)', btnBg: '#ebe6dc', border: '#141414', glow: 'none', radius: '0px', radiusSm: '0px' },
     p2: [0xf2efe9, 0xe6e1d6, 0xd62828, 0x1d3557, 0xe63946, 0xf4b41b, 0xd9d2c5, 0x141414, 0xd62828, '#141414', '#525252', 0.06, 0.0],
     p3: { bgHex: 0xe8e3d9, fogHex: 0xe8e3d9, fogDensity: 0.004, zenithHex: 0xdfd8cc, horizonHex: 0xf4f0e8, groundBaseHex: 0xd9d2c5, starCount: 0 },
+  },
+  'ukiyo-woodblock': {
+    label: 'Ukiyo-e Woodblock', basePreset: 'custom', preferCanvas2d: true, pixelArt: false,
+    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'parchment', terrain2dKind: 'cobblestone', pbrGroundKind: 'weathered-basalt', typography: 'serif',
+    theme: { fg: '#1e2430', muted: '#546175', accent: '#c93a2b', accent2: '#1f4e79', accentInk: '#fdf8ee', surface: 'rgba(244,236,216,0.94)', surfaceStrong: 'rgba(250,244,228,0.98)', btnBg: '#e7dac0', border: 'rgba(31,78,121,0.48)', glow: 'none', radius: '4px' },
+    p2: [0xf1e8d2, 0xd9cdb2, 0xc93a2b, 0x1f4e79, 0xc93a2b, 0xd99b26, 0x2f4858, 0x1e2430, 0xb83227, '#1e2430', '#546175', 0.14, 0.0],
+    p3: { bgHex: 0xeadfc7, fogHex: 0xdfd2b6, keyHex: 0xfff5e0, groundBaseHex: 0x2c4b66, starCount: 0 },
+  },
+  'papercraft-origami': {
+    label: 'Papercraft Origami', basePreset: 'sunny-stylized', preferCanvas2d: true, pixelArt: false,
+    bloomStrength: 0, bloomThreshold: 1.0, surfaceKind: 'linen', terrain2dKind: 'meadow-grass', pbrGroundKind: 'verdant-terrain', typography: 'rounded',
+    theme: { fg: '#262934', muted: '#5e6577', accent: '#e76f51', accent2: '#2a9d8f', accentInk: '#ffffff', surface: 'rgba(252,248,240,0.94)', surfaceStrong: 'rgba(255,252,246,0.98)', btnBg: '#efe7d8', border: 'rgba(42,157,143,0.40)', glow: 'none', radius: '6px' },
+    p2: [0xf8f3e8, 0xe8dfd0, 0xe76f51, 0x2a9d8f, 0xd64550, 0xe9c46a, 0xd8cfc0, 0x264653, 0xe76f51, '#262934', '#5e6577', 0.10, 0.0],
+    p3: { bgHex: 0xf4ede0, fogHex: 0xede4d4, keyHex: 0xfffaf0, groundBaseHex: 0x76b39d, starCount: 0 },
+  },
+  'stained-glass': {
+    label: 'Luminous Stained Glass', basePreset: 'custom', preferCanvas2d: false, pixelArt: false,
+    bloomStrength: 0.16, bloomThreshold: 0.91, surfaceKind: 'stone', terrain2dKind: 'cobblestone', pbrGroundKind: 'weathered-basalt', typography: 'serif',
+    theme: { fg: '#fef3c7', muted: '#cbd5e1', accent: '#f59e0b', accent2: '#38bdf8', accentInk: '#140c02', surface: 'rgba(15,12,26,0.90)', surfaceStrong: 'rgba(10,8,20,0.96)', btnBg: 'rgba(28,22,48,0.94)', border: 'rgba(245,158,11,0.52)', radius: '6px' },
+    p2: [0x0c0918, 0x1d1433, 0xf59e0b, 0x38bdf8, 0xe11d48, 0xfbbf24, 0x1f1936, 0x090710, 0xf43f5e, '#fef3c7', '#cbd5e1', 0.34, 0.0],
+    p3: { bgHex: 0x0f0b1e, fogHex: 0x1b1432, keyHex: 0xfde68a, rimHex: 0x38bdf8, groundBaseHex: 0x1d1633, starCount: 160 },
   },
   custom: {
     label: 'Custom Style', basePreset: 'custom', preferCanvas2d: false, pixelArt: false,

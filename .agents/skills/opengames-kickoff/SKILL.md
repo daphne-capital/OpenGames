@@ -24,7 +24,7 @@ If the user pasted an OpenGames repository URL outside the workspace:
 Extract every design choice already stated in the user's prompt across these 5 canonical slots:
 
 1. **`game`**: `title`, kebab-case `slug`, `genreId` (30 genres in `docs/MATRIX.md`), `playStyle` (14 play styles), `cameraStyle` (10 cameras), `mode` (`2d` | `canvas2d` | `3d` | `custom`), `orientation` (`landscape` | `portrait` | `any`), and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
-2. **`style`**: `artStyle` (21 art directions in `docs/MATRIX.md` via `--art`, e.g. `dark-gothic`, `hand-painted-parchment`, `pixel-16bit`, `cozy-pastel`, `ink-cel-manga`, `tabletop-wood`, `sci-fi-industrial`, `neon-cyber`, `orbital-hdr`, `custom`) + `themeOverrides` and bloom intent (`bloomStrength: 0` allowed for pixel-art/ink/painterly/tabletop)
+2. **`style`**: `artStyle` (24 art directions in `docs/MATRIX.md` via `--art`, e.g. `dark-gothic`, `hand-painted-parchment`, `pixel-16bit`, `cozy-pastel`, `ink-cel-manga`, `ukiyo-woodblock`, `papercraft-origami`, `stained-glass`, `tabletop-wood`, `sci-fi-industrial`, `neon-cyber`, `orbital-hdr`, `custom`) + `themeOverrides` and bloom intent (`bloomStrength: 0` allowed for pixel-art/ink/painterly/tabletop)
 3. **`gameplay`**: core verb, minute-1 hook, telegraphed enemies/hazards (`>= 0.5s` wind-up for action) or clear turn/puzzle affordances, progression arc, win/lose rules (recorded in `games/<slug>/DESIGN.md`)
 4. **`quality`** (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
 5. **`target`** (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
@@ -58,7 +58,7 @@ Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a`) or `defaults`:
 
 1. **Scaffold the cartridge** using the **14-Axis Composable Game Matrix** (`docs/MATRIX.md`; inspect every valid ID with `node tools/new-game.mjs --list-matrix --json`, dry-run with `--preview`, or auto-compose via `--from-prompt "<concept>"`):
    ```bash
-   node tools/new-game.mjs <slug> --title "<Title>" [--genre-id <30-genres>] [--art <21-art-styles>] [--play <14-play-styles>] [--camera <10-cameras>] [--mode <2d|canvas2d|3d|custom>] [--orientation <landscape|portrait|any>] [--archetype <action|pointer|blank>] [--profile <GenreProfile>] [--preset <style|custom>] [--music <mood|custom|none>] --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
+   node tools/new-game.mjs <slug> --title "<Title>" [--genre-id <30-genres>] [--art <24-art-styles>] [--play <14-play-styles>] [--camera <10-cameras>] [--mode <2d|canvas2d|3d|custom>] [--orientation <landscape|portrait|any>] [--archetype <action|pointer|blank>] [--profile <GenreProfile>] [--preset <style|custom>] [--music <mood|custom|none>] --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
    ```
    (Omit any minor axis to inherit smart defaults from `--genre-id` and `--art`; add `--i18n en,zh,...` when multi-language is requested.)
 2. **Author `games/<slug>/DESIGN.md`**: Lock down the minute-1 hook, hero screen scale (`>= 48 px`, or `>= 64–96 px` for action/platformers at `1280×720`), 5 depth layers, tight HDR bloom budget (`threshold >= 0.88`, `strength <= 0.26`), actor asset roster (`GalleryEntrySpec[]`), bespoke `mountHud` theme, `>= 0.5s` enemy telegraph table, 3-minute wave/biome progression arc, and 4-device `ActionBinding` controls.

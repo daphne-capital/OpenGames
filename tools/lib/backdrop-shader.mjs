@@ -37,6 +37,9 @@ const ART_TO_BACKDROP = Object.freeze({
   'sci-fi-industrial': 'twilight-sky',
   'isometric-diorama': 'forest-canopy',
   'minimalist-bauhaus': 'parchment-map',
+  'ukiyo-woodblock': 'forest-canopy',
+  'papercraft-origami': 'watercolor-meadow',
+  'stained-glass': 'gothic-cathedral',
   custom: 'twilight-sky',
 });
 

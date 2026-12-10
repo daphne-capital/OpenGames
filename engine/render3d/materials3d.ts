@@ -8,13 +8,6 @@ export type ProceduralPbrKind =
   | 'brushed-alloy'
   | 'energy-shield';
 
-type CanonicalPbrKind =
-  | 'panel-armor'
-  | 'weathered-basalt'
-  | 'verdant-terrain'
-  | 'brushed-alloy'
-  | 'energy-shield';
-
 export interface LoadTexture3DOptions {
   readonly srgb?: boolean;
   readonly repeat?: readonly [number, number];
@@ -132,13 +125,13 @@ function smoothstep(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function normalizeKind(kind: ProceduralPbrKind): CanonicalPbrKind {
+function normalizeKind(kind: ProceduralPbrKind): ProceduralPbrKind {
   const c = kind.trim();
   if (c === 'panel-armor' || c === 'weathered-basalt' || c === 'verdant-terrain' || c === 'brushed-alloy' || c === 'energy-shield') return c;
   return 'panel-armor';
 }
 
-function defaultColors(kind: CanonicalPbrKind): { readonly base: number; readonly accent: number } {
+function defaultColors(kind: ProceduralPbrKind): { readonly base: number; readonly accent: number } {
   switch (kind) {
     case 'panel-armor': return { base: 0xd8e2ef, accent: 0x38bdf8 };
     case 'weathered-basalt': return { base: 0x4b5563, accent: 0x94a3b8 };
@@ -164,7 +157,7 @@ function makeDataTexture(data: Uint8Array<ArrayBuffer>, size: number, repeat: nu
 }
 
 function synthesizeTextureSet(
-  kind: CanonicalPbrKind,
+  kind: ProceduralPbrKind,
   baseHex: number,
   accentHex: number,
   repeat: number,

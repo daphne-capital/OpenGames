@@ -10,7 +10,7 @@ node tools/new-game.mjs --list-matrix --json
 
 ---
 
-## Axis 1 — 21 Art Directions (`--art` / `meta.artStyle`)
+## Axis 1 — 24 Art Directions (`--art` / `meta.artStyle`)
 
 Every art direction defines a complete visual recipe: shell `themeOverrides` (with CJK-safe typography), `Palette2D` colors, `Preset3DConfig` overrides, procedural surface/terrain/PBR defaults, pixel-art snapping, and calibrated HDR bloom (including **`bloomStrength: 0`** for crisp pixel, ink, painterly, and tabletop aesthetics).
 
@@ -36,6 +36,9 @@ Every art direction defines a complete visual recipe: shell `themeOverrides` (wi
 | `sci-fi-industrial` | Sci-Fi Industrial | `tactical-clean` | `0.18 / 0.91` | `false` | `stone` | `mono` | `3d` / `2d` |
 | `isometric-diorama` | Isometric Diorama | `sunny-stylized` | `0.12 / 0.94` | `false` | `stone` | `sans` | `3d` / `2d` |
 | `minimalist-bauhaus` | Minimalist Bauhaus | `custom` | `0 / 1.0` | `false` | `linen` | `sans` | `canvas2d` |
+| `ukiyo-woodblock` | Ukiyo-e Woodblock | `custom` | `0 / 1.0` | `false` | `parchment` | `serif` | `canvas2d` |
+| `papercraft-origami` | Papercraft Origami | `sunny-stylized` | `0 / 1.0` | `false` | `linen` | `rounded` | `canvas2d` |
+| `stained-glass` | Luminous Stained Glass | `custom` | `0.16 / 0.91` | `false` | `stone` | `serif` | `2d` / `3d` |
 | `custom` | Custom Style | `custom` | `0.14 / 0.92` | `false` | `linen` | `sans` | `any` (`2d`/`canvas2d`/`3d`/`custom`) |
 
 > Art styles with `preferCanvas2d: true` (`pixel-8bit`, `pixel-16bit`, `hand-painted-parchment`, `watercolor-storybook`, `ink-cel-manga`, `cozy-pastel`, `tabletop-wood`, `minimalist-bauhaus`) default cleanly to `bloomStrength: 0` and crisp Canvas2D surfaces unless a 3D camera or explicit `--mode` overrides them.
@@ -204,7 +207,7 @@ const bp = composeGameBlueprint({
 // Inspect exact art recipe (bloom, pixelArt, surfaceKind, themeOverrides, palette2d):
 const art = getArtStyleRecipe('hand-painted-parchment');
 
-// 2D renderer: derive a full Palette2D directly from any of the 21 ArtStyleIds:
+// 2D renderer: derive a full Palette2D directly from any of the 24 ArtStyleIds:
 const palette2d = getPalette2DForArtStyle('dark-gothic');
 
 // 3D renderer: apply lighting, sky, fog, ground PBR, and bloom from any ArtStyleId:

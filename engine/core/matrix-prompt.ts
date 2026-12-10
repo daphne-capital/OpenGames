@@ -32,6 +32,9 @@ function matchFirst<T extends string>(text: string, rules: readonly Rule<T>[]): 
 const ART_RULES: readonly Rule<ArtStyleId>[] = [
   [/\b(?:8[- ]?bit|nes)\b/i, 'pixel-8bit'],
   [/\b(?:16[- ]?bit|snes|pixel(?:[- ]?art)?)\b/i, 'pixel-16bit'],
+  [/\b(?:ukiyo|woodblock|japanese print|washi)\b/i, 'ukiyo-woodblock'],
+  [/\b(?:origami|papercraft|cut[- ]?paper|folded paper)\b/i, 'papercraft-origami'],
+  [/\b(?:stained[- ]?glass|mosaic glass|cathedral glass)\b/i, 'stained-glass'],
   [/\b(?:(?:parchment|scroll)(?!\s+(?:hud|ui|banner|ribbon))|vellum|hand[- ]?painted|illuminated)\b/i, 'hand-painted-parchment'],
   [/\b(?:watercolor|storybook|gouache|picture[- ]?book)\b/i, 'watercolor-storybook'],
   [/\b(?:ink|cel[- ]?shaded?|manga|anime|sumi)\b/i, 'ink-cel-manga'],

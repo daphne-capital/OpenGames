@@ -400,6 +400,7 @@ const ART_DEFAULT_AUDIO: Partial<Record<ArtStyleId, AudioStyleId>> = {
   'tabletop-wood': 'acoustic-tabletop', 'noir-monochrome': 'dark-ambient', 'synthwave-vapor': 'synthwave-retro',
   'voxel-blocky': 'chiptune-8bit', 'lowpoly-clay': 'lofi-cozy', 'sci-fi-industrial': 'industrial-percussive',
   'isometric-diorama': 'acoustic-tabletop', 'minimalist-bauhaus': 'minimal-foley',
+  'ukiyo-woodblock': 'acoustic-tabletop', 'papercraft-origami': 'lofi-cozy', 'stained-glass': 'orchestral-epic',
 };
 
 export function inferSettingForGenre(genre: GenreId): SettingId {

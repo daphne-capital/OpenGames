@@ -30,8 +30,8 @@ import { getPalette2DForArtStyle } from '../render2d/palettes.ts';
 import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '../render3d/presets3d.ts';
 
 test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match', () => {
-  assert.equal(ART_STYLE_IDS.length, 21);
-  assert.equal(new Set(ART_STYLE_IDS).size, 21);
+  assert.equal(ART_STYLE_IDS.length, 24);
+  assert.equal(new Set(ART_STYLE_IDS).size, 24);
   assert.equal(GENRE_IDS.length, 30);
   assert.equal(new Set(GENRE_IDS).size, 30);
   assert.equal(PLAY_STYLE_IDS.length, 14);
@@ -90,7 +90,7 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match',
   assert.equal(isGenreId('unknown-genre'), false);
 });
 
-test('all 21 art styles enforce studio bloom rubric bounds across recipes, 2D palettes, and 3D presets', () => {
+test('all 24 art styles enforce studio bloom rubric bounds across recipes, 2D palettes, and 3D presets', () => {
   for (const id of ART_STYLE_IDS) {
     const recipe = ART_STYLE_RECIPES[id];
     assert.ok(recipe.bloomStrength >= 0 && recipe.bloomStrength <= 0.26, `${id} bloomStrength out of bounds: ${recipe.bloomStrength}`);
@@ -358,6 +358,9 @@ test('10-axis expansion: setting, progression loop, audio soundscape, physics mo
   assert.equal(pin.genre, 'arcade-pinball-breaker');
   assert.equal(pin.physics, 'rigid-bounce');
   assert.equal(pin.orientation, 'portrait');
+  assert.equal(suggestMatrixFromPrompt('ukiyo woodblock samurai brawler').art, 'ukiyo-woodblock');
+  assert.equal(suggestMatrixFromPrompt('papercraft origami cozy puzzle').art, 'papercraft-origami');
+  assert.equal(suggestMatrixFromPrompt('stained glass cathedral deckbuilder').art, 'stained-glass');
 });
 
 test('14-axis expansion: difficulty, worldGen, hudStyle, tone, warnings, and suggestMatrixFromPrompt', () => {

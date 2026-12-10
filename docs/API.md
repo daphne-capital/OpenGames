@@ -120,7 +120,7 @@ export type EntityTag =
   | 'player' | 'enemy' | 'pickup' | 'goal' | 'hazard' | 'solid' | 'projectile' | 'prop';
 
 // Composable 14-Axis Matrix IDs (see `docs/MATRIX.md`):
-// `ArtStyleId` (21 art directions), `GenreId` (30 genres), `PlayStyleId` (14 play styles),
+// `ArtStyleId` (24 art directions), `GenreId` (30 genres), `PlayStyleId` (14 play styles),
 // `CameraStyleId` (10 cameras), `SettingId` (16), `LoopStyleId` (11), `AudioStyleId` (11),
 // `PhysicsModelId` (12), `PlayerModeId` (7), `DifficultyCurveId` (7), `WorldGenId` (8),
 // `HudStyleId` (9), `ToneId` (8), `ViewportOrientation`, `TouchLayoutKind`.

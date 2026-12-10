@@ -11,9 +11,9 @@ export {
 } from '../../engine/core/genre-catalog.ts';
 export {
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
-  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS,
+  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS, HUD_STYLE_IDS, TONE_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
-  DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES,
+  DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES, HUD_STYLE_RECIPES, TONE_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
@@ -21,8 +21,8 @@ export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.t
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
 import { CAMERA_STYLE_RECIPES, GENRE_RECIPES, PLAY_STYLE_RECIPES } from '../../engine/core/genre-catalog.ts';
 import {
-  AUDIO_STYLE_RECIPES, DIFFICULTY_CURVE_RECIPES, LOOP_STYLE_RECIPES, PHYSICS_MODEL_RECIPES,
-  PLAYER_MODE_RECIPES, SETTING_RECIPES, WORLD_GEN_RECIPES,
+  AUDIO_STYLE_RECIPES, DIFFICULTY_CURVE_RECIPES, HUD_STYLE_RECIPES, LOOP_STYLE_RECIPES,
+  PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES, SETTING_RECIPES, TONE_RECIPES, WORLD_GEN_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 
@@ -137,6 +137,8 @@ function readAxes(bp) {
     players: ax.players ?? 'custom',
     difficulty: ax.difficulty ?? 'custom',
     worldGen: ax.worldGen ?? 'custom',
+    hudStyle: ax.hudStyle ?? 'custom',
+    tone: ax.tone ?? 'custom',
     mode: ax.mode ?? bp?.mode ?? '2d',
     orientation: ax.orientation ?? bp?.orientation ?? bp?.viewport?.orientation ?? 'landscape',
   };
@@ -151,7 +153,7 @@ export function buildControlsAndHowTo(blueprint) {
   return { howToPlay: (GENRE_HOWTO[genre] ?? defaultSteps).slice(), controls };
 }
 
-/** Generate a rich `DESIGN.md` brief with 5-Axis Matrix, craft targets, primitives, and playbook. */
+/** Generate a rich `DESIGN.md` brief with the 14-Axis Matrix, craft targets, primitives, and playbook. */
 export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint }) {
   const ax = readAxes(blueprint);
   const artR = blueprint?.recipes?.art ?? blueprint?.artRecipe ?? ART_STYLE_RECIPES[ax.art] ?? ART_STYLE_RECIPES.custom;
@@ -165,6 +167,8 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const plyR = blueprint?.recipes?.players ?? PLAYER_MODE_RECIPES[ax.players] ?? PLAYER_MODE_RECIPES.custom;
   const difR = blueprint?.recipes?.difficulty ?? DIFFICULTY_CURVE_RECIPES[ax.difficulty] ?? DIFFICULTY_CURVE_RECIPES.custom;
   const wgnR = blueprint?.recipes?.worldGen ?? WORLD_GEN_RECIPES[ax.worldGen] ?? WORLD_GEN_RECIPES.custom;
+  const hudR = blueprint?.recipes?.hudStyle ?? HUD_STYLE_RECIPES[ax.hudStyle] ?? HUD_STYLE_RECIPES.custom;
+  const tonR = blueprint?.recipes?.tone ?? TONE_RECIPES[ax.tone] ?? TONE_RECIPES.custom;
   const craft = blueprint?.craftTargets ?? {
     minFocalPx: genR.minFocalPx, minDepthLayers: genR.minDepthLayers,
     bloomStrength: artR.bloomStrength, bloomThreshold: artR.bloomThreshold, pixelArt: artR.pixelArt,
@@ -179,7 +183,7 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 12-Axis Composable Universal Matrix',
+    '## 2. 14-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
     `| **1. Art Style** | \`${ax.art}\` | ${artR.label} (preset \`${blueprint?.preset ?? artR.basePreset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
@@ -193,7 +197,9 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     `| **9. Physics / Sim Model** | \`${ax.physics}\` | ${phyR.label} (${phyR.primitives.join(', ')}) |`,
     `| **10. Player Structure** | \`${ax.players}\` | ${plyR.label} — ${plyR.botRole} |`,
     `| **11. Difficulty Curve** | \`${ax.difficulty}\` | ${difR.label} (telegraph \`>= ${difR.telegraphMinSec}s\`, hurtbox \`${difR.hurtboxScale}x\`, undo \`${difR.allowUndo}\`) — ${difR.pacingNote} |`,
-    `| **12. World Structure** | \`${ax.worldGen}\` | ${wgnR.label} — ${wgnR.structureNote} |`, '',
+    `| **12. World Structure** | \`${ax.worldGen}\` | ${wgnR.label} — ${wgnR.structureNote} |`,
+    `| **13. HUD & UI Style** | \`${ax.hudStyle}\` | ${hudR.label} — ${hudR.layoutCue} (${hudR.borderTreatment}) |`,
+    `| **14. Narrative Tone** | \`${ax.tone}\` | ${tonR.label} (juice \`${tonR.juiceScale}x\`) — ${tonR.copyVoice} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -210,11 +216,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 12 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 14 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
   return [
-    'OpenGames Universal 12-Axis Game Matrix:',
+    'OpenGames Universal 14-Axis Game Matrix:',
     `  1. Art Styles (${axes.artStyles.length}): ${axes.artStyles.join(', ')}`,
     `  2. Genres (${axes.genres.length}): ${axes.genres.join(', ')}`,
     `  3. Play Styles (${axes.playStyles.length}): ${axes.playStyles.join(', ')}`,
@@ -227,5 +233,7 @@ export function formatMatrixSummary() {
     `  10. Player Modes (${axes.playerModes.length}): ${axes.playerModes.join(', ')}`,
     `  11. Difficulty Curves (${axes.difficultyCurves.length}): ${axes.difficultyCurves.join(', ')}`,
     `  12. World Structures (${axes.worldGens.length}): ${axes.worldGens.join(', ')}`,
+    `  13. HUD & UI Styles (${axes.hudStyles.length}): ${axes.hudStyles.join(', ')}`,
+    `  14. Narrative Tones (${axes.tones.length}): ${axes.tones.join(', ')}`,
   ].join('\n');
 }

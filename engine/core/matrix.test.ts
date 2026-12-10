@@ -348,13 +348,15 @@ test('10-axis expansion: setting, progression loop, audio soundscape, physics mo
   }
 });
 
-test('12-axis expansion: difficulty curves, worldGen, cross-axis warnings, and suggestMatrixFromPrompt', () => {
+test('14-axis expansion: difficulty, worldGen, hudStyle, tone, warnings, and suggestMatrixFromPrompt', () => {
   const axes = listMatrixAxes();
   assert.equal(axes.difficultyCurves.length, 7);
   assert.equal(axes.worldGens.length, 8);
+  assert.equal(axes.hudStyles.length, 9);
+  assert.equal(axes.tones.length, 8);
 
   const suggested = suggestMatrixFromPrompt(
-    'Create a dark gothic turn-based hex eldritch roguelike card deckbuilder with dark ambient audio and branching map',
+    'Create a dark gothic turn-based hex eldritch roguelike card deckbuilder with dark ambient audio, branching map, parchment hud, and melancholic poetic tone',
   );
   assert.equal(suggested.art, 'dark-gothic');
   assert.equal(suggested.genre, 'card-deckbuilder');
@@ -364,18 +366,30 @@ test('12-axis expansion: difficulty curves, worldGen, cross-axis warnings, and s
   assert.equal(suggested.audio, 'dark-ambient');
   assert.equal(suggested.physics, 'hex-tactical');
   assert.equal(suggested.worldGen, 'branching-nodes');
+  assert.equal(suggested.hudStyle, 'parchment-ribbon');
+  assert.equal(suggested.tone, 'melancholic-poetic');
 
   const bp = composeGameBlueprint(suggested);
   assert.equal(bp.difficulty, 'steady-ramp');
   assert.equal(bp.worldGen, 'branching-nodes');
+  assert.equal(bp.hudStyle, 'parchment-ribbon');
+  assert.equal(bp.tone, 'melancholic-poetic');
+  assert.equal(bp.recipes.tone.juiceScale, 0.65);
   assert.equal(bp.warnings.length, 0);
 
-  const portraitCozy = composeGameBlueprint(suggestMatrixFromPrompt('cozy pastel portrait match-3 puzzle'));
+  // Smart inference of hudStyle & tone when omitted
+  const portraitCozy = composeGameBlueprint(suggestMatrixFromPrompt('cozy pastel portrait match-3 puzzle with diegetic hud'));
   assert.equal(portraitCozy.art, 'cozy-pastel');
   assert.equal(portraitCozy.genre, 'puzzle-match-logic');
   assert.equal(portraitCozy.orientation, 'portrait');
   assert.equal(portraitCozy.difficulty, 'relaxed-cozy');
+  assert.equal(portraitCozy.hudStyle, 'diegetic-world');
+  assert.equal(portraitCozy.tone, 'cozy-wholesome');
   assert.equal(portraitCozy.recipes.difficulty.allowUndo, true);
+
+  const cockpitSim = composeGameBlueprint({ genre: 'flight-space-sim' });
+  assert.equal(cockpitSim.hudStyle, 'cockpit-mfd');
+  assert.equal(cockpitSim.recipes.hudStyle.id, 'cockpit-mfd');
 
   // Cross-axis mismatch emits helpful warnings without throwing
   const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });

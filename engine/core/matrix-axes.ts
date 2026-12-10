@@ -119,6 +119,33 @@ export const WORLD_GEN_IDS = [
 
 export type WorldGenId = (typeof WORLD_GEN_IDS)[number];
 
+export const HUD_STYLE_IDS = [
+  'cockpit-mfd',
+  'parchment-ribbon',
+  'minimal-floating',
+  'arcade-marquee',
+  'tactical-bezel',
+  'pixel-frame',
+  'storybook-banner',
+  'diegetic-world',
+  'custom',
+] as const;
+
+export type HudStyleId = (typeof HUD_STYLE_IDS)[number];
+
+export const TONE_IDS = [
+  'heroic-epic',
+  'cozy-wholesome',
+  'tense-suspense',
+  'whimsical-playful',
+  'gritty-tactical',
+  'melancholic-poetic',
+  'arcade-kinetic',
+  'custom',
+] as const;
+
+export type ToneId = (typeof TONE_IDS)[number];
+
 export interface SettingRecipe {
   readonly id: SettingId;
   readonly label: string;
@@ -172,6 +199,20 @@ export interface WorldGenRecipe {
   readonly label: string;
   readonly primitives: readonly string[];
   readonly structureNote: string;
+}
+
+export interface HudStyleRecipe {
+  readonly id: HudStyleId;
+  readonly label: string;
+  readonly layoutCue: string;
+  readonly borderTreatment: string;
+}
+
+export interface ToneRecipe {
+  readonly id: ToneId;
+  readonly label: string;
+  readonly juiceScale: number;
+  readonly copyVoice: string;
 }
 
 export const SETTING_RECIPES: Readonly<Record<SettingId, SettingRecipe>> = {
@@ -267,6 +308,29 @@ export const WORLD_GEN_RECIPES: Readonly<Record<WorldGenId, WorldGenRecipe>> = {
   custom: { id: 'custom', label: 'Custom World Structure', primitives: ['createRng'], structureNote: 'Custom world layout defined in src/content/' },
 };
 
+export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
+  'cockpit-mfd': { id: 'cockpit-mfd', label: 'Cockpit MFD', layoutCue: 'Corner segmented hull/shield gauges + tabular telemetry strip', borderTreatment: 'Chamfered glass bezel with hairline cyan/amber accents' },
+  'parchment-ribbon': { id: 'parchment-ribbon', label: 'Illuminated Parchment Ribbon', layoutCue: 'Top vellum header scrolls + wax-seal action badges', borderTreatment: 'Double-ruled sepia ink borders with serif numerals' },
+  'minimal-floating': { id: 'minimal-floating', label: 'Minimal Floating Numerals', layoutCue: 'Ultra-clean corner counters with generous open playfield sightlines', borderTreatment: 'Crisp hairline or shadow-only framing' },
+  'arcade-marquee': { id: 'arcade-marquee', label: 'Arcade Marquee Bar', layoutCue: 'Bold high-contrast score/combo/lives strip with kinetic popups', borderTreatment: 'Vibrant accent underline + chunky tabular counters' },
+  'tactical-bezel': { id: 'tactical-bezel', label: 'Tactical Command Bezel', layoutCue: 'Compact resource rail + turn/wave order bar + contextual tooltip', borderTreatment: 'Riveted slate or brass framing with crisp dividers' },
+  'pixel-frame': { id: 'pixel-frame', label: 'Crisp Pixel Frame', layoutCue: 'Integer-snapped heart/pip meters + monospace counters', borderTreatment: '2px stepped pixel double-border with zero blur' },
+  'storybook-banner': { id: 'storybook-banner', label: 'Storybook Ribbon Banner', layoutCue: 'Soft pill cards with botanical/emblem icons & gentle hover lift', borderTreatment: 'Warm rounded paper borders with soft drop shadow' },
+  'diegetic-world': { id: 'diegetic-world', label: 'Diegetic In-World Meters', layoutCue: 'World-space health arcs, charge rings, and minimal corner score', borderTreatment: 'Integrated visual indicators over minimal corner controls' },
+  custom: { id: 'custom', label: 'Custom World-Themed HUD', layoutCue: 'Bespoke mountHud tailored to the game fiction', borderTreatment: 'Matched to meta.artStyle CSS variables' },
+};
+
+export const TONE_RECIPES: Readonly<Record<ToneId, ToneRecipe>> = {
+  'heroic-epic': { id: 'heroic-epic', label: 'Heroic & Epic', juiceScale: 1.1, copyVoice: 'Bold mythic callouts and triumphant victory fanfare' },
+  'cozy-wholesome': { id: 'cozy-wholesome', label: 'Cozy & Wholesome', juiceScale: 0.72, copyVoice: 'Warm, gentle encouragement with soft bouncy feedback' },
+  'tense-suspense': { id: 'tense-suspense', label: 'Tense & Atmospheric', juiceScale: 0.9, copyVoice: 'Sparse, ominous alerts and restrained high-contrast cues' },
+  'whimsical-playful': { id: 'whimsical-playful', label: 'Whimsical & Playful', juiceScale: 1.05, copyVoice: 'Cheerful squash-stretch energy and witty milestone popups' },
+  'gritty-tactical': { id: 'gritty-tactical', label: 'Gritty & Tactical', juiceScale: 0.95, copyVoice: 'Crisp military/command brevity with exact numerical telemetry' },
+  'melancholic-poetic': { id: 'melancholic-poetic', label: 'Melancholic & Poetic', juiceScale: 0.65, copyVoice: 'Evocative, unhurried phrasing with lingering harmonic resonance' },
+  'arcade-kinetic': { id: 'arcade-kinetic', label: 'Arcade Kinetic', juiceScale: 1.2, copyVoice: 'Punchy combo callouts, hitstop impact, and crisp score multipliers' },
+  custom: { id: 'custom', label: 'Custom Narrative Tone', juiceScale: 1.0, copyVoice: 'Bespoke voice and feedback pacing defined in DESIGN.md' },
+};
+
 const SETTING_SET: ReadonlySet<string> = new Set(SETTING_IDS);
 const LOOP_SET: ReadonlySet<string> = new Set(LOOP_STYLE_IDS);
 const AUDIO_SET: ReadonlySet<string> = new Set(AUDIO_STYLE_IDS);
@@ -274,6 +338,8 @@ const PHYSICS_SET: ReadonlySet<string> = new Set(PHYSICS_MODEL_IDS);
 const PLAYER_SET: ReadonlySet<string> = new Set(PLAYER_MODE_IDS);
 const DIFFICULTY_SET: ReadonlySet<string> = new Set(DIFFICULTY_CURVE_IDS);
 const WORLDGEN_SET: ReadonlySet<string> = new Set(WORLD_GEN_IDS);
+const HUD_SET: ReadonlySet<string> = new Set(HUD_STYLE_IDS);
+const TONE_SET: ReadonlySet<string> = new Set(TONE_IDS);
 
 export function isSettingId(v: string | undefined | null): v is SettingId { return typeof v === 'string' && SETTING_SET.has(v); }
 export function isLoopStyleId(v: string | undefined | null): v is LoopStyleId { return typeof v === 'string' && LOOP_SET.has(v); }
@@ -282,6 +348,8 @@ export function isPhysicsModelId(v: string | undefined | null): v is PhysicsMode
 export function isPlayerModeId(v: string | undefined | null): v is PlayerModeId { return typeof v === 'string' && PLAYER_SET.has(v); }
 export function isDifficultyCurveId(v: string | undefined | null): v is DifficultyCurveId { return typeof v === 'string' && DIFFICULTY_SET.has(v); }
 export function isWorldGenId(v: string | undefined | null): v is WorldGenId { return typeof v === 'string' && WORLDGEN_SET.has(v); }
+export function isHudStyleId(v: string | undefined | null): v is HudStyleId { return typeof v === 'string' && HUD_SET.has(v); }
+export function isToneId(v: string | undefined | null): v is ToneId { return typeof v === 'string' && TONE_SET.has(v); }
 
 export function getAudioStyleRecipe(audioStyle?: AudioStyleId | string | null): AudioStyleRecipe {
   if (isAudioStyleId(audioStyle)) return AUDIO_STYLE_RECIPES[audioStyle];
@@ -374,4 +442,26 @@ export function inferWorldGenForGenreAndLoop(genre: GenreId, loop: LoopStyleId):
   if (loop === 'endless-score-chase') return 'procedural-endless';
   if (genre === 'custom') return 'custom';
   return 'authored-levels';
+}
+
+export function inferHudStyleForArtAndGenre(art: ArtStyleId, genre: GenreId): HudStyleId {
+  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'retro-crt') return 'pixel-frame';
+  if (art === 'hand-painted-parchment' || art === 'dark-gothic') return 'parchment-ribbon';
+  if (art === 'watercolor-storybook' || art === 'cozy-pastel') return 'storybook-banner';
+  if (art === 'minimalist-bauhaus' || art === 'noir-monochrome') return 'minimal-floating';
+  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter') return 'cockpit-mfd';
+  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop') return 'tactical-bezel';
+  if (genre === 'custom') return 'custom';
+  return 'arcade-marquee';
+}
+
+export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): ToneId {
+  if (setting === 'horror-eldritch' || setting === 'dark-medieval' || art === 'dark-gothic' || art === 'noir-monochrome') return 'tense-suspense';
+  if (setting === 'cozy-pastoral' || art === 'cozy-pastel' || art === 'watercolor-storybook') return 'cozy-wholesome';
+  if (setting === 'post-apocalyptic' || art === 'tactical-clean' || art === 'sci-fi-industrial') return 'gritty-tactical';
+  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || art === 'ink-cel-manga') return 'heroic-epic';
+  if (setting === 'underwater-abyss') return 'melancholic-poetic';
+  if (art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky') return 'whimsical-playful';
+  if (setting === 'custom' && art === 'custom') return 'custom';
+  return 'arcade-kinetic';
 }

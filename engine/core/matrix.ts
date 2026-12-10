@@ -37,6 +37,8 @@ import {
   AUDIO_STYLE_RECIPES,
   DIFFICULTY_CURVE_IDS,
   DIFFICULTY_CURVE_RECIPES,
+  HUD_STYLE_IDS,
+  HUD_STYLE_RECIPES,
   LOOP_STYLE_IDS,
   LOOP_STYLE_RECIPES,
   PHYSICS_MODEL_IDS,
@@ -45,26 +47,34 @@ import {
   PLAYER_MODE_RECIPES,
   SETTING_IDS,
   SETTING_RECIPES,
+  TONE_IDS,
+  TONE_RECIPES,
   WORLD_GEN_IDS,
   WORLD_GEN_RECIPES,
   inferAudioForArtAndSetting,
   inferDifficultyForGenreAndLoop,
+  inferHudStyleForArtAndGenre,
   inferLoopForGenre,
   inferPhysicsForGenreAndPlay,
   inferPlayerModeForGenre,
   inferSettingForGenre,
+  inferToneForSettingAndArt,
   inferWorldGenForGenreAndLoop,
   isAudioStyleId,
   isDifficultyCurveId,
+  isHudStyleId,
   isLoopStyleId,
   isPhysicsModelId,
   isPlayerModeId,
   isSettingId,
+  isToneId,
   isWorldGenId,
   type AudioStyleId,
   type AudioStyleRecipe,
   type DifficultyCurveId,
   type DifficultyCurveRecipe,
+  type HudStyleId,
+  type HudStyleRecipe,
   type LoopStyleId,
   type LoopStyleRecipe,
   type PhysicsModelId,
@@ -73,6 +83,8 @@ import {
   type PlayerModeRecipe,
   type SettingId,
   type SettingRecipe,
+  type ToneId,
+  type ToneRecipe,
   type WorldGenId,
   type WorldGenRecipe,
 } from './matrix-axes.ts';
@@ -101,6 +113,8 @@ export interface GameMatrixInput {
   readonly players?: PlayerModeId;
   readonly difficulty?: DifficultyCurveId;
   readonly worldGen?: WorldGenId;
+  readonly hudStyle?: HudStyleId;
+  readonly tone?: ToneId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -138,6 +152,8 @@ export interface ComposedGameBlueprint {
   readonly players: PlayerModeId;
   readonly difficulty: DifficultyCurveId;
   readonly worldGen: WorldGenId;
+  readonly hudStyle: HudStyleId;
+  readonly tone: ToneId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -167,6 +183,8 @@ export interface ComposedGameBlueprint {
     readonly players: PlayerModeRecipe;
     readonly difficulty: DifficultyCurveRecipe;
     readonly worldGen: WorldGenRecipe;
+    readonly hudStyle: HudStyleRecipe;
+    readonly tone: ToneRecipe;
   };
 }
 
@@ -182,6 +200,8 @@ export interface MatrixAxesSummary {
   readonly playerModes: readonly PlayerModeId[];
   readonly difficultyCurves: readonly DifficultyCurveId[];
   readonly worldGens: readonly WorldGenId[];
+  readonly hudStyles: readonly HudStyleId[];
+  readonly tones: readonly ToneId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -291,6 +311,14 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     input.worldGen && isWorldGenId(input.worldGen) ? input.worldGen : inferWorldGenForGenreAndLoop(genreId, loopId);
   const wg = WORLD_GEN_RECIPES[worldGenId];
 
+  const hudStyleId: HudStyleId =
+    input.hudStyle && isHudStyleId(input.hudStyle) ? input.hudStyle : inferHudStyleForArtAndGenre(artId, genreId);
+  const hs = HUD_STYLE_RECIPES[hudStyleId];
+
+  const toneId: ToneId =
+    input.tone && isToneId(input.tone) ? input.tone : inferToneForSettingAndArt(settingId, artId);
+  const tn = TONE_RECIPES[toneId];
+
   const mode: GameRenderMode =
     input.mode
       ? input.mode
@@ -386,6 +414,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     players: playersId,
     difficulty: difficultyId,
     worldGen: worldGenId,
+    hudStyle: hudStyleId,
+    tone: toneId,
     mode,
     preset,
     musicMood,
@@ -415,6 +445,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       players: pm,
       difficulty: df,
       worldGen: wg,
+      hudStyle: hs,
+      tone: tn,
     },
   };
 }
@@ -432,6 +464,8 @@ export function listMatrixAxes(): MatrixAxesSummary {
     playerModes: PLAYER_MODE_IDS,
     difficultyCurves: DIFFICULTY_CURVE_IDS,
     worldGens: WORLD_GEN_IDS,
+    hudStyles: HUD_STYLE_IDS,
+    tones: TONE_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

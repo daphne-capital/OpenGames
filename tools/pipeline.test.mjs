@@ -22,6 +22,7 @@ import {
   buildMatrixDesignMd,
   formatMatrixSummary,
 } from './lib/matrix.mjs';
+import { previewGameBlueprint } from './new-game.mjs';
 import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
 
@@ -227,7 +228,7 @@ test('primaryViewportForMeta honors portrait orientation and runAgencyProbe flag
   assert.ok(bad.findings.some((f) => f.code === 'IDLE_WINS_AUTOPLAY'));
 });
 
-test('game-schema validates 12-axis matrix fields and matrix composer covers 6 diverse corners with portal-safe copy', () => {
+test('game-schema validates 14-axis matrix fields, --preview dry-run, and 6 diverse corners with portal-safe copy', () => {
   const baseMeta = {
     id: 'matrix-check',
     title: 'Matrix Check',
@@ -245,6 +246,8 @@ test('game-schema validates 12-axis matrix fields and matrix composer covers 6 d
     playerMode: 'solo-campaign',
     difficultyCurve: 'steady-ramp',
     worldGen: 'branching-nodes',
+    hudStyle: 'parchment-ribbon',
+    tone: 'heroic-epic',
     mode: 'canvas2d',
     preset: 'custom',
     musicMood: 'tactical-ambient',
@@ -269,7 +272,17 @@ test('game-schema validates 12-axis matrix fields and matrix composer covers 6 d
   assert.equal(validateGameJson({ ...baseMeta, playerMode: 'invalid-players' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, difficultyCurve: 'invalid-diff' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, worldGen: 'invalid-worldgen' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, hudStyle: 'invalid-hud' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, tone: 'invalid-tone' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, viewport: { width: 720, height: 1280, orientation: 'diagonal' } }, 'matrix-check').valid, false);
+
+  const prev = previewGameBlueprint({ fromPrompt: 'cozy underwater watercolor puzzle with diegetic hud' });
+  assert.equal(prev.preview, true);
+  assert.equal(prev.blueprint.setting, 'underwater-abyss');
+  assert.equal(prev.blueprint.art, 'watercolor-storybook');
+  assert.equal(prev.blueprint.hudStyle, 'diegetic-world');
+  assert.equal(prev.blueprint.tone, 'cozy-wholesome');
+  assert.equal(prev.howToPlay.length, 3);
 
   const corners = [
     { name: '8-bit pixel platformer', input: { art: 'pixel-8bit', genre: 'platformer-metroidvania' }, check: (b) => assert.equal(b.craftTargets.pixelArt, true) },
@@ -300,5 +313,6 @@ test('game-schema validates 12-axis matrix fields and matrix composer covers 6 d
     const md = buildMatrixDesignMd({ slug: 'corner-test', title: 'Corner Test', description: 'Matrix test brief.', quality: 'polished', target: 'demo', blueprint: bp });
     assert.ok(md.includes(bp.playbook) && md.includes(bp.art));
   }
-  assert.match(formatMatrixSummary(), /Art Styles \(21\)/);
+  assert.match(formatMatrixSummary(), /HUD & UI Styles \(9\)/);
+  assert.match(formatMatrixSummary(), /Narrative Tones \(8\)/);
 });

@@ -1,6 +1,6 @@
-# OpenGames 12-Axis Composable Universal Game Matrix
+# OpenGames 14-Axis Composable Universal Game Matrix
 
-OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, **player structure**, **difficulty curve**, and **world generation** into twelve independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix-prompt.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` (or `--from-prompt "..."`) or compose defaults programmatically with `composeGameBlueprint(...)`.
+OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, **player structure**, **difficulty curve**, **world generation**, **HUD & UI presentation**, and **narrative tone** into fourteen independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix-prompt.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` (or `--from-prompt "..."` / `--preview`) or compose defaults programmatically with `composeGameBlueprint(...)`.
 
 Inspect the full live catalog from the CLI at any time:
 
@@ -131,7 +131,7 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 
 ---
 
-## Axes 6–12 — Universe, Loop, Audio, Physics, Players, Difficulty & World Gen (`engine/core/matrix-axes.ts`)
+## Axes 6–14 — Universe, Loop, Audio, Physics, Players, Difficulty, World Gen, HUD & Tone (`engine/core/matrix-axes.ts`)
 
 - **Axis 6 — 16 Settings / World Universes (`--setting` / `meta.setting`)**: `sci-fi-space`, `cyberpunk-metro`, `high-fantasy`, `dark-medieval`, `modern-urban`, `post-apocalyptic`, `historical-ancient`, `steampunk-clockwork`, `cozy-pastoral`, `underwater-abyss`, `microscopic-bio`, `mythic-eastern`, `western-frontier`, `horror-eldritch`, `abstract-geometric`, `custom` — defines prop vocabulary, lighting cues, and default art/audio pairing when omitted.
 - **Axis 7 — 11 Progression / Session Loops (`--loop` / `meta.loopStyle`)**: `endless-score-chase`, `wave-survival`, `roguelike-run`, `stage-campaign`, `puzzle-pack`, `match-versus`, `open-sandbox`, `narrative-chapters`, `daily-challenge`, `idle-prestige`, `custom` — defines win/loss rules, 3-minute escalation beats, and `createSaveStore` persistence guidance.
@@ -140,16 +140,21 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 - **Axis 10 — 7 Player Structures (`--players` / `meta.playerMode`)**: `solo-endless`, `solo-campaign`, `vs-ai-duel`, `local-hotseat`, `local-coop-split`, `async-leaderboard`, `custom` — defines single-player vs local multiplayer seats and `botInput` verification role.
 - **Axis 11 — 7 Difficulty Curves (`--difficulty` / `meta.difficultyCurve`)**: `relaxed-cozy`, `steady-ramp`, `arcade-steep`, `punishing-precision`, `adaptive-dynamic`, `sandbox-peaceful`, `custom` — configures minimum telegraph wind-up (`0.50–0.85s`), hurtbox forgiveness (`0.72–0.78×`), undo allowance, and pacing notes.
 - **Axis 12 — 8 World Structures (`--world-gen` / `meta.worldGen`)**: `authored-levels`, `procedural-rooms`, `procedural-endless`, `open-chunked`, `arena-single`, `board-seeded`, `branching-nodes`, `custom` — configures level/world generation primitives and layout strategy.
+- **Axis 13 — 9 HUD & UI Styles (`--hud-style` / `meta.hudStyle`)**: `cockpit-mfd`, `parchment-ribbon`, `minimal-floating`, `arcade-marquee`, `tactical-bezel`, `pixel-frame`, `storybook-banner`, `diegetic-world`, `custom` — guides bespoke `mountHud` chrome, borders, and telemetry layout matched to `meta.artStyle`.
+- **Axis 14 — 8 Narrative Tones (`--tone` / `meta.tone`)**: `heroic-epic`, `cozy-wholesome`, `tense-suspense`, `whimsical-playful`, `gritty-tactical`, `melancholic-poetic`, `arcade-kinetic`, `custom` — calibrates feedback `juiceScale` (`0.65×–1.20×`) and in-game copy voice.
 
 ---
 
 ## CLI Examples
 
 ```bash
-# 1. Inspect every valid ID across all 12 orthogonal axes
+# 1. Inspect every valid ID across all 14 orthogonal axes
 node tools/new-game.mjs --list-matrix --json
 
-# 2. Auto-compose all 12 axes directly from a plain-English prompt!
+# 2. Dry-run preview a 14-axis blueprint from plain English (zero files written!)
+node tools/new-game.mjs --from-prompt "cozy underwater watercolor puzzle with diegetic hud" --preview --json
+
+# 3. Auto-compose and scaffold all 14 axes directly from a plain-English prompt
 node tools/new-game.mjs crypt-cards --title "Crypt Cards" --from-prompt "dark gothic turn-based eldritch card deckbuilder with branching map" --json
 
 # 2. Dark-Gothic Eldritch Roguelike SRPG (Isometric Hex Tactics)
@@ -177,7 +182,7 @@ import { composeGameBlueprint, getArtStyleRecipe } from '@engine';
 import { getPalette2DForArtStyle } from '@engine/2d';
 import { applyArtStyle3D } from '@engine/3d';
 
-// Resolve all 10 axes + shell theme overrides + audio palette + viewport defaults in one call:
+// Resolve all 14 axes + shell theme overrides + audio palette + HUD/tone + viewport defaults in one call:
 const bp = composeGameBlueprint({
   genre: 'tactical-srpg',
   art: 'dark-gothic',
@@ -188,6 +193,8 @@ const bp = composeGameBlueprint({
   audio: 'dark-ambient',
   physics: 'hex-tactical',
   players: 'solo-campaign',
+  hudStyle: 'tactical-bezel',
+  tone: 'tense-suspense',
 });
 
 // Inspect exact art recipe (bloom, pixelArt, surfaceKind, themeOverrides, palette2d):

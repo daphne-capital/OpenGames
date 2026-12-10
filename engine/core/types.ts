@@ -6,7 +6,7 @@
 
 import type { ArtStyleId } from './art-recipes.ts';
 import type { CameraStyleId, GenreId, PlayStyleId } from './genre-catalog.ts';
-import type { AudioStyleId, DifficultyCurveId, LoopStyleId, PhysicsModelId, PlayerModeId, SettingId, WorldGenId } from './matrix-axes.ts';
+import type { AudioStyleId, DifficultyCurveId, HudStyleId, LoopStyleId, PhysicsModelId, PlayerModeId, SettingId, ToneId, WorldGenId } from './matrix-axes.ts';
 
 export type GameMode = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 
@@ -312,6 +312,8 @@ export interface GameMeta {
   readonly playerMode?: PlayerModeId;
   readonly difficultyCurve?: DifficultyCurveId;
   readonly worldGen?: WorldGenId;
+  readonly hudStyle?: HudStyleId;
+  readonly tone?: ToneId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

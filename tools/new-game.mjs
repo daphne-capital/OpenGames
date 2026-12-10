@@ -1,14 +1,14 @@
 /**
- * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 12-Axis Matrix.
+ * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 14-Axis Matrix.
  * Usage:
  *   node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "<concept>"] [--art <ArtStyleId>]
  *     [--genre-id <GenreId>] [--play <PlayStyleId>] [--camera <CameraStyleId>] [--setting <SettingId>]
  *     [--loop <LoopStyleId>] [--audio <AudioStyleId>] [--physics <PhysicsModelId>] [--players <PlayerModeId>]
- *     [--difficulty <DifficultyCurveId>] [--world-gen <WorldGenId>] [--orientation landscape|portrait|any]
- *     [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <GenreProfile>]
- *     [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none] [--genre Arcade]
- *     [--quality prototype|polished|flagship] [--target demo|production] [--description "..."]
- *     [--i18n en,zh] [--list-matrix] [--json]
+ *     [--difficulty <DifficultyCurveId>] [--world-gen <WorldGenId>] [--hud-style <HudStyleId>] [--tone <ToneId>]
+ *     [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank]
+ *     [--profile <GenreProfile>] [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none]
+ *     [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."]
+ *     [--i18n en,zh] [--preview] [--list-matrix] [--json]
  */
 
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ import {
   VISUAL_PRESETS, MUSIC_MOODS, GAME_MODES, GENRE_PROFILES, QUALITY_BARS, TARGET_SCOPES,
   ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
-  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS,
+  DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS, HUD_STYLE_IDS, TONE_IDS,
   validateGameJson,
 } from './lib/game-schema.mjs';
 import {
@@ -98,6 +98,8 @@ function defaultGameJson({ slug, title, description, blueprint, quality, target,
     playerMode: blueprint.players,
     difficultyCurve: blueprint.difficulty,
     worldGen: blueprint.worldGen,
+    hudStyle: blueprint.hudStyle,
+    tone: blueprint.tone,
     mode: blueprint.mode,
     preset: blueprint.preset,
     musicMood: blueprint.musicMood,
@@ -152,6 +154,8 @@ function patchCartridgeSource(cartSrc, { blueprint, quality, target, languages, 
     ['playerMode', `'${esc(blueprint.players)}'`],
     ['difficultyCurve', `'${esc(blueprint.difficulty)}'`],
     ['worldGen', `'${esc(blueprint.worldGen)}'`],
+    ['hudStyle', `'${esc(blueprint.hudStyle)}'`],
+    ['tone', `'${esc(blueprint.tone)}'`],
     ['touchLayout', `'${esc(blueprint.touchLayout)}'`],
     ...(blueprint.pointerLock ? [['pointerLock', 'true']] : []),
     ...(blueprint.tickRate !== 60 ? [['tickRate', String(blueprint.tickRate)]] : []),
@@ -175,84 +179,77 @@ function patchCartridgeSource(cartSrc, { blueprint, quality, target, languages, 
   return out;
 }
 
+const AXIS_SPECS = [
+  ['archetype', 'archetype', ARCHETYPES, 'INVALID_ARCHETYPE', '--archetype', true],
+  ['mode', 'mode', GAME_MODES, 'INVALID_MODE', '--mode', true],
+  ['preset', 'preset', VISUAL_PRESETS, 'INVALID_PRESET', '--preset', false],
+  ['music', 'music', MUSIC_MOODS, 'INVALID_MUSIC', '--music', false],
+  ['profile', 'profile', GENRE_PROFILES, 'INVALID_PROFILE', '--profile', true],
+  ['art', 'art', ART_STYLE_IDS, 'INVALID_ART_STYLE', '--art', true],
+  ['genreId', 'genre', GENRE_IDS, 'INVALID_GENRE_ID', '--genre-id', true],
+  ['play', 'play', PLAY_STYLE_IDS, 'INVALID_PLAY_STYLE', '--play', true],
+  ['camera', 'camera', CAMERA_STYLE_IDS, 'INVALID_CAMERA_STYLE', '--camera', true],
+  ['setting', 'setting', SETTING_IDS, 'INVALID_SETTING', '--setting', true],
+  ['loop', 'loop', LOOP_STYLE_IDS, 'INVALID_LOOP_STYLE', '--loop', true],
+  ['audio', 'audio', AUDIO_STYLE_IDS, 'INVALID_AUDIO_STYLE', '--audio', true],
+  ['physics', 'physics', PHYSICS_MODEL_IDS, 'INVALID_PHYSICS_MODEL', '--physics', true],
+  ['players', 'players', PLAYER_MODE_IDS, 'INVALID_PLAYER_MODE', '--players', true],
+  ['difficulty', 'difficulty', DIFFICULTY_CURVE_IDS, 'INVALID_DIFFICULTY', '--difficulty', true],
+  ['worldGen', 'worldGen', WORLD_GEN_IDS, 'INVALID_WORLD_GEN', '--world-gen', true],
+  ['hudStyle', 'hudStyle', HUD_STYLE_IDS, 'INVALID_HUD_STYLE', '--hud-style', true],
+  ['tone', 'tone', TONE_IDS, 'INVALID_TONE', '--tone', true],
+  ['orientation', 'orientation', VIEWPORT_ORIENTATIONS, 'INVALID_ORIENTATION', '--orientation', true],
+];
+
+const MATRIX_FLAG_KEYS = new Set([
+  'art', 'genreId', 'play', 'camera', 'orientation', 'setting', 'loop',
+  'audio', 'physics', 'players', 'difficulty', 'worldGen', 'hudStyle', 'tone',
+]);
+
+function resolveMatrixInput(opts) {
+  const quality = String(opts.quality || 'polished').toLowerCase();
+  const target = String(opts.target || 'demo').toLowerCase();
+  checkAllowed(quality, QUALITY_BARS, 'INVALID_QUALITY', '--quality');
+  checkAllowed(target, TARGET_SCOPES, 'INVALID_TARGET', '--target');
+  const fromPrompt = opts.fromPrompt ? String(opts.fromPrompt).trim() : '';
+  const inferred = fromPrompt ? suggestMatrixFromPrompt(fromPrompt) : {};
+  const explicit = {};
+  let hasMatrixFlags = Boolean(fromPrompt);
+  for (const [optKey, bpKey, allowed, code, flagName, lower] of AXIS_SPECS) {
+    const raw = opts[optKey] ? String(opts[optKey]) : '';
+    const val = lower ? raw.toLowerCase() : raw;
+    checkAllowed(val, allowed, code, flagName);
+    if (val) {
+      explicit[bpKey] = val;
+      if (MATRIX_FLAG_KEYS.has(optKey)) hasMatrixFlags = true;
+    }
+  }
+  const blueprint = composeGameBlueprint({
+    ...inferred,
+    ...explicit,
+    ...(opts.genre ? { genreLabel: String(opts.genre).trim() } : {}),
+  });
+  const includeViewport = Boolean(explicit.orientation || inferred.orientation || blueprint.viewport.orientation === 'portrait');
+  return { blueprint, inferred, fromPrompt, quality, target, includeViewport, hasMatrixFlags };
+}
+
+export function previewGameBlueprint(opts) {
+  const { blueprint, inferred, quality, target } = resolveMatrixInput(opts);
+  const { howToPlay, controls } = buildControlsAndHowTo(blueprint);
+  return { preview: true, quality, target, inferred, blueprint, howToPlay, controls };
+}
+
 export function scaffoldNewGame(opts) {
   const slug = String(opts.slug ?? '').trim().toLowerCase();
   if (!SLUG_RE.test(slug)) {
     fail('INVALID_SLUG', `Invalid slug "${opts.slug}". Use lowercase kebab-case (e.g. "neon-drift").`, 'Pass a lowercase hyphenated slug matching ^[a-z0-9]+(?:-[a-z0-9]+)*$.');
   }
-
-  const archetype = opts.archetype ? String(opts.archetype).toLowerCase() : '';
-  const modeOpt = opts.mode ? String(opts.mode).toLowerCase() : '';
-  const presetOpt = opts.preset ? String(opts.preset) : '';
-  const musicOpt = opts.music ? String(opts.music) : '';
-  const profileOpt = opts.profile ? String(opts.profile).toLowerCase() : '';
-  const artOpt = opts.art ? String(opts.art).toLowerCase() : '';
-  const genreIdOpt = opts.genreId ? String(opts.genreId).toLowerCase() : '';
-  const playOpt = opts.play ? String(opts.play).toLowerCase() : '';
-  const cameraOpt = opts.camera ? String(opts.camera).toLowerCase() : '';
-  const settingOpt = opts.setting ? String(opts.setting).toLowerCase() : '';
-  const loopOpt = opts.loop ? String(opts.loop).toLowerCase() : '';
-  const audioOpt = opts.audio ? String(opts.audio).toLowerCase() : '';
-  const physicsOpt = opts.physics ? String(opts.physics).toLowerCase() : '';
-  const playersOpt = opts.players ? String(opts.players).toLowerCase() : '';
-  const difficultyOpt = opts.difficulty ? String(opts.difficulty).toLowerCase() : '';
-  const worldGenOpt = opts.worldGen ? String(opts.worldGen).toLowerCase() : '';
-  const fromPrompt = opts.fromPrompt ? String(opts.fromPrompt).trim() : '';
-  const orientationOpt = opts.orientation ? String(opts.orientation).toLowerCase() : '';
-  const quality = String(opts.quality || 'polished').toLowerCase();
-  const target = String(opts.target || 'demo').toLowerCase();
-
-  checkAllowed(archetype, ARCHETYPES, 'INVALID_ARCHETYPE', '--archetype');
-  checkAllowed(modeOpt, GAME_MODES, 'INVALID_MODE', '--mode');
-  checkAllowed(presetOpt, VISUAL_PRESETS, 'INVALID_PRESET', '--preset');
-  checkAllowed(musicOpt, MUSIC_MOODS, 'INVALID_MUSIC', '--music');
-  checkAllowed(profileOpt, GENRE_PROFILES, 'INVALID_PROFILE', '--profile');
-  checkAllowed(artOpt, ART_STYLE_IDS, 'INVALID_ART_STYLE', '--art');
-  checkAllowed(genreIdOpt, GENRE_IDS, 'INVALID_GENRE_ID', '--genre-id');
-  checkAllowed(playOpt, PLAY_STYLE_IDS, 'INVALID_PLAY_STYLE', '--play');
-  checkAllowed(cameraOpt, CAMERA_STYLE_IDS, 'INVALID_CAMERA_STYLE', '--camera');
-  checkAllowed(settingOpt, SETTING_IDS, 'INVALID_SETTING', '--setting');
-  checkAllowed(loopOpt, LOOP_STYLE_IDS, 'INVALID_LOOP_STYLE', '--loop');
-  checkAllowed(audioOpt, AUDIO_STYLE_IDS, 'INVALID_AUDIO_STYLE', '--audio');
-  checkAllowed(physicsOpt, PHYSICS_MODEL_IDS, 'INVALID_PHYSICS_MODEL', '--physics');
-  checkAllowed(playersOpt, PLAYER_MODE_IDS, 'INVALID_PLAYER_MODE', '--players');
-  checkAllowed(difficultyOpt, DIFFICULTY_CURVE_IDS, 'INVALID_DIFFICULTY', '--difficulty');
-  checkAllowed(worldGenOpt, WORLD_GEN_IDS, 'INVALID_WORLD_GEN', '--world-gen');
-  checkAllowed(orientationOpt, VIEWPORT_ORIENTATIONS, 'INVALID_ORIENTATION', '--orientation');
-  checkAllowed(quality, QUALITY_BARS, 'INVALID_QUALITY', '--quality');
-  checkAllowed(target, TARGET_SCOPES, 'INVALID_TARGET', '--target');
-
-  const inferred = fromPrompt ? suggestMatrixFromPrompt(fromPrompt) : {};
-  const blueprint = composeGameBlueprint({
-    ...inferred,
-    ...(genreIdOpt ? { genre: genreIdOpt } : {}),
-    ...(artOpt ? { art: artOpt } : {}),
-    ...(playOpt ? { play: playOpt } : {}),
-    ...(cameraOpt ? { camera: cameraOpt } : {}),
-    ...(settingOpt ? { setting: settingOpt } : {}),
-    ...(loopOpt ? { loop: loopOpt } : {}),
-    ...(audioOpt ? { audio: audioOpt } : {}),
-    ...(physicsOpt ? { physics: physicsOpt } : {}),
-    ...(playersOpt ? { players: playersOpt } : {}),
-    ...(difficultyOpt ? { difficulty: difficultyOpt } : {}),
-    ...(worldGenOpt ? { worldGen: worldGenOpt } : {}),
-    ...(modeOpt ? { mode: modeOpt } : {}),
-    ...(archetype ? { archetype } : {}),
-    ...(profileOpt ? { profile: profileOpt } : {}),
-    ...(presetOpt ? { preset: presetOpt } : {}),
-    ...(musicOpt ? { music: musicOpt } : {}),
-    ...(orientationOpt ? { orientation: orientationOpt } : {}),
-    ...(opts.genre ? { genreLabel: String(opts.genre).trim() } : {}),
-  });
+  const { blueprint, fromPrompt, quality, target, includeViewport, hasMatrixFlags } = resolveMatrixInput(opts);
 
   const { mode, preset, musicMood: music, genreProfile, genreLabel: genre, templateName } = blueprint;
   const title = String(opts.title || slugToTitle(slug)).trim();
   const description = buildDescription({ title, mode, genre, rawDescription: opts.description || fromPrompt });
   const languages = String(opts.i18n || 'en').split(',').map((s) => s.trim()).filter(Boolean);
-  const includeViewport = Boolean(orientationOpt || inferred.orientation || blueprint.viewport.orientation === 'portrait');
-  const hasMatrixFlags = Boolean(
-    fromPrompt || artOpt || genreIdOpt || playOpt || cameraOpt || orientationOpt || settingOpt || loopOpt || audioOpt || physicsOpt || playersOpt || difficultyOpt || worldGenOpt,
-  );
 
   const templateDir = path.join(TEMPLATES_DIR, templateName);
   if (!fs.existsSync(templateDir)) {
@@ -288,6 +285,7 @@ export function scaffoldNewGame(opts) {
       setting: blueprint.setting, loopStyle: blueprint.loop, audioStyle: blueprint.audio,
       physicsModel: blueprint.physics, playerMode: blueprint.players,
       difficultyCurve: blueprint.difficulty, worldGen: blueprint.worldGen,
+      hudStyle: blueprint.hudStyle, tone: blueprint.tone,
       preset, musicMood: music, quality, target, inputs: [...blueprint.inputs],
     });
     if (includeViewport) meta.viewport = { ...blueprint.viewport };
@@ -324,6 +322,7 @@ export function scaffoldNewGame(opts) {
     setting: blueprint.setting, loopStyle: blueprint.loop, audioStyle: blueprint.audio,
     physicsModel: blueprint.physics, playerMode: blueprint.players,
     difficultyCurve: blueprint.difficulty, worldGen: blueprint.worldGen,
+    hudStyle: blueprint.hudStyle, tone: blueprint.tone,
     preset, musicMood: music, quality, target,
     warnings: blueprint.warnings,
     viewport: blueprint.viewport,
@@ -333,6 +332,32 @@ export function scaffoldNewGame(opts) {
   };
 }
 
+function collectCliOpts(args) {
+  return {
+    slug: args._[0], title: args.title, description: args.description,
+    art: args.art, genreId: args['genre-id'], play: args.play, camera: args.camera, orientation: args.orientation,
+    setting: args.setting, loop: args.loop, audio: args.audio, physics: args.physics, players: args.players,
+    difficulty: args.difficulty, worldGen: args['world-gen'], hudStyle: args['hud-style'], tone: args.tone,
+    fromPrompt: args['from-prompt'], mode: args.mode, archetype: args.archetype, profile: args.profile,
+    preset: args.preset, music: args.music, genre: args.genre, quality: args.quality, target: args.target,
+    i18n: args.i18n, force: Boolean(args.force),
+  };
+}
+
+function formatPreviewText(d) {
+  const b = d.blueprint;
+  const lines = [
+    `[new-game] 14-Axis Blueprint Preview (no files written):`,
+    `  Genre=${b.genre} (${b.genreProfile}) | Art=${b.art} (preset=${b.preset}) | Play=${b.play} | Camera=${b.camera}`,
+    `  Mode=${b.mode} (${b.templateName}) | Viewport=${b.viewport.width}x${b.viewport.height} (${b.orientation})`,
+    `  Setting=${b.setting} | Loop=${b.loop} | Audio=${b.audio} (music=${b.musicMood}) | Physics=${b.physics}`,
+    `  Players=${b.players} | Difficulty=${b.difficulty} | WorldGen=${b.worldGen} | HUD=${b.hudStyle} | Tone=${b.tone}`,
+    `  Playbook=${b.playbook} | Primitives=${b.enginePrimitives.join(', ')}`,
+  ];
+  if (b.warnings.length > 0) lines.push(`  Warnings: ${b.warnings.join(' | ')}`);
+  return lines.join('\n');
+}
+
 function main() {
   const args = parseArgs();
   const isJson = Boolean(args.json);
@@ -340,28 +365,28 @@ function main() {
     emitResult(listMatrixAxes(), isJson, () => formatMatrixSummary());
     return;
   }
-  const slug = args._[0];
-  if (!slug) {
+  const opts = collectCliOpts(args);
+  if (args.preview) {
+    try {
+      emitResult(previewGameBlueprint(opts), isJson, formatPreviewText);
+    } catch (err) {
+      failResult(err?.code || 'PREVIEW_FAILED', err?.message || String(err), err?.suggestedFix || '', {}, isJson);
+    }
+    return;
+  }
+  if (!opts.slug) {
     failResult(
       'MISSING_SLUG',
-      'Usage: node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "..."] [--art <id>] [--genre-id <id>] [--play <id>] [--camera <id>] [--setting <id>] [--loop <id>] [--audio <id>] [--physics <id>] [--players <id>] [--difficulty <id>] [--world-gen <id>] [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <id>] [--preset <id>] [--music <mood>] [--genre <Label>] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--list-matrix] [--json]',
-      'Provide a lowercase kebab-case slug as the first positional argument, or pass --list-matrix.',
+      'Usage: node tools/new-game.mjs <slug> [--from-prompt "..."] [--art <id>] [--genre-id <id>] [--play <id>] [--camera <id>] [--setting <id>] [--loop <id>] [--audio <id>] [--physics <id>] [--players <id>] [--difficulty <id>] [--world-gen <id>] [--hud-style <id>] [--tone <id>] [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--preview] [--list-matrix] [--json]',
+      'Provide a lowercase kebab-case slug, pass --preview to dry-run a blueprint, or pass --list-matrix.',
       {},
       isJson,
     );
   }
   try {
-    const res = scaffoldNewGame({
-      slug, title: args.title, description: args.description,
-      art: args.art, genreId: args['genre-id'], play: args.play, camera: args.camera, orientation: args.orientation,
-      setting: args.setting, loop: args.loop, audio: args.audio, physics: args.physics, players: args.players,
-      difficulty: args.difficulty, worldGen: args['world-gen'], fromPrompt: args['from-prompt'],
-      mode: args.mode, archetype: args.archetype, profile: args.profile, preset: args.preset,
-      music: args.music, genre: args.genre, quality: args.quality, target: args.target,
-      i18n: args.i18n, force: Boolean(args.force),
-    });
+    const res = scaffoldNewGame(opts);
     emitResult(res, isJson, (d) =>
-      `[new-game] Scaffolded ${d.title} (${d.mode}, art=${d.artStyle}, genre=${d.genreId}, quality=${d.quality}, target=${d.target}) at ${d.dir}`);
+      `[new-game] Scaffolded ${d.title} (${d.mode}, art=${d.artStyle}, genre=${d.genreId}, hud=${d.hudStyle}, tone=${d.tone}, quality=${d.quality}, target=${d.target}) at ${d.dir}`);
   } catch (err) {
     failResult(err?.code || 'SCAFFOLD_FAILED', err?.message || String(err), err?.suggestedFix || '', {}, isJson);
   }

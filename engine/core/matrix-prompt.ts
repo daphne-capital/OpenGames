@@ -1,5 +1,5 @@
 /**
- * Deterministic Natural-Language Prompt → 12-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
+ * Deterministic Natural-Language Prompt → 14-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
  * Matches plain-English game concepts (e.g. "dark gothic turn-based hex card roguelike")
  * into structured `GameMatrixInput` fields without external APIs or randomness.
  */
@@ -9,10 +9,12 @@ import type { CameraStyleId, GenreId, PlayStyleId, ViewportOrientation } from '.
 import type {
   AudioStyleId,
   DifficultyCurveId,
+  HudStyleId,
   LoopStyleId,
   PhysicsModelId,
   PlayerModeId,
   SettingId,
+  ToneId,
   WorldGenId,
 } from './matrix-axes.ts';
 import type { GameMatrixInput } from './matrix.ts';
@@ -30,7 +32,7 @@ function matchFirst<T extends string>(text: string, rules: readonly Rule<T>[]): 
 const ART_RULES: readonly Rule<ArtStyleId>[] = [
   [/\b(?:8[- ]?bit|nes)\b/i, 'pixel-8bit'],
   [/\b(?:16[- ]?bit|snes|pixel(?:[- ]?art)?)\b/i, 'pixel-16bit'],
-  [/\b(?:parchment|vellum|scroll|hand[- ]?painted|illuminated)\b/i, 'hand-painted-parchment'],
+  [/\b(?:(?:parchment|scroll)(?!\s+(?:hud|ui|banner|ribbon))|vellum|hand[- ]?painted|illuminated)\b/i, 'hand-painted-parchment'],
   [/\b(?:watercolor|storybook|gouache|picture[- ]?book)\b/i, 'watercolor-storybook'],
   [/\b(?:ink|cel[- ]?shaded?|manga|anime|sumi)\b/i, 'ink-cel-manga'],
   [/\b(?:gothic|cathedral|vampire|grimdark)\b/i, 'dark-gothic'],
@@ -174,7 +176,23 @@ const WORLDGEN_RULES: readonly Rule<WorldGenId>[] = [
   [/\b(?:hand[- ]?crafted levels|authored levels)\b/i, 'authored-levels'],
 ];
 
-/** Deterministically infer matching 12-axis matrix inputs from a free-text prompt. */
+const HUD_RULES: readonly Rule<HudStyleId>[] = [
+  [/\b(?:diegetic|no hud|in[- ]?world ui)\b/i, 'diegetic-world'],
+  [/\b(?:cockpit|mfd|flight hud)\b/i, 'cockpit-mfd'],
+  [/\b(?:parchment hud|scroll banner|ribbon hud)\b/i, 'parchment-ribbon'],
+  [/\b(?:minimal hud|clean ui)\b/i, 'minimal-floating'],
+];
+
+const TONE_RULES: readonly Rule<ToneId>[] = [
+  [/\b(?:melancholic|poetic|bittersweet|somber)\b/i, 'melancholic-poetic'],
+  [/\b(?:whimsical|quirky|playful|silly)\b/i, 'whimsical-playful'],
+  [/\b(?:cozy|wholesome|relaxing|heartwarming)\b/i, 'cozy-wholesome'],
+  [/\b(?:tense|suspense|dread|creepy|eerie)\b/i, 'tense-suspense'],
+  [/\b(?:gritty|hard[- ]?boiled|military)\b/i, 'gritty-tactical'],
+  [/\b(?:heroic|epic|legendary|grand)\b/i, 'heroic-epic'],
+];
+
+/** Deterministically infer matching 14-axis matrix inputs from a free-text prompt. */
 export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const text = String(prompt || '').trim();
   if (!text) return {};
@@ -197,6 +215,7 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
     setting?: SettingId; loop?: LoopStyleId; audio?: AudioStyleId;
     physics?: PhysicsModelId; players?: PlayerModeId;
     difficulty?: DifficultyCurveId; worldGen?: WorldGenId;
+    hudStyle?: HudStyleId; tone?: ToneId;
   } = {};
 
   const art = matchFirst(text, ART_RULES); if (art) out.art = art;
@@ -212,5 +231,7 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const players = matchFirst(text, PLAYER_RULES); if (players) out.players = players;
   const difficulty = matchFirst(text, DIFFICULTY_RULES); if (difficulty) out.difficulty = difficulty;
   const worldGen = matchFirst(text, WORLDGEN_RULES); if (worldGen) out.worldGen = worldGen;
+  const hudStyle = matchFirst(text, HUD_RULES); if (hudStyle) out.hudStyle = hudStyle;
+  const tone = matchFirst(text, TONE_RULES); if (tone) out.tone = tone;
   return out;
 }

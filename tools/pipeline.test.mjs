@@ -238,6 +238,11 @@ test('game-schema validates 5-axis matrix fields and matrix composer covers 6 di
     artStyle: 'hand-painted-parchment',
     playStyle: 'drag-and-drop',
     cameraStyle: 'fixed-board',
+    setting: 'high-fantasy',
+    loopStyle: 'roguelike-run',
+    audioStyle: 'acoustic-tabletop',
+    physicsModel: 'card-rule-engine',
+    playerMode: 'solo-campaign',
     mode: 'canvas2d',
     preset: 'custom',
     musicMood: 'tactical-ambient',
@@ -255,6 +260,11 @@ test('game-schema validates 5-axis matrix fields and matrix composer covers 6 di
   assert.equal(validateGameJson({ ...baseMeta, genreId: 'invalid-genre' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, playStyle: 'invalid-play' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, cameraStyle: 'invalid-cam' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, setting: 'invalid-setting' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, loopStyle: 'invalid-loop' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, audioStyle: 'invalid-audio' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, physicsModel: 'invalid-phys' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, playerMode: 'invalid-players' }, 'matrix-check').valid, false);
   assert.equal(validateGameJson({ ...baseMeta, viewport: { width: 720, height: 1280, orientation: 'diagonal' } }, 'matrix-check').valid, false);
 
   const corners = [

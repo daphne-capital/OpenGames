@@ -3,19 +3,13 @@
  */
 
 import {
-  ART_STYLE_IDS,
-  GENRE_IDS,
-  PLAY_STYLE_IDS,
-  CAMERA_STYLE_IDS,
-  VIEWPORT_ORIENTATIONS,
+  ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
+  SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
 } from './matrix.mjs';
 
 export {
-  ART_STYLE_IDS,
-  GENRE_IDS,
-  PLAY_STYLE_IDS,
-  CAMERA_STYLE_IDS,
-  VIEWPORT_ORIENTATIONS,
+  ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
+  SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
 };
 
 export const VISUAL_PRESETS = Object.freeze([
@@ -139,24 +133,16 @@ export function validateGameJson(data, expectedSlug) {
     checkNoLinks('genre', data.genre, errors);
   }
 
-  if (data.genreProfile !== undefined && !GENRE_PROFILES.includes(data.genreProfile)) {
-    errors.push(`Optional field "genreProfile" must be one of: ${GENRE_PROFILES.join(', ')}.`);
-  }
-
-  if (data.artStyle !== undefined && !ART_STYLE_IDS.includes(data.artStyle)) {
-    errors.push(`Optional field "artStyle" must be one of: ${ART_STYLE_IDS.join(', ')}.`);
-  }
-
-  if (data.genreId !== undefined && !GENRE_IDS.includes(data.genreId)) {
-    errors.push(`Optional field "genreId" must be one of: ${GENRE_IDS.join(', ')}.`);
-  }
-
-  if (data.playStyle !== undefined && !PLAY_STYLE_IDS.includes(data.playStyle)) {
-    errors.push(`Optional field "playStyle" must be one of: ${PLAY_STYLE_IDS.join(', ')}.`);
-  }
-
-  if (data.cameraStyle !== undefined && !CAMERA_STYLE_IDS.includes(data.cameraStyle)) {
-    errors.push(`Optional field "cameraStyle" must be one of: ${CAMERA_STYLE_IDS.join(', ')}.`);
+  const optEnums = [
+    ['genreProfile', GENRE_PROFILES], ['artStyle', ART_STYLE_IDS], ['genreId', GENRE_IDS],
+    ['playStyle', PLAY_STYLE_IDS], ['cameraStyle', CAMERA_STYLE_IDS],
+    ['setting', SETTING_IDS], ['loopStyle', LOOP_STYLE_IDS], ['audioStyle', AUDIO_STYLE_IDS],
+    ['physicsModel', PHYSICS_MODEL_IDS], ['playerMode', PLAYER_MODE_IDS],
+  ];
+  for (const [key, allowed] of optEnums) {
+    if (data[key] !== undefined && !allowed.includes(data[key])) {
+      errors.push(`Optional field "${key}" must be one of: ${allowed.join(', ')}.`);
+    }
   }
 
   if (data.viewport !== undefined) {

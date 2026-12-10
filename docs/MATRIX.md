@@ -1,6 +1,6 @@
-# OpenGames 5-Axis Composable Universal Game Matrix
+# OpenGames 10-Axis Composable Universal Game Matrix
 
-OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, and **render mode / viewport orientation** into five independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`). Pick any combination via `node tools/new-game.mjs` or compose defaults programmatically with `composeGameBlueprint(...)` — omitting any axis automatically resolves sensible defaults from the chosen genre and art direction.
+OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, and **player structure** into ten independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` or compose defaults programmatically with `composeGameBlueprint(...)` — omitting any axis automatically resolves sensible defaults.
 
 Inspect the full live catalog from the CLI at any time:
 
@@ -131,26 +131,36 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 
 ---
 
+## Axes 6–10 — Universe, Loop, Audio, Physics & Player Structure (`engine/core/matrix-axes.ts`)
+
+- **Axis 6 — 16 Settings / World Universes (`--setting` / `meta.setting`)**: `sci-fi-space`, `cyberpunk-metro`, `high-fantasy`, `dark-medieval`, `modern-urban`, `post-apocalyptic`, `historical-ancient`, `steampunk-clockwork`, `cozy-pastoral`, `underwater-abyss`, `microscopic-bio`, `mythic-eastern`, `western-frontier`, `horror-eldritch`, `abstract-geometric`, `custom` — defines prop vocabulary, lighting cues, and default art/audio pairing when omitted.
+- **Axis 7 — 11 Progression / Session Loops (`--loop` / `meta.loopStyle`)**: `endless-score-chase`, `wave-survival`, `roguelike-run`, `stage-campaign`, `puzzle-pack`, `match-versus`, `open-sandbox`, `narrative-chapters`, `daily-challenge`, `idle-prestige`, `custom` — defines win/loss rules, 3-minute escalation beats, and `createSaveStore` persistence guidance.
+- **Axis 8 — 11 Audio Soundscapes (`--audio` / `meta.audioStyle`)**: `arcade-synth`, `chiptune-8bit`, `synthwave-retro`, `lofi-cozy`, `acoustic-tabletop`, `dark-ambient`, `orchestral-epic`, `industrial-percussive`, `minimal-foley`, `silent-tactile`, `custom` — maps to `musicMood`, BPM, curated SFX palettes across all 22 `SfxPresetId`s, and harmonic `scaleHz` for `playTone`/`playChord`.
+- **Axis 9 — 12 Physics / Simulation Models (`--physics` / `meta.physicsModel`)**: `arcade-kinematic`, `platformer-gravity`, `topdown-steering`, `grid-discrete`, `hex-tactical`, `rigid-bounce`, `vehicle-drift`, `flight-6dof`, `turn-state-machine`, `card-rule-engine`, `none`, `custom` — injects matching `@engine` / `@engine/2d` / `@engine/3d` physics & pathing primitives into `DESIGN.md`.
+- **Axis 10 — 7 Player Structures (`--players` / `meta.playerMode`)**: `solo-endless`, `solo-campaign`, `vs-ai-duel`, `local-hotseat`, `local-coop-split`, `async-leaderboard`, `custom` — defines single-player vs local multiplayer seats and `botInput` verification role.
+
+---
+
 ## CLI Examples
 
 ```bash
-# 1. Inspect every valid art, genre, play, camera, mode, and orientation ID
+# 1. Inspect every valid ID across all 10 orthogonal axes
 node tools/new-game.mjs --list-matrix --json
 
-# 2. Dark-Gothic Turn-Based Isometric SRPG (2D WebGL2)
-node tools/new-game.mjs ash-citadel --title "Ash Citadel" --genre-id tactical-srpg --art dark-gothic --play turn-based --camera isometric --mode 2d --quality polished --json
+# 2. Dark-Gothic Eldritch Roguelike SRPG (Isometric Hex Tactics)
+node tools/new-game.mjs ash-citadel --title "Ash Citadel" --genre-id tactical-srpg --art dark-gothic --setting horror-eldritch --loop roguelike-run --audio dark-ambient --physics hex-tactical --players solo-campaign --json
 
 # 3. Hand-Painted Parchment Card Deckbuilder (Canvas2D, zero bloom)
-node tools/new-game.mjs quill-covenant --title "Quill Covenant" --genre-id card-deckbuilder --art hand-painted-parchment --play drag-and-drop --camera fixed-board --mode canvas2d --quality polished --json
+node tools/new-game.mjs quill-covenant --title "Quill Covenant" --genre-id card-deckbuilder --art hand-painted-parchment --setting high-fantasy --play drag-and-drop --camera fixed-board --mode canvas2d --json
 
 # 4. Vertical 16-Bit Pixel Bullet-Hell Shmup (Portrait Canvas2D)
-node tools/new-game.mjs star-danmaku --title "Star Danmaku" --genre-id shmup-bullet-hell --art pixel-16bit --play realtime-action --camera vertical-scroll --orientation portrait --mode canvas2d --quality polished --json
+node tools/new-game.mjs star-danmaku --title "Star Danmaku" --genre-id shmup-bullet-hell --art pixel-16bit --setting sci-fi-space --play realtime-action --camera vertical-scroll --orientation portrait --mode canvas2d --json
 
 # 5. Cozy Pastel Tycoon / Idle Workshop (Canvas2D)
-node tools/new-game.mjs tea-botanica --title "Tea Botanica" --genre-id tycoon-idle --art cozy-pastel --play idle-incremental --camera fixed-board --mode canvas2d --quality polished --json
+node tools/new-game.mjs tea-botanica --title "Tea Botanica" --genre-id tycoon-idle --art cozy-pastel --setting cozy-pastoral --loop idle-prestige --audio lofi-cozy --mode canvas2d --json
 
 # 6. Sci-Fi Industrial 3D First-Person Shooter (Pointer Lock + Stage3D)
-node tools/new-game.mjs iron-bulkhead --title "Iron Bulkhead" --genre-id fps-tps-shooter --art sci-fi-industrial --play first-person-look --camera first-person --mode 3d --quality flagship --json
+node tools/new-game.mjs iron-bulkhead --title "Iron Bulkhead" --genre-id fps-tps-shooter --art sci-fi-industrial --setting post-apocalyptic --play first-person-look --camera first-person --mode 3d --quality flagship --json
 ```
 
 ---
@@ -162,12 +172,17 @@ import { composeGameBlueprint, getArtStyleRecipe } from '@engine';
 import { getPalette2DForArtStyle } from '@engine/2d';
 import { applyArtStyle3D } from '@engine/3d';
 
-// Resolve all 5 axes + shell theme overrides + viewport defaults in one call:
+// Resolve all 10 axes + shell theme overrides + audio palette + viewport defaults in one call:
 const bp = composeGameBlueprint({
-  genreId: 'tactical-srpg',
-  artStyle: 'dark-gothic',
-  playStyle: 'turn-based',
-  cameraStyle: 'isometric',
+  genre: 'tactical-srpg',
+  art: 'dark-gothic',
+  play: 'turn-based',
+  camera: 'isometric',
+  setting: 'horror-eldritch',
+  loop: 'roguelike-run',
+  audio: 'dark-ambient',
+  physics: 'hex-tactical',
+  players: 'solo-campaign',
 });
 
 // Inspect exact art recipe (bloom, pixelArt, surfaceKind, themeOverrides, palette2d):

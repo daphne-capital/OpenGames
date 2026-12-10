@@ -298,3 +298,41 @@ test('composeGameBlueprint: profile inference, explicit overrides, and determini
   assert.equal(a.themeOverrides.accent, '#ff00ff');
   assert.equal(a.themeOverrides.fg, '#f3f4f6');
 });
+
+test('10-axis expansion: setting, progression loop, audio soundscape, physics model, and player mode compose cleanly', () => {
+  const axes = listMatrixAxes();
+  assert.equal(axes.settings.length, 16);
+  assert.equal(axes.loopStyles.length, 11);
+  assert.equal(axes.audioStyles.length, 11);
+  assert.equal(axes.physicsModels.length, 12);
+  assert.equal(axes.playerModes.length, 7);
+
+  // Setting cascades default art style when --art is omitted, and audio overrides musicMood
+  const eldritch = composeGameBlueprint({
+    genre: 'tactical-srpg',
+    setting: 'horror-eldritch',
+    loop: 'roguelike-run',
+    audio: 'dark-ambient',
+    physics: 'hex-tactical',
+    players: 'local-hotseat',
+  });
+  assert.equal(eldritch.setting, 'horror-eldritch');
+  assert.equal(eldritch.art, 'noir-monochrome');
+  assert.equal(eldritch.loop, 'roguelike-run');
+  assert.equal(eldritch.audio, 'dark-ambient');
+  assert.equal(eldritch.musicMood, 'tactical-ambient');
+  assert.equal(eldritch.physics, 'hex-tactical');
+  assert.equal(eldritch.players, 'local-hotseat');
+  assert.equal(eldritch.recipes.players.supportsMultiplayer, true);
+  assert.ok(eldritch.enginePrimitives.includes('findPathHex'));
+  assert.ok(eldritch.enginePrimitives.includes('createSaveStore'));
+
+  // Smart inference for all 5 extended axes when only genre is given
+  const deck = composeGameBlueprint({ genre: 'card-deckbuilder' });
+  assert.equal(deck.setting, 'high-fantasy');
+  assert.equal(deck.loop, 'roguelike-run');
+  assert.equal(deck.audio, 'acoustic-tabletop');
+  assert.equal(deck.physics, 'card-rule-engine');
+  assert.equal(deck.players, 'solo-campaign');
+  assert.ok(deck.recipes.audio.sfxPalette.includes('cardFlip'));
+});

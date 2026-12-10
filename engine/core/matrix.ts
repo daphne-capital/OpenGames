@@ -32,6 +32,38 @@ import {
   type TouchLayoutKind,
   type ViewportOrientation,
 } from './genre-catalog.ts';
+import {
+  AUDIO_STYLE_IDS,
+  AUDIO_STYLE_RECIPES,
+  LOOP_STYLE_IDS,
+  LOOP_STYLE_RECIPES,
+  PHYSICS_MODEL_IDS,
+  PHYSICS_MODEL_RECIPES,
+  PLAYER_MODE_IDS,
+  PLAYER_MODE_RECIPES,
+  SETTING_IDS,
+  SETTING_RECIPES,
+  inferAudioForArtAndSetting,
+  inferLoopForGenre,
+  inferPhysicsForGenreAndPlay,
+  inferPlayerModeForGenre,
+  inferSettingForGenre,
+  isAudioStyleId,
+  isLoopStyleId,
+  isPhysicsModelId,
+  isPlayerModeId,
+  isSettingId,
+  type AudioStyleId,
+  type AudioStyleRecipe,
+  type LoopStyleId,
+  type LoopStyleRecipe,
+  type PhysicsModelId,
+  type PhysicsModelRecipe,
+  type PlayerModeId,
+  type PlayerModeRecipe,
+  type SettingId,
+  type SettingRecipe,
+} from './matrix-axes.ts';
 import type {
   ActiveDevice,
   GameRenderMode,
@@ -50,6 +82,11 @@ export interface GameMatrixInput {
   readonly play?: PlayStyleId;
   readonly camera?: CameraStyleId;
   readonly mode?: GameRenderMode;
+  readonly setting?: SettingId;
+  readonly loop?: LoopStyleId;
+  readonly audio?: AudioStyleId;
+  readonly physics?: PhysicsModelId;
+  readonly players?: PlayerModeId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -80,6 +117,11 @@ export interface ComposedGameBlueprint {
   readonly art: ArtStyleId;
   readonly play: PlayStyleId;
   readonly camera: CameraStyleId;
+  readonly setting: SettingId;
+  readonly loop: LoopStyleId;
+  readonly audio: AudioStyleId;
+  readonly physics: PhysicsModelId;
+  readonly players: PlayerModeId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -101,6 +143,11 @@ export interface ComposedGameBlueprint {
     readonly art: ArtStyleRecipe;
     readonly play: PlayStyleRecipe;
     readonly camera: CameraStyleRecipe;
+    readonly setting: SettingRecipe;
+    readonly loop: LoopStyleRecipe;
+    readonly audio: AudioStyleRecipe;
+    readonly physics: PhysicsModelRecipe;
+    readonly players: PlayerModeRecipe;
   };
 }
 
@@ -109,6 +156,11 @@ export interface MatrixAxesSummary {
   readonly artStyles: readonly ArtStyleId[];
   readonly playStyles: readonly PlayStyleId[];
   readonly cameraStyles: readonly CameraStyleId[];
+  readonly settings: readonly SettingId[];
+  readonly loopStyles: readonly LoopStyleId[];
+  readonly audioStyles: readonly AudioStyleId[];
+  readonly physicsModels: readonly PhysicsModelId[];
+  readonly playerModes: readonly PlayerModeId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -166,14 +218,20 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   const genreId = resolveGenreId(input);
   const g = GENRE_RECIPES[genreId];
 
+  const settingId: SettingId =
+    input.setting && isSettingId(input.setting) ? input.setting : inferSettingForGenre(genreId);
+  const s = SETTING_RECIPES[settingId];
+
   const artId: ArtStyleId =
     input.art && isArtStyleId(input.art)
       ? input.art
       : input.preset && isArtStyleId(input.preset)
         ? input.preset
-        : input.archetype === 'pointer' || input.archetype === 'blank'
-          ? 'custom'
-          : g.defaultArtStyle;
+        : input.setting && isSettingId(input.setting)
+          ? s.defaultArtStyle
+          : input.archetype === 'pointer' || input.archetype === 'blank'
+            ? 'custom'
+            : g.defaultArtStyle;
   const a = ART_STYLE_RECIPES[artId];
 
   const playId: PlayStyleId =
@@ -187,6 +245,22 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
         ? 'first-person'
         : g.defaultCamera;
   const c = CAMERA_STYLE_RECIPES[cameraId];
+
+  const loopId: LoopStyleId =
+    input.loop && isLoopStyleId(input.loop) ? input.loop : inferLoopForGenre(genreId);
+  const l = LOOP_STYLE_RECIPES[loopId];
+
+  const audioId: AudioStyleId =
+    input.audio && isAudioStyleId(input.audio) ? input.audio : inferAudioForArtAndSetting(artId, settingId);
+  const au = AUDIO_STYLE_RECIPES[audioId];
+
+  const physicsId: PhysicsModelId =
+    input.physics && isPhysicsModelId(input.physics) ? input.physics : inferPhysicsForGenreAndPlay(genreId, playId);
+  const ph = PHYSICS_MODEL_RECIPES[physicsId];
+
+  const playersId: PlayerModeId =
+    input.players && isPlayerModeId(input.players) ? input.players : inferPlayerModeForGenre(genreId, loopId);
+  const pm = PLAYER_MODE_RECIPES[playersId];
 
   const mode: GameRenderMode =
     input.mode
@@ -218,7 +292,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     ...(input.themeOverrides ?? {}),
   };
   const musicMood: MusicMoodId =
-    input.music ?? (input.archetype === 'blank' ? 'none' : g.defaultMusicMood);
+    input.music ?? (input.audio && isAudioStyleId(input.audio) ? au.musicMood : input.archetype === 'blank' ? 'none' : g.defaultMusicMood);
   const genreLabel = input.genreLabel?.trim() || g.label;
 
   const { archetype, templateName } = resolveArchetypeAndTemplate(
@@ -249,6 +323,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ...MODE_PRIMITIVES[mode],
       ...g.enginePrimitives,
       ...p.extraPrimitives,
+      ...ph.primitives,
+      ...(l.needsSaveStore ? ['createSaveStore'] : []),
     ]),
   );
 
@@ -259,6 +335,11 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     art: artId,
     play: playId,
     camera: cameraId,
+    setting: settingId,
+    loop: loopId,
+    audio: audioId,
+    physics: physicsId,
+    players: playersId,
     mode,
     preset,
     musicMood,
@@ -280,6 +361,11 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       art: a,
       play: p,
       camera: c,
+      setting: s,
+      loop: l,
+      audio: au,
+      physics: ph,
+      players: pm,
     },
   };
 }
@@ -290,6 +376,11 @@ export function listMatrixAxes(): MatrixAxesSummary {
     artStyles: ART_STYLE_IDS,
     playStyles: PLAY_STYLE_IDS,
     cameraStyles: CAMERA_STYLE_IDS,
+    settings: SETTING_IDS,
+    loopStyles: LOOP_STYLE_IDS,
+    audioStyles: AUDIO_STYLE_IDS,
+    physicsModels: PHYSICS_MODEL_IDS,
+    playerModes: PLAYER_MODE_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

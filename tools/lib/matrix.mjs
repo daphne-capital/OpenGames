@@ -9,10 +9,17 @@ export {
   GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
   GENRE_RECIPES, PLAY_STYLE_RECIPES, CAMERA_STYLE_RECIPES,
 } from '../../engine/core/genre-catalog.ts';
+export {
+  SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
+  SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
+} from '../../engine/core/matrix-axes.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
 import { CAMERA_STYLE_RECIPES, GENRE_RECIPES, PLAY_STYLE_RECIPES } from '../../engine/core/genre-catalog.ts';
+import {
+  AUDIO_STYLE_RECIPES, LOOP_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES, SETTING_RECIPES,
+} from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 
 // Compact [3 howToPlay steps (25-180 chars each), primary controls] per PlayStyleId
@@ -119,6 +126,11 @@ function readAxes(bp) {
     genre: ax.genre ?? 'custom',
     play: ax.play ?? 'custom',
     camera: ax.camera ?? 'custom',
+    setting: ax.setting ?? 'custom',
+    loop: ax.loop ?? 'custom',
+    audio: ax.audio ?? 'custom',
+    physics: ax.physics ?? 'custom',
+    players: ax.players ?? 'custom',
     mode: ax.mode ?? bp?.mode ?? '2d',
     orientation: ax.orientation ?? bp?.orientation ?? bp?.viewport?.orientation ?? 'landscape',
   };
@@ -140,6 +152,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const genR = blueprint?.recipes?.genre ?? GENRE_RECIPES[ax.genre] ?? GENRE_RECIPES.custom;
   const playR = blueprint?.recipes?.play ?? PLAY_STYLE_RECIPES[ax.play] ?? PLAY_STYLE_RECIPES.custom;
   const camR = blueprint?.recipes?.camera ?? CAMERA_STYLE_RECIPES[ax.camera] ?? CAMERA_STYLE_RECIPES.custom;
+  const setR = blueprint?.recipes?.setting ?? SETTING_RECIPES[ax.setting] ?? SETTING_RECIPES.custom;
+  const loopR = blueprint?.recipes?.loop ?? LOOP_STYLE_RECIPES[ax.loop] ?? LOOP_STYLE_RECIPES.custom;
+  const audR = blueprint?.recipes?.audio ?? AUDIO_STYLE_RECIPES[ax.audio] ?? AUDIO_STYLE_RECIPES.custom;
+  const phyR = blueprint?.recipes?.physics ?? PHYSICS_MODEL_RECIPES[ax.physics] ?? PHYSICS_MODEL_RECIPES.custom;
+  const plyR = blueprint?.recipes?.players ?? PLAYER_MODE_RECIPES[ax.players] ?? PLAYER_MODE_RECIPES.custom;
   const craft = blueprint?.craftTargets ?? {
     minFocalPx: genR.minFocalPx, minDepthLayers: genR.minDepthLayers,
     bloomStrength: artR.bloomStrength, bloomThreshold: artR.bloomThreshold, pixelArt: artR.pixelArt,
@@ -154,14 +171,19 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 5-Axis Composable Matrix',
+    '## 2. 10-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
-    `| **Art Style** | \`${ax.art}\` | ${artR.label} (preset \`${blueprint?.preset ?? artR.basePreset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
-    `| **Genre** | \`${ax.genre}\` | ${blueprint?.genreLabel ?? genR.label} (profile \`${blueprint?.genreProfile ?? genR.genreProfile}\`) |`,
-    `| **Play Style** | \`${ax.play}\` | ${playR.label} (touch \`${blueprint?.touchLayout ?? playR.touchLayout}\`, tick \`${blueprint?.tickRate ?? playR.defaultTickRate}Hz\`) |`,
-    `| **Camera** | \`${ax.camera}\` | ${camR.label} (world plane \`${camR.worldPlane}\`) |`,
-    `| **Renderer & Viewport** | \`${ax.mode}\` | ${vp.width}x${vp.height} (\`${ax.orientation}\`), music \`${blueprint?.musicMood ?? genR.defaultMusicMood}\` |`, '',
+    `| **1. Art Style** | \`${ax.art}\` | ${artR.label} (preset \`${blueprint?.preset ?? artR.basePreset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
+    `| **2. Genre** | \`${ax.genre}\` | ${blueprint?.genreLabel ?? genR.label} (profile \`${blueprint?.genreProfile ?? genR.genreProfile}\`) |`,
+    `| **3. Play Style** | \`${ax.play}\` | ${playR.label} (touch \`${blueprint?.touchLayout ?? playR.touchLayout}\`, tick \`${blueprint?.tickRate ?? playR.defaultTickRate}Hz\`) |`,
+    `| **4. Camera** | \`${ax.camera}\` | ${camR.label} (world plane \`${camR.worldPlane}\`) |`,
+    `| **5. Renderer & Viewport** | \`${ax.mode}\` | ${vp.width}x${vp.height} (\`${ax.orientation}\`) |`,
+    `| **6. Setting / Universe** | \`${ax.setting}\` | ${setR.label} — props: ${setR.propVocabulary.join(', ')} (${setR.lightingCue}) |`,
+    `| **7. Progression Loop** | \`${ax.loop}\` | ${loopR.label} — ${loopR.winCondition} (${loopR.escalationCue}) |`,
+    `| **8. Audio Soundscape** | \`${ax.audio}\` | ${audR.label} (music \`${blueprint?.musicMood ?? audR.musicMood}\`, ${audR.bpm} BPM, SFX: ${audR.sfxPalette.join(', ')}) |`,
+    `| **9. Physics / Sim Model** | \`${ax.physics}\` | ${phyR.label} (${phyR.primitives.join(', ')}) |`,
+    `| **10. Player Structure** | \`${ax.players}\` | ${plyR.label} — ${plyR.botRole} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -178,16 +200,20 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 5 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 10 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
   return [
-    'OpenGames Universal 5-Axis Game Matrix:',
-    `  Art Styles (${axes.artStyles.length}): ${axes.artStyles.join(', ')}`,
-    `  Genres (${axes.genres.length}): ${axes.genres.join(', ')}`,
-    `  Play Styles (${axes.playStyles.length}): ${axes.playStyles.join(', ')}`,
-    `  Cameras (${axes.cameraStyles.length}): ${axes.cameraStyles.join(', ')}`,
-    `  Orientations (${axes.orientations.length}): ${axes.orientations.join(', ')}`,
-    `  Render Modes (${axes.renderModes.length}): ${axes.renderModes.join(', ')}`,
+    'OpenGames Universal 10-Axis Game Matrix:',
+    `  1. Art Styles (${axes.artStyles.length}): ${axes.artStyles.join(', ')}`,
+    `  2. Genres (${axes.genres.length}): ${axes.genres.join(', ')}`,
+    `  3. Play Styles (${axes.playStyles.length}): ${axes.playStyles.join(', ')}`,
+    `  4. Cameras (${axes.cameraStyles.length}): ${axes.cameraStyles.join(', ')}`,
+    `  5. Render Modes (${axes.renderModes.length}) x Orientations (${axes.orientations.length}): ${axes.renderModes.join(', ')} | ${axes.orientations.join(', ')}`,
+    `  6. Settings (${axes.settings.length}): ${axes.settings.join(', ')}`,
+    `  7. Progression Loops (${axes.loopStyles.length}): ${axes.loopStyles.join(', ')}`,
+    `  8. Audio Soundscapes (${axes.audioStyles.length}): ${axes.audioStyles.join(', ')}`,
+    `  9. Physics Models (${axes.physicsModels.length}): ${axes.physicsModels.join(', ')}`,
+    `  10. Player Modes (${axes.playerModes.length}): ${axes.playerModes.join(', ')}`,
   ].join('\n');
 }

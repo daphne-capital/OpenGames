@@ -18,6 +18,7 @@ import {
 import {
   VISUAL_PRESETS, MUSIC_MOODS, GAME_MODES, GENRE_PROFILES, QUALITY_BARS, TARGET_SCOPES,
   ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, CAMERA_STYLE_IDS, VIEWPORT_ORIENTATIONS,
+  SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
   validateGameJson,
 } from './lib/game-schema.mjs';
 import {
@@ -87,6 +88,11 @@ function defaultGameJson({ slug, title, description, blueprint, quality, target,
     artStyle: blueprint.art,
     playStyle: blueprint.play,
     cameraStyle: blueprint.camera,
+    setting: blueprint.setting,
+    loopStyle: blueprint.loop,
+    audioStyle: blueprint.audio,
+    physicsModel: blueprint.physics,
+    playerMode: blueprint.players,
     mode: blueprint.mode,
     preset: blueprint.preset,
     musicMood: blueprint.musicMood,
@@ -159,6 +165,11 @@ export function scaffoldNewGame(opts) {
   const genreIdOpt = opts.genreId ? String(opts.genreId).toLowerCase() : '';
   const playOpt = opts.play ? String(opts.play).toLowerCase() : '';
   const cameraOpt = opts.camera ? String(opts.camera).toLowerCase() : '';
+  const settingOpt = opts.setting ? String(opts.setting).toLowerCase() : '';
+  const loopOpt = opts.loop ? String(opts.loop).toLowerCase() : '';
+  const audioOpt = opts.audio ? String(opts.audio).toLowerCase() : '';
+  const physicsOpt = opts.physics ? String(opts.physics).toLowerCase() : '';
+  const playersOpt = opts.players ? String(opts.players).toLowerCase() : '';
   const orientationOpt = opts.orientation ? String(opts.orientation).toLowerCase() : '';
   const quality = String(opts.quality || 'polished').toLowerCase();
   const target = String(opts.target || 'demo').toLowerCase();
@@ -172,6 +183,11 @@ export function scaffoldNewGame(opts) {
   checkAllowed(genreIdOpt, GENRE_IDS, 'INVALID_GENRE_ID', '--genre-id');
   checkAllowed(playOpt, PLAY_STYLE_IDS, 'INVALID_PLAY_STYLE', '--play');
   checkAllowed(cameraOpt, CAMERA_STYLE_IDS, 'INVALID_CAMERA_STYLE', '--camera');
+  checkAllowed(settingOpt, SETTING_IDS, 'INVALID_SETTING', '--setting');
+  checkAllowed(loopOpt, LOOP_STYLE_IDS, 'INVALID_LOOP_STYLE', '--loop');
+  checkAllowed(audioOpt, AUDIO_STYLE_IDS, 'INVALID_AUDIO_STYLE', '--audio');
+  checkAllowed(physicsOpt, PHYSICS_MODEL_IDS, 'INVALID_PHYSICS_MODEL', '--physics');
+  checkAllowed(playersOpt, PLAYER_MODE_IDS, 'INVALID_PLAYER_MODE', '--players');
   checkAllowed(orientationOpt, VIEWPORT_ORIENTATIONS, 'INVALID_ORIENTATION', '--orientation');
   checkAllowed(quality, QUALITY_BARS, 'INVALID_QUALITY', '--quality');
   checkAllowed(target, TARGET_SCOPES, 'INVALID_TARGET', '--target');
@@ -181,6 +197,11 @@ export function scaffoldNewGame(opts) {
     art: artOpt || undefined,
     play: playOpt || undefined,
     camera: cameraOpt || undefined,
+    setting: settingOpt || undefined,
+    loop: loopOpt || undefined,
+    audio: audioOpt || undefined,
+    physics: physicsOpt || undefined,
+    players: playersOpt || undefined,
     mode: modeOpt || undefined,
     archetype: archetype || undefined,
     profile: profileOpt || undefined,
@@ -195,7 +216,9 @@ export function scaffoldNewGame(opts) {
   const description = buildDescription({ title, mode, genre, rawDescription: opts.description });
   const languages = String(opts.i18n || 'en').split(',').map((s) => s.trim()).filter(Boolean);
   const includeViewport = Boolean(orientationOpt || blueprint.viewport.orientation === 'portrait');
-  const hasMatrixFlags = Boolean(artOpt || genreIdOpt || playOpt || cameraOpt || orientationOpt);
+  const hasMatrixFlags = Boolean(
+    artOpt || genreIdOpt || playOpt || cameraOpt || orientationOpt || settingOpt || loopOpt || audioOpt || physicsOpt || playersOpt,
+  );
 
   const templateDir = path.join(TEMPLATES_DIR, templateName);
   if (!fs.existsSync(templateDir)) {
@@ -228,6 +251,8 @@ export function scaffoldNewGame(opts) {
     Object.assign(meta, {
       id: slug, title, mode, genre, genreId: blueprint.genre, genreProfile,
       artStyle: blueprint.art, playStyle: blueprint.play, cameraStyle: blueprint.camera,
+      setting: blueprint.setting, loopStyle: blueprint.loop, audioStyle: blueprint.audio,
+      physicsModel: blueprint.physics, playerMode: blueprint.players,
       preset, musicMood: music, quality, target, inputs: [...blueprint.inputs],
     });
     if (includeViewport) meta.viewport = { ...blueprint.viewport };
@@ -261,6 +286,8 @@ export function scaffoldNewGame(opts) {
     archetype: blueprint.archetype,
     genre, genreId: blueprint.genre, genreProfile,
     artStyle: blueprint.art, playStyle: blueprint.play, cameraStyle: blueprint.camera,
+    setting: blueprint.setting, loopStyle: blueprint.loop, audioStyle: blueprint.audio,
+    physicsModel: blueprint.physics, playerMode: blueprint.players,
     preset, musicMood: music, quality, target,
     viewport: blueprint.viewport,
     languages: meta.languages,
@@ -290,6 +317,7 @@ function main() {
     const res = scaffoldNewGame({
       slug, title: args.title, description: args.description,
       art: args.art, genreId: args['genre-id'], play: args.play, camera: args.camera, orientation: args.orientation,
+      setting: args.setting, loop: args.loop, audio: args.audio, physics: args.physics, players: args.players,
       mode: args.mode, archetype: args.archetype, profile: args.profile, preset: args.preset,
       music: args.music, genre: args.genre, quality: args.quality, target: args.target,
       i18n: args.i18n, force: Boolean(args.force),

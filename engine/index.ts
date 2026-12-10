@@ -6,6 +6,7 @@
 export * from './core/types.ts';
 export * from './core/art-recipes.ts';
 export * from './core/genre-catalog.ts';
+export * from './core/matrix-axes.ts';
 export * from './core/matrix.ts';
 export * from './core/define-game.ts';
 export * from './core/diagnostics.ts';

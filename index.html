@@ -221,7 +221,7 @@
       <!-- Left Sidebar -->
       <aside class="sidebar">
         <div class="sidebar-head">
-          <input id="searchInput" type="text" placeholder="Filter games by title, genre, preset..." />
+          <input id="searchInput" type="text" placeholder="Filter by title, genre, art, setting, tone..." />
           <div class="filter-row">
             <button type="button" data-mode="all" class="mode-filter active">All</button>
             <button type="button" data-mode="2d" class="mode-filter">2D</button>
@@ -244,8 +244,9 @@
           <div class="tool-group">
             <span class="tool-label">Viewport</span>
             <button type="button" class="vp-btn active" data-vp="1280x720">Desktop 1280×720</button>
+            <button type="button" class="vp-btn" data-vp="720x1280">Portrait 720×1280</button>
             <button type="button" class="vp-btn" data-vp="844x390">Mobile 844×390</button>
-            <button type="button" class="vp-btn" data-vp="390x844">Portrait 390×844</button>
+            <button type="button" class="vp-btn" data-vp="390x844">Mobile 390×844</button>
             <button type="button" class="vp-btn" data-vp="fit">Fit</button>
           </div>
 
@@ -281,8 +282,8 @@
         <div id="stageWrap" class="stage-wrap">
           <div id="emptyStage" class="empty-state" style="display:none;">
             <h3 style="margin:0 0 8px 0;">No Games in Catalog Yet</h3>
-            <p style="color:var(--text-1);margin:0;">Scaffold your first 2D or 3D cartridge from the terminal:</p>
-            <code>node tools/new-game.mjs neon-drift --mode 2d --preset neon-cyber --json</code>
+            <p style="color:var(--text-1);margin:0;">Compose any 2D, Canvas2D, or 3D cartridge from the 14-Axis Matrix:</p>
+            <code>node tools/new-game.mjs ash-citadel --from-prompt "dark gothic turn-based hex roguelike" --json</code>
           </div>
           <div id="iframeShell" class="iframe-shell" style="width:1280px;height:720px;display:none;">
             <iframe id="gameFrame" title="OpenGames Live Stage" allow="autoplay; fullscreen; gamepad"></iframe>
@@ -325,6 +326,11 @@
             <span>renderToText() JSON Snapshot</span>
           </div>
           <pre id="jsonDump" class="json-dump">{}</pre>
+        </section>
+
+        <section id="matrixPanel" class="panel" style="display:none;">
+          <div class="panel-title"><span>14-Axis Matrix Profile</span></div>
+          <div id="matrixGrid" class="hud-grid"></div>
         </section>
 
         <section id="guidePanel" class="panel">
@@ -383,7 +389,11 @@
           const mode = safeModeFor(g.mode);
           if (state.filterMode !== 'all' && mode !== state.filterMode) return false;
           if (!q) return true;
-          const hay = `${g.title} ${g.slug} ${mode} ${g.genre} ${g.genreId || ''} ${g.artStyle || ''} ${g.preset} ${g.description}`.toLowerCase();
+          const hay = [
+            g.title, g.slug, mode, g.genre, g.genreId, g.genreProfile, g.artStyle, g.playStyle,
+            g.cameraStyle, g.setting, g.loopStyle, g.audioStyle, g.physicsModel, g.playerMode,
+            g.difficultyCurve, g.worldGen, g.hudStyle, g.tone, g.preset, g.description,
+          ].filter(Boolean).join(' ').toLowerCase();
           return hay.includes(q);
         });
       }
@@ -479,6 +489,40 @@
           sel.appendChild(opt);
         }
 
+        // Auto-match portrait/landscape desktop viewport for the selected cartridge
+        const wantPortrait = game.viewport && game.viewport.orientation === 'portrait';
+        if (wantPortrait && state.viewport === '1280x720') {
+          state.viewport = '720x1280';
+          document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('active', b.dataset.vp === state.viewport));
+        } else if (!wantPortrait && state.viewport === '720x1280') {
+          state.viewport = '1280x720';
+          document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('active', b.dataset.vp === state.viewport));
+        }
+
+        // Populate 14-Axis Matrix Profile inspector panel
+        const matrixEntries = [
+          ['Art', game.artStyle], ['Genre', game.genreId], ['Play', game.playStyle], ['Camera', game.cameraStyle],
+          ['Setting', game.setting], ['Loop', game.loopStyle], ['Audio', game.audioStyle], ['Physics', game.physicsModel],
+          ['Players', game.playerMode], ['Difficulty', game.difficultyCurve], ['World Gen', game.worldGen],
+          ['HUD Style', game.hudStyle], ['Tone', game.tone], ['Orient', game.viewport && game.viewport.orientation],
+        ].filter(([, v]) => Boolean(v));
+        const mPanel = el('matrixPanel');
+        const mGrid = el('matrixGrid');
+        mGrid.innerHTML = '';
+        if (matrixEntries.length > 0) {
+          mPanel.style.display = '';
+          for (const [k, v] of matrixEntries) {
+            const item = document.createElement('div');
+            item.className = 'kv';
+            item.innerHTML = `<div class="kv-k"></div><div class="kv-v"></div>`;
+            item.children[0].textContent = k;
+            item.children[1].textContent = String(v);
+            mGrid.appendChild(item);
+          }
+        } else {
+          mPanel.style.display = 'none';
+        }
+
         // Populate How to Play & Controls
         const howTo = el('howToList');
         howTo.innerHTML = '';
@@ -548,7 +592,7 @@
 
         galleryGrid.innerHTML = '';
         if (list.length === 0) {
-          galleryGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3 style="margin:0 0 8px 0;">No Matching Games</h3><p style="color:var(--text-1);margin:0;">Run <code>node tools/new-game.mjs &lt;slug&gt; --json</code> to create a game.</p></div>`;
+          galleryGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3 style="margin:0 0 8px 0;">No Matching Games</h3><p style="color:var(--text-1);margin:0;">Run <code>node tools/new-game.mjs &lt;slug&gt; --from-prompt "..." --json</code> or <code>--list-matrix</code> to compose a game.</p></div>`;
           return;
         }
         for (const g of list) {
@@ -565,6 +609,7 @@
               <div class="badges">
                 <span class="badge m-${safeMode}">${safeMode}</span>
                 <span class="badge">${escHtml(g.genre)}</span>
+                ${g.artStyle ? `<span class="badge">${escHtml(g.artStyle)}</span>` : ''}
                 <span class="badge">${escHtml(g.quality || 'polished')}</span>
                 <span class="badge st-${safeStage.replace(/[^a-z0-9_-]/gi, '')}">${escHtml(g.target || g.stage)}</span>
               </div>

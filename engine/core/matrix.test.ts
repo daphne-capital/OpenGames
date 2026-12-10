@@ -409,4 +409,11 @@ test('14-axis expansion: difficulty, worldGen, hudStyle, tone, warnings, and sug
   const pixel3d = composeGameBlueprint({ art: 'pixel-8bit', mode: '3d', play: 'turn-based', physics: 'flight-6dof' });
   assert.ok(pixel3d.warnings.some((w) => w.includes('pixel-8bit')));
   assert.ok(pixel3d.warnings.some((w) => w.includes('flight-6dof')));
+  const oddCombos = composeGameBlueprint({
+    genre: 'rhythm-music', audio: 'silent-tactile', loop: 'wave-survival',
+    difficulty: 'sandbox-peaceful', mode: '3d', art: 'orbital-hdr', hudStyle: 'pixel-frame',
+  });
+  assert.ok(oddCombos.warnings.some((w) => w.includes('silent-tactile')));
+  assert.ok(oddCombos.warnings.some((w) => w.includes('sandbox-peaceful')));
+  assert.ok(oddCombos.warnings.some((w) => w.includes('pixel-frame')));
 });

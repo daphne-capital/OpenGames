@@ -399,6 +399,15 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (a.pixelArt && mode === '3d') {
     warnings.push(`Pixel-art style "${artId}" paired with 3D mode — consider nearest-neighbor textures or voxel/lowpoly shading.`);
   }
+  if (genreId === 'rhythm-music' && audioId === 'silent-tactile') {
+    warnings.push('Genre "rhythm-music" paired with "silent-tactile" audio — rhythm games normally require rhythmic music/beat cues.');
+  }
+  if (loopId === 'wave-survival' && difficultyId === 'sandbox-peaceful') {
+    warnings.push('Loop "wave-survival" paired with "sandbox-peaceful" difficulty — confirm zero-fail escalation is intentional.');
+  }
+  if (hudStyleId === 'pixel-frame' && mode === '3d' && !a.pixelArt) {
+    warnings.push('HUD style "pixel-frame" paired with smooth 3D rendering — consider "cockpit-mfd" or "tactical-bezel" for cohesive chrome.');
+  }
 
   return {
     genre: genreId,

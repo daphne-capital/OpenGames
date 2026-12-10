@@ -1,4 +1,4 @@
-import { defineGame } from '@engine';
+import { defineGame, getAudioStyleRecipe } from '@engine';
 import { renderStarter3D, setupStarterRenderer3D } from './render/view.ts';
 import { runStarterBot3D } from './sim/bot.ts';
 import { createStarterWorld3D, inspectStarterWorld3D, stepStarterWorld3D } from './sim/world.ts';
@@ -55,10 +55,11 @@ export const cartridge = defineGame({
   mountHud: mountStarterHud3D,
   visualMetrics: (_world, r) => r.stage.getVisualMetrics(),
   onAudio: (events, audio) => {
+    const sfx = getAudioStyleRecipe(cartridge.meta.audioStyle).sfxPalette;
     for (const ev of events) {
-      if (ev.kind === 'pickup') audio.sfx('coin');
+      if (ev.kind === 'pickup') audio.sfx(sfx[0] ?? 'coin');
       else if (ev.kind === 'hit') audio.sfx('explosion');
-      else if (ev.kind === 'boost') audio.sfx('dash');
+      else if (ev.kind === 'boost') audio.sfx(sfx[1] ?? 'dash');
     }
   },
 });

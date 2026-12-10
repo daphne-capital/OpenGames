@@ -9,36 +9,36 @@ const HUD_CSS = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  font-family: Georgia, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", serif;
-  color: #fef3c7;
+  font-family: var(--og-font, Georgia, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", serif);
+  color: var(--og-fg, #fef3c7);
   pointer-events: none;
 }
 .sc2d-card {
-  background: linear-gradient(160deg, rgba(44, 33, 22, 0.90), rgba(28, 21, 14, 0.84));
-  border: 1px solid rgba(251, 191, 36, 0.36);
-  border-radius: 12px;
+  background: var(--og-surface, linear-gradient(160deg, rgba(44, 33, 22, 0.90), rgba(28, 21, 14, 0.84)));
+  border: 1px solid var(--og-border, rgba(251, 191, 36, 0.36));
+  border-radius: var(--og-radius, 12px);
   padding: 8px 16px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: center;
   gap: 14px;
 }
 .sc2d-stat { display: flex; flex-direction: column; gap: 2px; }
-.sc2d-lbl { font-size: 14px; font-weight: 700; color: #fcd34d; letter-spacing: 0.05em; }
-.sc2d-val { font-size: 20px; font-weight: 800; color: #fffbeb; font-variant-numeric: tabular-nums; }
+.sc2d-lbl { font-size: 14px; font-weight: 700; color: var(--og-muted, #fcd34d); letter-spacing: 0.05em; }
+.sc2d-val { font-size: 20px; font-weight: 800; color: var(--og-fg, #fffbeb); font-variant-numeric: tabular-nums; }
 .sc2d-btn {
   pointer-events: auto;
   cursor: pointer;
   min-width: 38px;
   height: 38px;
-  border-radius: 10px;
-  border: 1px solid rgba(251, 191, 36, 0.42);
-  background: rgba(44, 33, 22, 0.92);
-  color: #fef3c7;
+  border-radius: var(--og-radius-sm, 10px);
+  border: 1px solid var(--og-border, rgba(251, 191, 36, 0.42));
+  background: var(--og-btn-bg, rgba(44, 33, 22, 0.92));
+  color: var(--og-fg, #fef3c7);
   font-size: 15px;
   font-weight: 700;
 }
-.sc2d-btn:hover { border-color: #fde68a; }
+.sc2d-btn:hover { border-color: var(--og-accent, #fde68a); }
 `;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {

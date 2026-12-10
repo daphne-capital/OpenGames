@@ -1,8 +1,10 @@
 /**
- * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}`.
+ * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 12-Axis Matrix.
  * Usage:
- *   node tools/new-game.mjs <slug> [--title "..."] [--art <ArtStyleId>] [--genre-id <GenreId>]
- *     [--play <PlayStyleId>] [--camera <CameraStyleId>] [--orientation landscape|portrait|any]
+ *   node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "<concept>"] [--art <ArtStyleId>]
+ *     [--genre-id <GenreId>] [--play <PlayStyleId>] [--camera <CameraStyleId>] [--setting <SettingId>]
+ *     [--loop <LoopStyleId>] [--audio <AudioStyleId>] [--physics <PhysicsModelId>] [--players <PlayerModeId>]
+ *     [--difficulty <DifficultyCurveId>] [--world-gen <WorldGenId>] [--orientation landscape|portrait|any]
  *     [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <GenreProfile>]
  *     [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none] [--genre Arcade]
  *     [--quality prototype|polished|flagship] [--target demo|production] [--description "..."]
@@ -342,7 +344,7 @@ function main() {
   if (!slug) {
     failResult(
       'MISSING_SLUG',
-      'Usage: node tools/new-game.mjs <slug> [--title "..."] [--art <ArtStyleId>] [--genre-id <GenreId>] [--play <PlayStyleId>] [--camera <CameraStyleId>] [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <GenreProfile>] [--preset <id>] [--music <mood>] [--genre <Label>] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--list-matrix] [--json]',
+      'Usage: node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "..."] [--art <id>] [--genre-id <id>] [--play <id>] [--camera <id>] [--setting <id>] [--loop <id>] [--audio <id>] [--physics <id>] [--players <id>] [--difficulty <id>] [--world-gen <id>] [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <id>] [--preset <id>] [--music <mood>] [--genre <Label>] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--list-matrix] [--json]',
       'Provide a lowercase kebab-case slug as the first positional argument, or pass --list-matrix.',
       {},
       isJson,

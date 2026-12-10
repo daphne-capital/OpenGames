@@ -9,30 +9,30 @@ const HUD_CSS = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  font-family: system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #f8fafc;
+  font-family: var(--og-font, system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  color: var(--og-fg, #f8fafc);
   pointer-events: none;
 }
 .sb-box {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(15, 23, 42, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 10px;
+  background: var(--og-surface, rgba(15, 23, 42, 0.86));
+  border: 1px solid var(--og-border, rgba(148, 163, 184, 0.35));
+  border-radius: var(--og-radius, 10px);
   padding: 8px 14px;
 }
-.sb-lbl { font-size: 14px; font-weight: 700; color: #94a3b8; }
-.sb-val { font-size: 18px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.sb-lbl { font-size: 14px; font-weight: 700; color: var(--og-muted, #94a3b8); }
+.sb-val { font-size: 18px; font-weight: 800; color: var(--og-fg, #f8fafc); font-variant-numeric: tabular-nums; }
 .sb-btn {
   pointer-events: auto;
   cursor: pointer;
   min-width: 36px;
   height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.38);
-  background: rgba(30, 41, 59, 0.9);
-  color: #f8fafc;
+  border-radius: var(--og-radius-sm, 8px);
+  border: 1px solid var(--og-border, rgba(148, 163, 184, 0.38));
+  background: var(--og-btn-bg, rgba(30, 41, 59, 0.9));
+  color: var(--og-fg, #f8fafc);
   font-size: 14px;
   font-weight: 700;
 }

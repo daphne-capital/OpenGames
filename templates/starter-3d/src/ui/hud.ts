@@ -12,19 +12,19 @@ const HUD_CSS = `
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace;
-  color: #e2e8f0;
+  font-family: var(--og-font, ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace);
+  color: var(--og-fg, #e2e8f0);
   pointer-events: none;
 }
 .s3d-cluster {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(180deg, rgba(8, 15, 30, 0.82), rgba(5, 10, 22, 0.72));
-  border: 1px solid rgba(56, 189, 248, 0.34);
-  box-shadow: 0 8px 24px rgba(2, 6, 18, 0.48), inset 0 1px 0 rgba(224, 242, 254, 0.14);
+  background: var(--og-surface, linear-gradient(180deg, rgba(8, 15, 30, 0.82), rgba(5, 10, 22, 0.72)));
+  border: 1px solid var(--og-border, rgba(56, 189, 248, 0.34));
+  box-shadow: 0 8px 24px rgba(2, 6, 18, 0.38);
   backdrop-filter: blur(8px);
-  border-radius: 10px;
+  border-radius: var(--og-radius-sm, 10px);
   padding: 8px 13px;
 }
 .s3d-stat {
@@ -36,13 +36,13 @@ const HUD_CSS = `
   font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7dd3fc;
+  color: var(--og-muted, #7dd3fc);
 }
 .s3d-val {
   font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #f8fafc;
+  color: var(--og-fg, #f8fafc);
 }
 .s3d-pips {
   display: flex;
@@ -54,38 +54,36 @@ const HUD_CSS = `
   width: 18px;
   height: 8px;
   border-radius: 3px;
-  background: rgba(51, 65, 85, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(51, 65, 85, 0.45);
+  border: 1px solid var(--og-border, rgba(148, 163, 184, 0.3));
   transition: background 120ms ease, box-shadow 120ms ease;
 }
 .s3d-pip[data-on="1"] {
-  background: #22d3ee;
-  border-color: #bae6fd;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+  background: var(--og-accent, #22d3ee);
+  border-color: var(--og-fg, #bae6fd);
 }
 .s3d-pip[data-crit="1"] {
   background: #f43f5e;
   border-color: #fecdd3;
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
 }
 .s3d-bar {
   width: 72px;
   height: 8px;
   border-radius: 4px;
-  background: rgba(30, 41, 59, 0.85);
+  background: rgba(30, 41, 59, 0.45);
   overflow: hidden;
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  border: 1px solid var(--og-border, rgba(56, 189, 248, 0.25));
 }
 .s3d-bar-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #0284c7, #38bdf8);
+  background: var(--og-accent-2, #38bdf8);
   transition: width 70ms linear;
 }
 .s3d-sep {
   width: 1px;
   height: 26px;
-  background: rgba(148, 163, 184, 0.22);
+  background: var(--og-border, rgba(148, 163, 184, 0.22));
 }
 .s3d-actions {
   pointer-events: auto;
@@ -94,17 +92,16 @@ const HUD_CSS = `
 }
 .s3d-btn {
   cursor: pointer;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: rgba(8, 15, 30, 0.82);
-  color: #e0f2fe;
-  border-radius: 8px;
+  border: 1px solid var(--og-border, rgba(56, 189, 248, 0.35));
+  background: var(--og-btn-bg, rgba(8, 15, 30, 0.82));
+  color: var(--og-fg, #e0f2fe);
+  border-radius: var(--og-radius-sm, 8px);
   width: 36px;
   height: 36px;
-  font: 700 14px ui-monospace, monospace;
+  font: 700 14px var(--og-font, ui-monospace, monospace);
 }
 .s3d-btn:hover {
-  border-color: #7dd3fc;
-  background: rgba(14, 30, 56, 0.92);
+  border-color: var(--og-accent, #7dd3fc);
 }
 `;
 

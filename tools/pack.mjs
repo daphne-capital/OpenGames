@@ -8,6 +8,7 @@
  *   node tools/pack.mjs <slug> [--target all|single|itch|pages|pwa|portal] [--out <custom-dir>] [--allow-prototype] [--json]
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -125,6 +126,8 @@ function verifyNoSourceLeakage(targetDir) {
 }
 
 function buildPwaAssets(meta, html) {
+  const hash = crypto.createHash('sha256').update(html).digest('hex').slice(0, 10);
+  const cachePrefix = `og-${meta.id}-`;
   const manifest = {
     name: meta.title,
     short_name: meta.title.slice(0, 16),
@@ -136,17 +139,20 @@ function buildPwaAssets(meta, html) {
     icons: [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
   };
   const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="48" fill="#0f172a"/><circle cx="128" cy="128" r="76" fill="none" stroke="#38bdf8" stroke-width="14"/><polygon points="108,88 168,128 108,168" fill="#38bdf8"/></svg>`;
-  const swJs = `const CACHE = 'og-${meta.id}-v1';
+  const swJs = `const CACHE = '${cachePrefix}${hash}';
+const PREFIX = '${cachePrefix}';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', (e) => { e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request))); });
 `;
-  const pwaHead = `<link rel="manifest" href="./manifest.webmanifest" />\n  <link rel="icon" href="./icon.svg" type="image/svg+xml" />`;
+  const pwaHead = `<link rel="manifest" href="./manifest.webmanifest" />\n  <link rel="icon" href="./icon.svg" type="image/svg+xml" />\n  <link rel="apple-touch-icon" href="./icon.svg" />`;
   const pwaSwReg = `<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>`;
   const pwaHtml = html
-    .replace('</head>', () => `  ${pwaHead}\n</head>`)
-    .replace('</body>', () => `${pwaSwReg}\n</body>`);
+    .replace(/<\/head>/i, () => `  ${pwaHead}\n</head>`)
+    .replace(/<\/body>/i, () => `${pwaSwReg}\n</body>`);
   return { manifest, iconSvg, swJs, pwaHtml };
 }
 
@@ -184,7 +190,7 @@ export async function packGame(slug, opts = {}) {
 
   const distPath = path.join(gameDir, 'dist', 'index.html');
   if (gamesDir === GAMES_DIR || !fs.existsSync(distPath)) {
-    await buildGame(canonical, { dev: false, split: false });
+    await buildGame(canonical, { dev: false, split: false, gamesDir });
   }
   const distHtml = fs.readFileSync(distPath, 'utf8');
   const thumbFile = path.join(gameDir, 'thumb.jpg');
@@ -198,6 +204,9 @@ export async function packGame(slug, opts = {}) {
     const outDir = singleCustomDir
       ? customOut
       : path.join(customOut ?? path.join(ROOT, 'packages-out', canonical), target);
+    if (fs.existsSync(outDir)) {
+      fs.rmSync(outDir, { recursive: true, force: true });
+    }
     fs.mkdirSync(outDir, { recursive: true });
 
     if (target === 'single') {
@@ -217,10 +226,20 @@ export async function packGame(slug, opts = {}) {
       if (thumbBuf) fs.writeFileSync(path.join(outDir, 'thumb.jpg'), thumbBuf);
     } else if (target === 'pwa') {
       const pwa = buildPwaAssets(meta, distHtml);
+      const manifestStr = `${JSON.stringify(pwa.manifest, null, 2)}\n`;
       fs.writeFileSync(path.join(outDir, 'index.html'), pwa.pwaHtml, 'utf8');
-      fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), `${JSON.stringify(pwa.manifest, null, 2)}\n`, 'utf8');
+      fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), manifestStr, 'utf8');
       fs.writeFileSync(path.join(outDir, 'sw.js'), pwa.swJs, 'utf8');
       fs.writeFileSync(path.join(outDir, 'icon.svg'), pwa.iconSvg, 'utf8');
+      writeZipArchive(
+        [
+          { name: 'index.html', data: Buffer.from(pwa.pwaHtml, 'utf8') },
+          { name: 'manifest.webmanifest', data: Buffer.from(manifestStr, 'utf8') },
+          { name: 'sw.js', data: Buffer.from(pwa.swJs, 'utf8') },
+          { name: 'icon.svg', data: Buffer.from(pwa.iconSvg, 'utf8') },
+        ],
+        path.join(outDir, `${canonical}-pwa.zip`),
+      );
     } else if (target === 'portal') {
       const portalMeta = {
         id: meta.id,

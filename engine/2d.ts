@@ -12,6 +12,7 @@ export * from './render2d/metrics2d.ts';
 export * from './render2d/particles2d.ts';
 export * from './render2d/glyphs.ts';
 export * from './render2d/renderer2d.ts';
+export * from './render2d/camera-and-tiles2d.ts';
 export * from './physics/physics2d.ts';
 export * from './physics/tilemap2d.ts';
 export * from './physics/raycast2d.ts';

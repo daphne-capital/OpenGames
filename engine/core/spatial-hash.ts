@@ -39,6 +39,15 @@ function packKey3D(cx: number, cy: number, cz: number): number {
   return (sx * SPAN_3D + sy) * SPAN_3D + sz;
 }
 
+const MAX_CELL_SPAN_2D = 128;
+const MAX_CELL_SPAN_3D = 32;
+
+function clampRadius(radius: number, cellSize: number, maxSpan: number): number {
+  if (radius <= 0) return 0;
+  const maxR = cellSize * maxSpan * 0.5;
+  return radius > maxR ? maxR : radius;
+}
+
 export class SpatialHash2D<T> {
   readonly cellSize: number;
   private readonly invCellSize: number;
@@ -63,7 +72,7 @@ export class SpatialHash2D<T> {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius)) {
       return;
     }
-    const r = radius > 0 ? radius : 0;
+    const r = clampRadius(radius, this.cellSize, MAX_CELL_SPAN_2D);
     const minCx = Math.floor((x - r) * this.invCellSize);
     const maxCx = Math.floor((x + r) * this.invCellSize);
     const minCy = Math.floor((y - r) * this.invCellSize);
@@ -88,7 +97,7 @@ export class SpatialHash2D<T> {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius)) {
       return result;
     }
-    const r = radius > 0 ? radius : 0;
+    const r = clampRadius(radius, this.cellSize, MAX_CELL_SPAN_2D);
     const minCx = Math.floor((x - r) * this.invCellSize);
     const maxCx = Math.floor((x + r) * this.invCellSize);
     const minCy = Math.floor((y - r) * this.invCellSize);
@@ -136,7 +145,7 @@ export class SpatialHash3D<T> {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(radius)) {
       return;
     }
-    const r = radius > 0 ? radius : 0;
+    const r = clampRadius(radius, this.cellSize, MAX_CELL_SPAN_3D);
     const minCx = Math.floor((x - r) * this.invCellSize);
     const maxCx = Math.floor((x + r) * this.invCellSize);
     const minCy = Math.floor((y - r) * this.invCellSize);
@@ -165,7 +174,7 @@ export class SpatialHash3D<T> {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(radius)) {
       return result;
     }
-    const r = radius > 0 ? radius : 0;
+    const r = clampRadius(radius, this.cellSize, MAX_CELL_SPAN_3D);
     const minCx = Math.floor((x - r) * this.invCellSize);
     const maxCx = Math.floor((x + r) * this.invCellSize);
     const minCy = Math.floor((y - r) * this.invCellSize);

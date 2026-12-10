@@ -13,6 +13,9 @@ export const cartridge = defineGame({
     mode: '3d',
     preset: 'orbital-hdr',
     musicMood: 'arcade-drive',
+    quality: 'polished',
+    target: 'demo',
+    languages: ['en'],
     viewport: { width: 1280, height: 720, orientation: 'landscape' },
     howToPlay: [
       'Press Space, Enter, or click Play to launch.',

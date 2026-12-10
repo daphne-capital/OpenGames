@@ -46,6 +46,7 @@ interface ParsedUrlFlags {
   readonly ads: boolean;
   readonly seed: number;
   readonly ffSec: number;
+  readonly skill: number;
   readonly scene: string | null;
   readonly quality: QualityTier | null;
   readonly preset: VisualPresetId | null;
@@ -58,6 +59,8 @@ function parseUrlFlags(search: string): ParsedUrlFlags {
   sp.forEach((v, k) => { params[k] = v; });
   const seedRaw = Number(sp.get('seed'));
   const ffRaw = Number(sp.get('ff'));
+  const skillRaw = Number(sp.get('skill'));
+  const skill = Number.isFinite(skillRaw) && sp.has('skill') ? Math.max(0, Math.min(1, skillRaw)) : 0.85;
   const q = sp.get('quality');
   const quality: QualityTier | null =
     q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : null;
@@ -77,6 +80,7 @@ function parseUrlFlags(search: string): ParsedUrlFlags {
     ads: sp.get('ads') !== '0',
     seed: Number.isFinite(seedRaw) && sp.has('seed') ? (seedRaw >>> 0) : 1,
     ffSec: Number.isFinite(ffRaw) && ffRaw > 0 ? Math.min(ffRaw, 600) : 0,
+    skill,
     scene: sp.get('scene'),
     quality,
     preset,
@@ -129,8 +133,15 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const { canvas, overlay, uiRoot } = ensureDomLayers();
   const i18n = createI18n(cartridge.meta, window.location.search);
   const audio = createAudioDirector({ muted: flags.mute });
-  const input = createInputManager({ target: canvas, uiRoot, actions: cartridge.actions });
+  const input = createInputManager({
+    target: canvas,
+    uiRoot,
+    actions: cartridge.actions,
+    touchLayout: cartridge.meta.touchLayout,
+  });
   const botAdapter = createBotInputAdapter(cartridge.actions);
+  const onContextMenu = (e: Event): void => { e.preventDefault(); };
+  canvas.addEventListener('contextmenu', onContextMenu);
 
   let seed = flags.seed;
   let botEnabled = flags.bot;
@@ -147,16 +158,18 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   let simRng = createRng(seed);
   let botRng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const events = new EventQueue<TEvent>();
-  const recentEventLog: string[] = [];
+  const recentEventRaw: TEvent[] = [];
   const stuckTracker = new PlayerStuckTracker();
-  let juice = createJuice({ seed });
+  const initialReducedMotion =
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const juice = createJuice({ seed, reducedMotion: initialReducedMotion });
 
   const createFreshWorld = (): TWorld => {
     tick = 0;
     simTime = 0;
     accum = 0;
     events.clear();
-    recentEventLog.length = 0;
+    recentEventRaw.length = 0;
     stuckTracker.reset();
     juice.reset();
     input.reset();
@@ -201,8 +214,9 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
       cartridge.lifecycle?.onGameplayStart?.();
     },
-    onReducedMotionChange: (rm) => { juice = createJuice({ reducedMotion: rm, seed }); },
+    onReducedMotionChange: (rm) => { juice.setReducedMotion?.(rm); },
   });
+  juice.setReducedMotion?.(shell.getReducedMotion());
 
   audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: mode === 'playing' ? 0.55 : 0.25, active: true });
 
@@ -229,7 +243,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     let snap: InputSnapshot<TAction>;
     if (botEnabled && cartridge.botInput) {
       botAdapter.beginTick();
-      cartridge.botInput(world, botAdapter.mutable, { rng: botRng, tick, time: simTime, skill: 0.85 });
+      cartridge.botInput(world, botAdapter.mutable, { rng: botRng, tick, time: simTime, skill: flags.skill });
       snap = botAdapter.commitTick(canvas.clientWidth || 1280, canvas.clientHeight || 720);
     } else {
       snap = input.poll();
@@ -243,8 +257,8 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       godMode: godEnabled,
       emit: (ev) => {
         events.emit(ev);
-        if (recentEventLog.length >= 16) recentEventLog.shift();
-        recentEventLog.push(typeof ev === 'string' ? ev : JSON.stringify(ev));
+        if (recentEventRaw.length >= 16) recentEventRaw.shift();
+        recentEventRaw.push(ev);
       },
     });
     tick += 1;
@@ -306,15 +320,21 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   drawFrame(1, 0);
 
   const onKeyPause = (e: KeyboardEvent): void => {
-    if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (mode === 'playing') { mode = 'paused'; shell.setMode('paused', cartridge.inspect(world)); }
-      else if (mode === 'paused') { mode = 'playing'; shell.setMode('playing', cartridge.inspect(world)); }
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.code === 'KeyP') {
+      if (mode === 'playing') shell.openPause();
+      else if (mode === 'paused') shell.closePause();
     }
   };
   const onVisChange = (): void => {
-    if (!flags.dev && document.hidden && mode === 'playing') {
-      mode = 'paused';
-      shell.setMode('paused', cartridge.inspect(world));
+    if (document.hidden) {
+      if (!flags.dev) audio.suspend?.();
+      if (!flags.dev && mode === 'playing') {
+        shell.openPause();
+      }
+    } else if (!flags.dev) {
+      audio.resume?.();
     }
   };
   window.addEventListener('keydown', onKeyPause);
@@ -327,7 +347,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       if (mode === 'title' && flags.auto) { mode = 'playing'; shell.setMode('playing'); }
       for (let i = 0; i < totalTicks; i++) {
         if (totalTicks > 18 && totalTicks - i === 12) events.clear();
-        if (mode === 'playing') advanceOneTick();
+        if (mode === 'playing' || mode === 'paused') advanceOneTick();
         else if ((mode === 'gameover' || mode === 'victory') && botEnabled) {
           world = createFreshWorld();
           mode = 'playing';
@@ -353,6 +373,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       };
     },
     renderToText() {
+      const formattedEvents = recentEventRaw.map((ev) => (typeof ev === 'string' ? ev : JSON.stringify(ev)));
       return buildTextSnapshot({
         gameId: cartridge.meta.id,
         mode,
@@ -361,7 +382,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
         seed,
         lang: i18n.getLang(),
         inspection: cartridge.inspect(world),
-        recentEvents: recentEventLog,
+        recentEvents: formattedEvents,
         stuckTicks: stuckTracker.stuckTicks,
       });
     },
@@ -410,8 +431,13 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     setBot(enabled: boolean) { botEnabled = Boolean(enabled); },
     setGod(enabled: boolean) { godEnabled = Boolean(enabled); },
     setPaused(paused: boolean) {
-      mode = paused ? 'paused' : 'playing';
-      shell.setMode(mode, cartridge.inspect(world));
+      if (paused) {
+        if (mode === 'playing') shell.openPause();
+        else { mode = 'paused'; shell.setMode('paused', cartridge.inspect(world)); }
+      } else {
+        if (mode === 'paused') shell.closePause();
+        else { mode = 'playing'; shell.setMode('playing', cartridge.inspect(world)); }
+      }
     },
     setScene(scene: string) {
       activeScene = scene || null;
@@ -449,6 +475,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyPause);
       document.removeEventListener('visibilitychange', onVisChange);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       bespokeHud?.dispose?.();
       if (rendererState !== null) cartridge.disposeRenderer?.(rendererState);
       input.dispose();

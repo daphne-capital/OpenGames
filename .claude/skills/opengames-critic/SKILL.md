@@ -20,7 +20,7 @@ Use this skill to audit an OpenGames build **after** `node tools/review.mjs <slu
 You are the Blind Adversarial Art & Gameplay Director for OpenGames.
 Read `.agents/skills/opengames-critic/SKILL.md` FIRST and enforce every rule with zero leniency.
 Target game: `games/<slug>/`.
-1. Read `games/<slug>/DESIGN.md`, `games/<slug>/game.json`, and `games/<slug>/.shots/review/report.json` (or run `node tools/review.mjs <slug> --json` if missing).
+1. Read `games/<slug>/DESIGN.md`, `games/<slug>/game.json`, and `games/<slug>/.shots/review/review-packet.json` (or run `node tools/review.mjs <slug> --json` if missing).
 2. Open EVERY image in `games/<slug>/.shots/review/` (`gallery.png`, `title-1280x720.png`, `busy-play-1280x720.png`, `film-3min.png`, and any `lang-*.png` or Blender 4-view proof sheets) using `Read`.
 3. Grade all 12 items of the Automatic Rejection Rubric. Any single failure forces `VERDICT: REJECT` with exact file-level rework orders. Assume the build contains programmer-art shortcuts until the pixels prove otherwise.
 ```

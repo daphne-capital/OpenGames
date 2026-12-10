@@ -23,7 +23,7 @@ import {
   isMainModule,
 } from './lib/cli.mjs';
 import { launchSession, openPage, sleep } from './lib/browser-harness.mjs';
-import { checkSteppedPlay } from './lib/check-stages.mjs';
+import { checkProgressionArc, checkSteppedPlay } from './lib/check-stages.mjs';
 import { buildGame } from './build.mjs';
 import { captureGallery } from './gallery.mjs';
 import { checkGame } from './check.mjs';
@@ -35,10 +35,14 @@ export const FORBIDDEN_REVIEW_WORDS = Object.freeze([
   'gacha',
   'lootbox',
   'vip',
-  'gems',
+  'buy gems',
+  'gem shop',
 ]);
 
-const FORBIDDEN_WORD_RE = /\b(TODO|placeholder|gacha|lootbox|vip|gems)\b/gi;
+const FORBIDDEN_PATTERNS = [
+  /\b(TODO|placeholder|gacha|lootbox|vip)\b/gi,
+  /\b(?:buy|purchase|shop|pack|bundle|vip|free)\s+(?:\w+\s+){0,2}(gems)\b|\b(gem\s+shop)\b/gi,
+];
 
 /** Compute total & non-blank LOC grouped by top-level folder under `games/<slug>/src/`. */
 export function computeSrcLocByFolder(srcDir) {
@@ -90,15 +94,17 @@ export function scanForbiddenWords(gameDir) {
     const lines = fs.readFileSync(absFile, 'utf8').split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
-      FORBIDDEN_WORD_RE.lastIndex = 0;
-      let m;
-      while ((m = FORBIDDEN_WORD_RE.exec(ln)) !== null) {
-        hits.push({
-          word: m[1],
-          file: rel,
-          line: i + 1,
-          snippet: ln.trim().slice(0, 140),
-        });
+      for (const re of FORBIDDEN_PATTERNS) {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(ln)) !== null) {
+          hits.push({
+            word: m[1] || m[2] || m[0],
+            file: rel,
+            line: i + 1,
+            snippet: ln.trim().slice(0, 140),
+          });
+        }
       }
     }
   };
@@ -142,8 +148,8 @@ async function captureReviewStop(session, relDist, outPngPath, query, stepSec, s
     }
     await sleep(35);
     fs.mkdirSync(path.dirname(outPngPath), { recursive: true });
-    await d.page.screenshot({ path: outPngPath, type: 'png' });
-    const stats = await d.frameStats();
+    const pngBuf = await d.page.screenshot({ path: outPngPath, type: 'png' });
+    const stats = await d.frameStatsFromBuffer(pngBuf);
     const visualMetrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
     const snapshot = await d.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
     return {
@@ -173,35 +179,54 @@ export async function buildReviewPacket(slug, opts = {}) {
 
   let gateReport = null;
   let galleryReport = null;
-
-  if (!noGate) {
-    if (!opts.quiet) logProgress(`[review] Running acceptance gate + gallery capture for "${canonical}"...`);
-    gateReport = await checkGame(canonical, { gpu: opts.gpu, quiet: Boolean(opts.quiet) });
-    galleryReport = await captureGallery(canonical, { gpu: opts.gpu });
-  } else {
-    if (!fs.existsSync(distFile)) {
-      await buildGame(canonical, { dev: false, split: false });
-    }
-    if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
-      try { galleryReport = await captureGallery(canonical, { gpu: opts.gpu }); } catch { /* captured below if possible */ }
-    }
-  }
-
   const reviewDir = path.join(dir, '.shots', 'review');
   fs.mkdirSync(reviewDir, { recursive: true });
 
   const titlePng = path.join(reviewDir, 'title-1280x720.png');
   const busyPng = path.join(reviewDir, 'busy-play-1280x720.png');
-  const langXxPng = path.join(reviewDir, 'lang-xx.png');
+  const langCodes = Array.from(new Set([...(Array.isArray(meta?.languages) ? meta.languages : ['en']), 'xx']));
 
-  let titleCap, busyCap, langXxCap;
+  let titleCap, busyCap;
+  /** @type {Record<string, any>} */
+  const langCaps = {};
+  /** @type {Record<string, string>} */
+  const langFiles = {};
+
   const session = await launchSession({ gpu: opts.gpu });
   try {
+    if (!noGate) {
+      if (!opts.quiet) logProgress(`[review] Running acceptance gate + gallery capture for "${canonical}"...`);
+      gateReport = await checkGame(canonical, { gpu: opts.gpu, quiet: Boolean(opts.quiet), session });
+      galleryReport = await captureGallery(canonical, { session });
+    } else {
+      if (!fs.existsSync(distFile)) {
+        await buildGame(canonical, { dev: false, split: false });
+      }
+      if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
+        try { galleryReport = await captureGallery(canonical, { session }); } catch { /* captured below if possible */ }
+      }
+    }
+
     titleCap = await captureReviewStop(session, relDist, titlePng, 'dev=1&manual=1', 0.3, 1);
     busyCap = await captureReviewStop(session, relDist, busyPng, `${playQuery}&manual=1`, 25, 5);
-    langXxCap = await captureReviewStop(session, relDist, langXxPng, 'dev=1&auto=1&bot=1&manual=1&lang=xx', 2.0, 1);
+    for (const code of langCodes) {
+      const safeCode = String(code).replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'en';
+      const outPng = path.join(reviewDir, `lang-${safeCode}.png`);
+      langCaps[safeCode] = await captureReviewStop(
+        session,
+        relDist,
+        outPng,
+        `dev=1&auto=1&bot=1&manual=1&lang=${encodeURIComponent(safeCode)}`,
+        2.0,
+        1,
+      );
+      langFiles[safeCode] = toRel(outPng);
+    }
     if (!fs.existsSync(path.join(dir, '.shots', 'contact-sheet.png'))) {
       await checkSteppedPlay(session, relDist, dir);
+    }
+    if (!fs.existsSync(path.join(dir, '.shots', 'film-3min.png'))) {
+      try { await checkProgressionArc(session, relDist, { gameDir: dir }); } catch { /* captured when progression passes */ }
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
       galleryReport = await captureGallery(canonical, { session });
@@ -218,6 +243,10 @@ export async function buildReviewPacket(slug, opts = {}) {
   const dstSheet = path.join(reviewDir, 'contact-sheet.png');
   if (fs.existsSync(srcSheet)) fs.copyFileSync(srcSheet, dstSheet);
 
+  const srcFilm3Min = path.join(dir, '.shots', 'film-3min.png');
+  const dstFilm3Min = path.join(reviewDir, 'film-3min.png');
+  if (fs.existsSync(srcFilm3Min)) fs.copyFileSync(srcFilm3Min, dstFilm3Min);
+
   const loc = computeSrcLocByFolder(path.join(dir, 'src'));
   const simSweep = await runGameSim(canonical, {
     steps: Number(opts.steps || 1800),
@@ -226,7 +255,8 @@ export async function buildReviewPacket(slug, opts = {}) {
     sweep: 15,
   });
   const forbiddenWords = scanForbiddenWords(dir);
-  const runtimeErrors = [...titleCap.errors, ...busyCap.errors, ...langXxCap.errors];
+  const langErrors = Object.values(langCaps).flatMap((c) => c.errors ?? []);
+  const runtimeErrors = [...titleCap.errors, ...busyCap.errors, ...langErrors];
   const gateOk = noGate ? true : Boolean(gateReport?.ok);
 
   const packetFile = path.join(reviewDir, 'review-packet.json');
@@ -249,6 +279,7 @@ export async function buildReviewPacket(slug, opts = {}) {
           ok: gateReport.ok,
           passedCount: gateReport.passedCount,
           totalStages: gateReport.totalStages,
+          stages: gateReport.stages,
           failedStages: gateReport.stages.filter((s) => !s.ok),
         }
       : null,
@@ -258,14 +289,17 @@ export async function buildReviewPacket(slug, opts = {}) {
     screenshots: {
       title: toRel(titlePng),
       busyPlay: toRel(busyPng),
-      langXx: toRel(langXxPng),
+      langXx: langFiles.xx ?? null,
+      languages: langFiles,
       gallery: fs.existsSync(dstGallery) ? toRel(dstGallery) : null,
       contactSheet: fs.existsSync(dstSheet) ? toRel(dstSheet) : null,
+      film3Min: fs.existsSync(dstFilm3Min) ? toRel(dstFilm3Min) : null,
     },
     captures: {
       title: titleCap,
       busyPlay: busyCap,
-      langXx: langXxCap,
+      langXx: langCaps.xx ?? null,
+      languages: langCaps,
     },
     loc,
     botSweep15: simSweep.sweep,

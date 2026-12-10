@@ -137,10 +137,18 @@ export async function loadNormalizedGlb(
     if (obj instanceof THREE.Mesh) {
       obj.castShadow = castShadow;
       obj.receiveShadow = receiveShadow;
+      if (obj.geometry instanceof THREE.BufferGeometry) {
+        obj.geometry.userData['sharedAsset'] = true;
+      }
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (m instanceof THREE.Material) {
           configureMaterialTextures(m, anisotropy);
+          for (const val of Object.values(m)) {
+            if (val instanceof THREE.Texture) {
+              val.userData['sharedAsset'] = true;
+            }
+          }
         }
       }
     }
@@ -222,7 +230,7 @@ export async function loadNormalizedGlb(
       return group;
     },
     dispose(): void {
-      disposeObject3D(template);
+      disposeObject3D(template, { includeShared: true });
     },
   };
 }

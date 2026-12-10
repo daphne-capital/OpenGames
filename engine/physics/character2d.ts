@@ -125,8 +125,8 @@ export class CharacterMover2D {
       this.jumpedThisStep = true;
     }
 
-    if (input.jumpHeld === false && this.vy < 0) {
-      this.vy *= 0.6;
+    if (input.jumpHeld === false && !this.jumpedThisStep && this.vy < 0) {
+      this.vy *= Math.pow(0.6, dt * 60);
     }
 
     const slide = tilemap.moveAndSlideTilemap(

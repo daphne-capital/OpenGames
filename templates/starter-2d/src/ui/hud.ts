@@ -9,7 +9,7 @@ const HUD_CSS = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  font-family: system-ui, "Segoe UI", sans-serif;
+  font-family: system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   color: #f1f5f9;
   pointer-events: none;
 }
@@ -29,11 +29,11 @@ const HUD_CSS = `
   min-width: 168px;
 }
 .s2d-label {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 .s2d-cells {
   display: flex;
@@ -112,7 +112,7 @@ const HUD_CSS = `
   background: rgba(15, 23, 42, 0.86);
   color: #e2e8f0;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 14px;
 }
 .s2d-pause-btn:hover {
   border-color: #38bdf8;
@@ -154,22 +154,27 @@ export function mountStarterHud2D(ctx: HudMountContext): BespokeHudHandle<Starte
 
   // Center: Sector Wave & active cores counter
   const centerPanel = el('div', 's2d-panel s2d-center');
-  const centerSub = el('div', 's2d-label', 'SECTOR');
-  const waveVal = el('div', 's2d-wave', 'WAVE 01');
+  const centerSub = el('div', 's2d-label', ctx.t('wave'));
+  const waveVal = el('div', 's2d-wave', `${ctx.t('wave')} 01`);
   centerPanel.append(centerSub, waveVal);
 
-  // Right: Tabular Score & Pause control
+  // Right: Tabular Score, Settings & Pause controls
   const rightWrap = el('div', 's2d-right');
   const scoreBox = el('div', 's2d-panel s2d-score-box');
-  const scoreLbl = el('div', 's2d-label', 'ENERGY SCORE');
+  const scoreLbl = el('div', 's2d-label', ctx.t('score'));
   const scoreVal = el('div', 's2d-score-val', '00000');
   scoreBox.append(scoreLbl, scoreVal);
 
+  const settingsBtn = el('button', 's2d-pause-btn', '⚙');
+  settingsBtn.type = 'button';
+  settingsBtn.setAttribute('aria-label', ctx.t('settings'));
+  settingsBtn.addEventListener('click', () => ctx.openSettings());
+
   const pauseBtn = el('button', 's2d-pause-btn', 'II');
   pauseBtn.type = 'button';
-  pauseBtn.setAttribute('aria-label', 'Pause');
+  pauseBtn.setAttribute('aria-label', ctx.t('paused'));
   pauseBtn.addEventListener('click', () => ctx.openPause());
-  rightWrap.append(scoreBox, pauseBtn);
+  rightWrap.append(scoreBox, settingsBtn, pauseBtn);
 
   root.append(leftPanel, centerPanel, rightWrap);
   ctx.hudRoot.appendChild(root);

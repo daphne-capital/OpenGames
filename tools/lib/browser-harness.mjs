@@ -1,16 +1,17 @@
-// Portable Playwright-core browser harness for OpenGames screenshot, film, tour, and 16-stage acceptance checks.
+// Portable Playwright-core browser harness for OpenGames screenshot, film, tour, and 20-stage acceptance checks.
 // Discovers Chrome or Edge across Windows, macOS, and Linux, auto-selects hardware GPU with SwiftShader fallback,
-// injects FPS/WebAudio/Gamepad probes, and exposes frameStats + tileContactSheet.
+// injects FPS/WebAudio/Gamepad probes, and exposes frameStats + analyzePngBuffer + tileContactSheet.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { ROOT, logProgress } from './cli.mjs';
 import { startStaticServer } from './static-server.mjs';
-import { analyzeRgbaBuffer, frameStats, saveThumbJpeg, stitchContactSheetWithBrowser } from './image-utils.mjs';
+import { analyzePngBuffer, analyzeRgbaBuffer, frameStats, saveThumbJpeg, stitchContactSheetWithBrowser } from './image-utils.mjs';
 
-export { analyzeRgbaBuffer, frameStats, saveThumbJpeg };
+export { analyzePngBuffer, analyzeRgbaBuffer, frameStats, saveThumbJpeg };
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const PAD = Object.freeze({
@@ -24,7 +25,7 @@ const HW_GPU_ARGS = process.platform === 'win32'
   ? ['--use-angle=d3d11', '--ignore-gpu-blocklist']
   : process.platform === 'darwin'
     ? ['--use-angle=metal', '--ignore-gpu-blocklist']
-    : ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'];
+    : ['--use-gl=angle', '--ignore-gpu-blocklist'];
 
 /** @type {import('playwright-core').Browser | null} */
 let lastActiveBrowser = null;
@@ -43,17 +44,30 @@ export function findBrowserExecutable() {
       );
     }
   } else if (process.platform === 'darwin') {
+    const home = os.homedir();
     candidates.push(
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
       '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
       '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      path.join(home, 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+      path.join(home, 'Applications', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
     );
   } else {
     candidates.push(
-      '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+      '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome',
       '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge',
     );
+    const pathDirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+    for (const dir of pathDirs) {
+      for (const bin of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge']) {
+        candidates.push(path.join(dir, bin));
+      }
+    }
   }
+  try {
+    const pwExec = chromium.executablePath();
+    if (pwExec) candidates.push(pwExec);
+  } catch { /* optional playwright-installed chromium */ }
   const found = candidates.find((p) => fs.existsSync(p));
   if (!found) {
     const err = new Error(`No Chrome or Edge browser found. Checked: ${candidates.join(', ')}`);
@@ -173,7 +187,7 @@ export async function launchSession(opts = {}) {
       executablePath, headless,
       args: [
         '--no-sandbox', '--disable-dev-shm-usage', '--mute-audio', '--hide-scrollbars',
-        ...(process.platform === 'win32' ? ['--disable-audio-output'] : []),
+        ...(process.platform === 'win32' || process.platform === 'linux' ? ['--disable-audio-output'] : []),
         ...(opts.userGesture ? [] : ['--autoplay-policy=no-user-gesture-required']),
         '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
         '--disable-backgrounding-occluded-windows', ...gpuArgs,
@@ -283,6 +297,7 @@ export async function openPage(session, pagePath, opts = {}) {
       throw new Error(`Timed out after ${timeoutMs}ms waiting for window.__GAME__.ready`);
     },
     frameStats: () => frameStats(page),
+    frameStatsFromBuffer: (buf) => analyzePngBuffer(session.browser, buf),
     audioSample: () => page.evaluate(() => (window.__audio ? window.__audio.sample() : null)),
     fpsStats: () => page.evaluate(() => (window.__probe ? window.__probe.stats() : null)),
     resetFps: () => page.evaluate(() => window.__probe?.reset()),

@@ -115,6 +115,15 @@ export function createMenuFocus(opts: MenuFocusOptions): MenuFocusController {
     const scope = resolveScope();
     if (!scope) return;
 
+    if (e.code === 'Tab') {
+      const items = getVisibleItems(scope);
+      if (items.length > 0) {
+        e.preventDefault();
+        moveFocus(e.shiftKey ? -1 : 1);
+      }
+      return;
+    }
+
     if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
       e.preventDefault();
       moveFocus(e.code === 'ArrowDown' ? 1 : -1);
@@ -140,10 +149,23 @@ export function createMenuFocus(opts: MenuFocusOptions): MenuFocusController {
     }
   };
 
+  const stopGpPoll = (): void => {
+    if (gpTimer !== null) {
+      clearInterval(gpTimer);
+      gpTimer = null;
+    }
+  };
+
   const pollGamepad = (): void => {
-    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
+      stopGpPoll();
+      return;
+    }
     const pad = navigator.getGamepads().find((p): p is Gamepad => p !== null && p.connected);
-    if (!pad) return;
+    if (!pad) {
+      stopGpPoll();
+      return;
+    }
 
     const btnA = Boolean(pad.buttons[0]?.pressed);
     const btnB = Boolean(pad.buttons[1]?.pressed);
@@ -172,9 +194,16 @@ export function createMenuFocus(opts: MenuFocusOptions): MenuFocusController {
     prevDirY = dirY;
   };
 
+  const startGpPoll = (): void => {
+    if (gpTimer === null) gpTimer = setInterval(pollGamepad, 50);
+  };
+
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onKeyDown);
-    gpTimer = setInterval(pollGamepad, 50);
+    window.addEventListener('gamepadconnected', startGpPoll);
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+      if (navigator.getGamepads().some((p) => p !== null && p.connected)) startGpPoll();
+    }
   }
 
   return {
@@ -201,11 +230,11 @@ export function createMenuFocus(opts: MenuFocusOptions): MenuFocusController {
       }
     },
     dispose(): void {
-      if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
-      if (gpTimer !== null) {
-        clearInterval(gpTimer);
-        gpTimer = null;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('gamepadconnected', startGpPoll);
       }
+      stopGpPoll();
       setFocused(null);
     },
   };

@@ -1,0 +1,122 @@
+/**
+ * Toolchain regression tests covering TS-scanner audit edge cases, template escaping,
+ * static-server path security, GLTF node-transform bounds, and PWA packaging.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { ROOT } from './lib/cli.mjs';
+import { scanTsSource, stripCommentsAndStrings } from './audit.mjs';
+import { resolveSafeStaticPath } from './lib/static-server.mjs';
+import { inspectGlbBuffer } from './asset-norm.mjs';
+import { packGame } from './pack.mjs';
+import { resolveBranchTarget } from './branch.mjs';
+
+test('audit.mjs TS scanner handles regex literals containing quotes/slashes and catches generic/union any', () => {
+  const srcWithRegex = [
+    'export const rx = /[\'"`]/g;',
+    'export const urlRe = /https?:\\/\\//i;',
+    'export const ok = 42;',
+    'export type Bad1 = Record<string, any>;',
+    'export type Bad2 = string | any;',
+    'export const badFn = (): any => null;',
+  ].join('\n');
+
+  const { stripped } = stripCommentsAndStrings(srcWithRegex);
+  assert.equal(stripped.split('\n').length, srcWithRegex.split('\n').length);
+
+  const scan = scanTsSource(srcWithRegex, 'src/cartridge.ts');
+  const anyHits = scan.violations.filter((v) => v.code === 'NO_ANY_TYPE');
+  assert.equal(anyHits.length, 3, `Expected 3 NO_ANY_TYPE violations, got ${JSON.stringify(anyHits)}`);
+
+  const simBad = [
+    "import '@engine/2d';",
+    'export function tick() { return globalThis && fetch("/x"); }',
+  ].join('\n');
+  const simScan = scanTsSource(simBad, 'src/sim/world.ts');
+  const codes = new Set(simScan.violations.map((v) => v.code));
+  assert.ok(codes.has('PURE_SIM_FORBIDDEN_IMPORT'));
+  assert.ok(codes.has('PURE_SIM_NO_BROWSER_GLOBAL'));
+});
+
+test('static-server.mjs blocks traversal and hidden dot-paths (.git, .env, .opengames)', () => {
+  assert.equal(resolveSafeStaticPath(ROOT, '/../../etc/passwd'), null);
+  assert.equal(resolveSafeStaticPath(ROOT, '/.git/config'), null);
+  assert.equal(resolveSafeStaticPath(ROOT, '/.env'), null);
+  assert.equal(resolveSafeStaticPath(ROOT, '/.opengames/tmp/x.mjs'), null);
+  assert.ok(resolveSafeStaticPath(ROOT, '/index.html')?.endsWith('index.html'));
+});
+
+test('asset-norm.mjs applies GLTF node translation/scale when computing bounding boxes', () => {
+  const gltf = {
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, translation: [10, 0, 0], scale: [2, 2, 2] }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ type: 'VEC3', componentType: 5126, count: 8, min: [-1, -1, -1], max: [1, 1, 1] }],
+  };
+  let jsonBuf = Buffer.from(JSON.stringify(gltf), 'utf8');
+  while (jsonBuf.length % 4 !== 0) jsonBuf = Buffer.concat([jsonBuf, Buffer.from([0x20])]);
+  const totalLen = 12 + 8 + jsonBuf.length;
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(totalLen, 8);
+  header.writeUInt32LE(jsonBuf.length, 12);
+  header.writeUInt32LE(0x4e4f534a, 16);
+  const glb = Buffer.concat([header, jsonBuf]);
+
+  const info = inspectGlbBuffer(glb);
+  assert.deepEqual(info.bounds.min, [8, -2, -2]);
+  assert.deepEqual(info.bounds.max, [12, 2, 2]);
+  assert.equal(info.bounds.maxExtent, 4);
+});
+
+test('pack.mjs cleans stale files, writes content-hashed sw.js + PWA zip, and branch.mjs rejects ".." tokens', async () => {
+  assert.throws(() => resolveBranchTarget('foo..bar'), (err) => err.code === 'INVALID_BRANCH_TOKEN');
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'og-pack-pwa-'));
+  try {
+    const gamesDir = path.join(tmpRoot, 'games');
+    const outDir = path.join(tmpRoot, 'out');
+    const gameDir = path.join(gamesDir, 'pwa-demo');
+    fs.mkdirSync(path.join(gameDir, 'dist'), { recursive: true });
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'stale.ts'), 'export const leak = 1;', 'utf8');
+    fs.writeFileSync(
+      path.join(gameDir, 'game.json'),
+      JSON.stringify({
+        id: 'pwa-demo',
+        title: 'PWA Demo',
+        description: 'Polished test title used to validate PWA service-worker cache busting and stale file cleanup.',
+        genre: 'Arcade',
+        mode: '2d',
+        quality: 'polished',
+        howToPlay: ['Move smoothly across the arena to collect crystals.', 'Dodge incoming enemy hazards to extend your run.'],
+        controls: [{ action: 'Move', keys: 'WASD' }],
+        inputs: ['keyboard'],
+        languages: ['en'],
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(gameDir, 'dist', 'index.html'), '<!doctype html><html><HEAD></HEAD><BODY></BODY></html>', 'utf8');
+
+    const res = await packGame('pwa-demo', { gamesDir, target: 'pwa', out: outDir });
+    assert.equal(res.count, 1);
+    assert.equal(fs.existsSync(path.join(outDir, 'stale.ts')), false, 'Stale files must be cleaned before packing');
+    assert.ok(fs.existsSync(path.join(outDir, 'pwa-demo-pwa.zip')), 'Expected PWA zip archive');
+    const sw = fs.readFileSync(path.join(outDir, 'sw.js'), 'utf8');
+    assert.match(sw, /const CACHE = 'og-pwa-demo-[a-f0-9]{10}'/);
+    assert.match(sw, /caches\.delete/);
+    const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+    assert.match(html, /manifest\.webmanifest/);
+    assert.match(html, /serviceWorker\.register/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

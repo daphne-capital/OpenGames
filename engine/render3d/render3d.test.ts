@@ -102,7 +102,6 @@ describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & Visual
       'panel-armor',
       'weathered-basalt',
       'verdant-terrain',
-      ' verdant-terrain',
       'brushed-alloy',
       'energy-shield',
     ] as const;

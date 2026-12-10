@@ -90,9 +90,9 @@ export const CRAFT_STAGE_NAMES = Object.freeze([
 export const STAGE_NAMES = Object.freeze([...CORE_STAGE_NAMES, ...CRAFT_STAGE_NAMES]);
 
 /**
- * Execute all 16 acceptance stages for `<slug>`.
+ * Execute all 20 acceptance stages (or 16 core stages for `--quick` / `prototype`) for `<slug>`.
  * @param {string} slug
- * @param {{ quick?: boolean, quality?: string, target?: string, gpu?: string, quiet?: boolean }} [opts]
+ * @param {{ quick?: boolean, quality?: string, target?: string, gpu?: string, quiet?: boolean, session?: any }} [opts]
  */
 export async function checkGame(slug, opts = {}) {
   const canonical = resolveGame(slug);
@@ -198,12 +198,18 @@ export async function checkGame(slug, opts = {}) {
     if (!fs.existsSync(distFile)) throw new Error('Missing dist/index.html');
     const bytes = fs.statSync(distFile).size;
     if (bytes < 512) throw new Error(`dist/index.html is unexpectedly tiny (${bytes} bytes)`);
-    return { bytes, kb: buildInfo?.kb ?? +(bytes / 1024).toFixed(2), gzipKb: buildInfo?.gzipKb ?? null };
+    const maxMb = quality === 'flagship' || target === 'production' ? 25 : 12;
+    const maxBytes = maxMb * 1024 * 1024;
+    if (bytes > maxBytes) {
+      throw new Error(`dist/index.html exceeds ${maxMb} MB single-file budget (${(bytes / (1024 * 1024)).toFixed(2)} MB).`);
+    }
+    return { bytes, kb: buildInfo?.kb ?? +(bytes / 1024).toFixed(2), gzipKb: buildInfo?.gzipKb ?? null, maxMb };
   });
 
   if (builtOk && fs.existsSync(distFile)) {
     const playQuery = meta?.dev?.playQuery || 'dev=1&auto=1&bot=1';
-    const session = await launchSession({ gpu: opts.gpu });
+    const ownSession = !opts.session;
+    const session = opts.session ?? await launchSession({ gpu: opts.gpu });
     try {
       await runStage('http-boot', () => checkBootStage(session, relDist, playQuery, false));
       await runStage('file-boot', () => checkBootStage(session, relDist, playQuery, true));
@@ -219,10 +225,10 @@ export async function checkGame(slug, opts = {}) {
         await runStage('gallery-proof', () => checkGalleryProof(session, canonical, relDist, dir));
         await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre));
         await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery));
-        await runStage('progression-arc', () => checkProgressionArc(session, relDist));
+        await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir }));
       }
     } finally {
-      await session.close();
+      if (ownSession) await session.close();
     }
   } else {
     for (const skipped of activeStageNames.slice(6)) {

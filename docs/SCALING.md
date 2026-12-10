@@ -92,31 +92,31 @@ Never import `Image`, `AudioContext`, `fetch`, `THREE`, or GLB loaders inside `s
 `loadNormalizedGlb`, `loadImageAsset`, `loadBinaryAsset`, `loadTextAsset`, and `loadJsonAsset` (`@engine` / `@engine/3d`) transparently decode from HTTP URLs in dev mode and inline `<script type="application/octet-stream">` blocks in standalone `file://` bundles:
 
 ```ts
-import { bakeProceduralPbrMaterial, loadNormalizedGlb, THREE } from '@engine/3d';
+import { bakeProceduralPbrMaterial, loadNormalizedGlb, type NormalizedGlbAsset, THREE } from '@engine/3d';
 
 export interface ModelBank {
-  readonly templates: Map<string, THREE.Object3D>;
+  readonly assets: Map<string, NormalizedGlbAsset>;
   readonly deckMaterial: THREE.MeshStandardMaterial;
 }
 
 export function createModelBank(): ModelBank {
-  const templates = new Map<string, THREE.Object3D>();
-  const deckMaterial = bakeProceduralPbrMaterial({
-    preset: 'brushed-alloy',
-    baseColor: 0x1e293b,
-    roughness: 0.42,
-    metalness: 0.65,
+  const assets = new Map<string, NormalizedGlbAsset>();
+  const deckMaterial = bakeProceduralPbrMaterial('brushed-alloy', {
+    colorHex: 0x1e293b,
+    accentHex: 0x38bdf8,
+    repeat: 6,
+    resolution: 256,
   });
 
   for (const [key, url] of Object.entries({
     hero: './assets/models/vanguard.glb.gz',
     lancer: './assets/models/siege-lancer.glb.gz',
   })) {
-    void loadNormalizedGlb(url, { targetSize: 2.4, castShadow: true }).then((obj) => {
-      templates.set(key, obj);
+    void loadNormalizedGlb(url, { targetSize: 2.4, castShadow: true }).then((asset) => {
+      assets.set(key, asset);
     });
   }
-  return { templates, deckMaterial };
+  return { assets, deckMaterial };
 }
 ```
 

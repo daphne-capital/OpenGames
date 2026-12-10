@@ -37,7 +37,7 @@ const ZERO_SHAKE = Object.freeze({ x: 0, y: 0, angle: 0 });
 const ZERO_SCREEN_FLASH = Object.freeze({ colorHex: 0x000000, alpha: 0 });
 
 export function createJuice(opts?: JuiceOptions): JuiceInterface {
-  const reducedMotion = Boolean(opts?.reducedMotion);
+  let reducedMotion = Boolean(opts?.reducedMotion);
   const seed = (opts?.seed ?? 0x51a7e) >>> 0;
   const maxShakePx = opts?.maxShakePx ?? 16;
   const maxShakeAngleRad = opts?.maxShakeAngleRad ?? 0.06;
@@ -195,6 +195,14 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
     return true;
   }
 
+  function setReducedMotion(reduced: boolean): void {
+    reducedMotion = Boolean(reduced);
+    if (reducedMotion) {
+      trauma = 0;
+      if (screenPeakAlpha > 0.15) screenPeakAlpha = 0.15;
+    }
+  }
+
   function reset(): void {
     hitstopRemainingSec = 0;
     trauma = 0;
@@ -216,6 +224,7 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
     getScreenFlash,
     stepVisuals,
     consumeHitstop,
+    setReducedMotion,
     reset,
   };
 }

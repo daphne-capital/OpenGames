@@ -53,6 +53,16 @@ export class Stage2D {
   private readonly metrics = new VisualMetricsTracker2D();
   private readonly drawCmds: DrawCmd2D[] = [];
   private readonly tmpPt = { x: 0, y: 0 };
+  private readonly tmpScale = { sx: 1, sy: 1 };
+  private readonly tmpSpriteOpts: {
+    u0?: number; v0?: number; u1?: number; v1?: number;
+    rotation?: number; flipX?: boolean; flipY?: boolean;
+    tint?: number; alpha?: number; glow?: number; lit?: number;
+    anchor?: 'center' | 'topLeft'; entityId?: string;
+  } = {};
+  private readonly onContextLost = (e: Event): void => { e.preventDefault(); this.contextLost = true; };
+  private readonly onContextRestored = (): void => { this.contextLost = false; };
+  private contextLost = false;
   private cssW: number;
   private cssH: number;
   private fbW = 0; private fbH = 0;
@@ -75,6 +85,8 @@ export class Stage2D {
     this.sprites = new SpriteBatch2D(gl, 1024);
     this.particles = new ParticleSystem2D(2048);
     this.text = new OverlayText2D(overlayCanvas, (wx, wy, out) => this.worldToScreen(wx, wy, out));
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
+    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
   }
 
   get palette(): Palette2D { return PALETTES_2D[this.preset]; }
@@ -167,11 +179,11 @@ export class Stage2D {
     this.cssW = Math.max(1, frame.width); this.cssH = Math.max(1, frame.height);
     this.resizeFbos(Math.max(2, Math.round(this.cssW * dpr)), Math.max(2, Math.round(this.cssH * dpr)));
     const rawDelta = this.lastReal >= 0 ? Math.max(0, frame.realTime - this.lastReal) : 1 / 60;
-    if (rawDelta > 0.5) this.text.endFrame(rawDelta);
+    if (rawDelta > 0.5) this.text.clearPopups();
     this.frameDt = Math.min(0.05, rawDelta);
     this.lastReal = frame.realTime;
-    const shk = frame.juice.getShakeOffset(), mul = frame.reducedMotion ? 0.2 : 1;
-    this.shkX = shk.x * mul; this.shkY = shk.y * mul; this.shkA = shk.angle * mul;
+    const shk = frame.juice.getShakeOffset();
+    this.shkX = shk.x; this.shkY = shk.y; this.shkA = shk.angle;
     this.instCount = 0; this.drawCmds.length = 0;
     this.sprites.begin();
     this.metrics.resetFrame();
@@ -216,22 +228,38 @@ export class Stage2D {
   }
 
   private scaleOf(id?: string): { sx: number; sy: number } {
-    if (!id || !this.frame) return { sx: 1, sy: 1 };
+    if (!id || !this.frame) {
+      this.tmpScale.sx = 1;
+      this.tmpScale.sy = 1;
+      return this.tmpScale;
+    }
     const m = this.frame.juice.getEntityModifier(id);
-    return { sx: m.scaleX, sy: m.scaleY };
+    this.tmpScale.sx = m.scaleX;
+    this.tmpScale.sy = m.scaleY;
+    return this.tmpScale;
   }
 
   drawSprite(tex: Texture2DHandle, x: number, y: number, w: number, h: number, opts?: SpriteDrawOpts2D): void {
     this.metrics.commitDraw(true, tex.id);
-    const s = this.scaleOf(opts?.entityId), sw = w * s.sx, sh = h * s.sy;
-    const cx = opts?.anchor === 'topLeft' ? x + sw * 0.5 : x, cy = opts?.anchor === 'topLeft' ? y + sh * 0.5 : y;
-    let tint = opts?.tint ?? 0xffffff, glow = Math.max(0, opts?.glow ?? 0);
+    let sx = 1;
+    let sy = 1;
+    let tint = opts?.tint ?? 0xffffff;
+    let glow = Math.max(0, opts?.glow ?? 0);
     if (opts?.entityId && this.frame) {
       const m = this.frame.juice.getEntityModifier(opts.entityId);
+      sx = m.scaleX;
+      sy = m.scaleY;
       if (m.flashMix > 0.001) { tint = lerpColorHex(tint, m.flashColor, m.flashMix); glow += m.flashMix * 0.45; }
     }
+    const sw = w * sx, sh = h * sy;
+    const cx = opts?.anchor === 'topLeft' ? x + sw * 0.5 : x, cy = opts?.anchor === 'topLeft' ? y + sh * 0.5 : y;
     this.trackEntity(opts?.entityId, cx, cy, sw * 0.5, sh * 0.5, opts?.rotation ?? 0, false, 'sprite');
-    const idx = this.sprites.pushInstance(tex, cx, cy, sw, sh, { ...opts, anchor: 'center', tint, glow });
+    const so = this.tmpSpriteOpts;
+    so.u0 = opts?.u0; so.v0 = opts?.v0; so.u1 = opts?.u1; so.v1 = opts?.v1;
+    so.rotation = opts?.rotation; so.flipX = opts?.flipX; so.flipY = opts?.flipY;
+    so.alpha = opts?.alpha; so.lit = opts?.lit; so.entityId = opts?.entityId;
+    so.anchor = 'center'; so.tint = tint; so.glow = glow;
+    const idx = this.sprites.pushInstance(tex, cx, cy, sw, sh, so);
     const tail = this.drawCmds[this.drawCmds.length - 1];
     if (tail && tail.kind === 'sprite' && tail.tex && tail.tex.tex === tex.tex) tail.count += 1;
     else this.drawCmds.push({ kind: 'sprite', start: idx, count: 1, tex });
@@ -282,6 +310,11 @@ export class Stage2D {
 
   endFrame(frame: RenderFrameContext): void {
     const simStep = frame.mode === 'paused' ? 0 : this.frameDt;
+    if (this.contextLost) {
+      this.text.endFrame(simStep);
+      this.frame = null;
+      return;
+    }
     if (!this.particles.wasStepped()) this.particles.step(simStep);
     if (!this.particles.wasDrawn() && this.particles.activeCount > 0) {
       this.markLayer();
@@ -367,7 +400,7 @@ export class Stage2D {
 
     const bloomStrength = doBloom ? pal.bloomIntensity : 0;
     const uC = g.pComp.u, fl = frame.juice.getScreenFlash();
-    const fc = hexToRgba(fl.colorHex, frame.reducedMotion ? fl.alpha * 0.35 : fl.alpha);
+    const fc = hexToRgba(fl.colorHex, fl.alpha);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.fbW, this.fbH);
     gl.useProgram(g.pComp.program);
@@ -378,6 +411,7 @@ export class Stage2D {
     gl.uniform1f(uC['u_vignette'] ?? null, pal.vignette); gl.uniform1f(uC['u_scanlines'] ?? null, pal.scanlines);
     gl.uniform4f(uC['u_flash'] ?? null, fc[0], fc[1], fc[2], fc[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
 
     const gridOn = this.debugGrid || (this.gridAlphaScale > 0.01 && pal.gridAlpha > 0.01);
     this.metrics.finalizeFrame(this.metrics.buildSnapshot(this.textures.keys(), this.instCount + this.sprites.count, pal, bloomStrength, gridOn));
@@ -385,6 +419,8 @@ export class Stage2D {
   }
 
   dispose(): void {
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     const gl = this.gl, g = this.gpu;
     for (const tex of this.textures.values()) gl.deleteTexture(tex.tex);
     this.textures.clear();

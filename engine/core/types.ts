@@ -179,6 +179,12 @@ export interface AudioDirectorInterface {
   setVolumes(volumes: Partial<VolumeSettings>): void;
   getVolumes(): VolumeSettings;
   unlock(): void;
+  suspend?(): void;
+  resume?(): void;
+  loadSfxBuffer?(id: string, data: ArrayBuffer | Uint8Array): Promise<void>;
+  playBuffer?(id: string, opts?: SfxOptions): void;
+  startLoop?(id: string, presetOrBufferId: string, opts?: SfxOptions): void;
+  stopLoop?(id: string, fadeSec?: number): void;
 }
 
 export interface EntityJuiceModifier {
@@ -199,6 +205,7 @@ export interface JuiceInterface {
   getScreenFlash(): { readonly colorHex: number; readonly alpha: number };
   stepVisuals(realDtSec: number): void;
   consumeHitstop(simDtSec: number): boolean;
+  setReducedMotion?(reduced: boolean): void;
   reset(): void;
 }
 
@@ -242,6 +249,7 @@ export interface GameMeta {
   readonly controlsHint?: readonly { readonly action: string; readonly keys: string }[];
   readonly languages?: readonly string[];
   readonly strings?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly touchLayout?: 'stick-buttons' | 'dual-stick' | 'tap-only' | 'none';
 }
 
 export interface GameLifecycleHooks {

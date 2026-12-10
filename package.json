@@ -34,13 +34,21 @@
     "blender",
     "indie-gamedev"
   ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "serve": "node tools/serve.mjs",
     "test": "node tools/test-all.mjs",
     "audit": "node tools/audit.mjs --all",
     "build": "node tools/build.mjs --all",
     "check": "node tools/check.mjs --all",
-    "sync-rules": "node tools/sync-rules.mjs --verify"
+    "sync-rules": "node tools/sync-rules.mjs --verify",
+    "new-game": "node tools/new-game.mjs",
+    "sim": "node tools/sim.mjs",
+    "gallery": "node tools/gallery.mjs",
+    "review": "node tools/review.mjs",
+    "pack": "node tools/pack.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

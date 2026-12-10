@@ -5,7 +5,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { openPage, sleep } from './browser-harness.mjs';
+import { ROOT } from './cli.mjs';
+import { openPage, sleep, tileContactSheet } from './browser-harness.mjs';
 import { captureGallery, sha256File } from '../gallery.mjs';
 
 export function minHeroPxForGenre(genre) {
@@ -99,20 +100,28 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
   }
 
   const bloomStrength = Number(visualMetrics.bloomStrength ?? 0);
-  if (bloomStrength > 0.42) {
+  if (bloomStrength > 0.26) {
     violations.push({
       code: 'BLOOM_STRENGTH_TOO_HIGH',
       stage: 'anti-placeholder-and-bloom',
-      message: `bloomStrength is ${bloomStrength} (maximum allowed is 0.42 to prevent muddy glow washout).`,
+      message: `bloomStrength is ${bloomStrength} (maximum allowed is 0.26 to prevent muddy glow washout).`,
     });
   }
 
   const bloomThreshold = Number(visualMetrics.bloomThreshold ?? 1);
-  if (bloomThreshold < 0.78) {
+  if (bloomThreshold < 0.88) {
     violations.push({
       code: 'BLOOM_THRESHOLD_TOO_LOW',
       stage: 'anti-placeholder-and-bloom',
-      message: `bloomThreshold is ${bloomThreshold} (minimum allowed is 0.78 so only emissive highlights bloom).`,
+      message: `bloomThreshold is ${bloomThreshold} (minimum allowed is 0.88 so only emissive highlights bloom).`,
+    });
+  }
+
+  if (visualMetrics.depthLayers !== undefined && Number(visualMetrics.depthLayers) < 5) {
+    violations.push({
+      code: 'INSUFFICIENT_DEPTH_LAYERS',
+      stage: 'anti-placeholder-and-bloom',
+      message: `depthLayers is ${visualMetrics.depthLayers} (minimum allowed is 5 for sky, parallax, playfield, actors, and VFX).`,
     });
   }
 
@@ -262,19 +271,24 @@ export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery) 
   }
 }
 
-/** Stage 20: 180s bot progression arc (`t=10s`, `60s`, `120s`, `180s`) verifying `>= 3` signatures & state advancement. */
-export async function checkProgressionArc(session, relDist) {
+/** Stage 20: 180s bot progression arc (`t=10..180s`) verifying `>= 3` signatures, progression, & optional `film-3min.png`. */
+export async function checkProgressionArc(session, relDist, opts = {}) {
   const query = 'dev=1&auto=1&bot=1&manual=1';
-  const checkpoints = [10, 60, 120, 180];
+  const checkpoints = [10, 40, 75, 110, 145, 180];
   const d = await openPage(session, relDist, { width: 1280, height: 720, query });
   try {
     await d.load(query);
     await d.waitForReady();
 
     let elapsed = 0;
+    let prevSimTime = -1;
+    let restarts = 0;
+    let maxScore = 0;
+    let maxWave = 0;
     const signatures = new Set();
     const progStates = new Set();
     const timeline = [];
+    const frames = [];
 
     for (const targetSec of checkpoints) {
       while (elapsed < targetSec) {
@@ -284,15 +298,26 @@ export async function checkProgressionArc(session, relDist) {
       }
       await sleep(25);
       const snap = await d.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
-      const stats = await d.frameStats();
+      const buf = await d.page.screenshot({ type: 'png' });
+      const stats = await d.frameStatsFromBuffer(buf);
       checkNonBlank(stats, `progression-arc@${targetSec}s`);
       signatures.add(stats.signature);
 
-      const score = snap?.score ?? 0;
+      const simT = Number(snap?.time ?? 0);
+      if (prevSimTime > 0 && simT < prevSimTime) restarts += 1;
+      prevSimTime = simT;
+
+      const score = Number(snap?.score ?? 0);
       const wave = snap?.wave ?? null;
       const level = snap?.level ?? null;
+      if (score > maxScore) maxScore = score;
+      if (typeof wave === 'number' && wave > maxWave) maxWave = wave;
       progStates.add(`${score}|${wave ?? ''}|${level ?? ''}`);
       timeline.push({ atSec: targetSec, score, wave, level, mode: snap?.mode ?? null, signature: stats.signature });
+      frames.push({
+        buffer: buf,
+        label: `t=${targetSec}s w=${wave ?? '-'} s=${score} ${snap?.mode ?? ''}`.trim(),
+      });
     }
 
     checkZeroErrors(d, 'progression-arc');
@@ -306,10 +331,24 @@ export async function checkProgressionArc(session, relDist) {
         `progression-arc: Score, wave, and level failed to progress across t=10s..180s (remained ${Array.from(progStates)[0]}).`,
       );
     }
+    if (restarts >= 3 && maxWave <= 1 && maxScore < 20) {
+      throw new Error(
+        `progression-arc: Bot repeatedly died/restarted (${restarts}x) in wave 1 without meaningful progression (maxScore=${maxScore}).`,
+      );
+    }
+
+    let film3Min = null;
+    if (opts?.gameDir) {
+      const filmPath = path.join(opts.gameDir, '.shots', 'film-3min.png');
+      const stitched = await tileContactSheet(frames, filmPath, 3, session);
+      film3Min = path.relative(ROOT, stitched.outPath).replace(/\\/g, '/');
+    }
 
     return {
       distinctSignatures: signatures.size,
       distinctProgressionStates: progStates.size,
+      restarts,
+      film3Min,
       timeline,
     };
   } finally {

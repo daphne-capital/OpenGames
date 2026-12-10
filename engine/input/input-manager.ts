@@ -4,6 +4,7 @@ export interface InputManagerOptions<TAction extends string> {
   readonly target: HTMLElement;
   readonly uiRoot: HTMLElement;
   readonly actions: Readonly<Record<TAction, ActionBinding>>;
+  readonly touchLayout?: 'stick-buttons' | 'dual-stick' | 'tap-only' | 'none';
 }
 
 export interface InputManager<TAction extends string> {
@@ -60,9 +61,9 @@ function createTracker<TAction extends string>(keys: readonly TAction[]) {
   };
   return {
     st, snapshot,
-    commit(next: Set<TAction>, ptrDown: boolean): InputSnapshot<TAction> {
+    commit(next: Set<TAction>, ptrDown: boolean, tapped?: ReadonlySet<TAction>): InputSnapshot<TAction> {
       tick += 1; prev = curr; curr = next;
-      for (const a of keys) if (curr.has(a) && !prev.has(a)) pressedAt.set(a, tick);
+      for (const a of keys) if (curr.has(a) && (!prev.has(a) || tapped?.has(a))) pressedAt.set(a, tick);
       st.pointerDown = ptrDown; st.pointerPressed = ptrDown && !prevPtr; prevPtr = ptrDown;
       return snapshot;
     },
@@ -78,7 +79,6 @@ export function createBotInputAdapter<TAction extends string>(actions: Readonly<
   const tr = createTracker<TAction>(entries.map(([k]) => k));
   const holds = new Set<TAction>();
   const taps = new Set<TAction>();
-  let lastTapped = new Set<TAction>();
   let move: readonly [number, number] | null = null;
   let ptrDown = false;
   const mutable: MutableBotInput<TAction> = {
@@ -92,9 +92,7 @@ export function createBotInputAdapter<TAction extends string>(actions: Readonly<
     beginTick(): void { holds.clear(); taps.clear(); move = null; ptrDown = false; },
     commitTick(w = 1280, h = 720): InputSnapshot<TAction> {
       const next = new Set<TAction>(holds);
-      const nextTapped = new Set<TAction>();
-      for (const a of taps) if (!lastTapped.has(a)) { next.add(a); nextTapped.add(a); }
-      lastTapped = nextTapped;
+      for (const a of taps) next.add(a);
       let mx = move ? move[0] : 0;
       let my = move ? move[1] : 0;
       if (!move) for (const [act, b] of entries) if (next.has(act) && b.moveAxis) {
@@ -105,9 +103,9 @@ export function createBotInputAdapter<TAction extends string>(actions: Readonly<
       tr.st.moveX = nx; tr.st.moveY = ny;
       tr.st.pointerX = (tr.st.pointerNormX + 1) * 0.5 * w; tr.st.pointerY = (tr.st.pointerNormY + 1) * 0.5 * h;
       applyMoveAxes(entries, next, nx, ny);
-      return tr.commit(next, ptrDown);
+      return tr.commit(next, ptrDown, taps);
     },
-    reset(): void { holds.clear(); taps.clear(); lastTapped.clear(); tr.reset(); },
+    reset(): void { holds.clear(); taps.clear(); tr.reset(); },
   };
 }
 
@@ -118,10 +116,12 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
   const mouseDown = new Set<number>();
   const touchBtns = new Map<TAction, Set<number>>();
   const synthetic = new Map<string, number>();
+  const touchLayout = opts.touchLayout ?? 'stick-buttons';
   let touchX = 0; let touchY = 0; let touchLayer: HTMLElement | null = null; let ptrActive = false;
+  const activeTouchPtrs = new Set<number>();
 
   const mountTouch = (): void => {
-    if (touchLayer || typeof document === 'undefined') return;
+    if (touchLayer || typeof document === 'undefined' || touchLayout === 'none' || touchLayout === 'tap-only') return;
     const layer = document.createElement('div');
     layer.className = 'og-touch-layer'; layer.style.touchAction = 'none';
     const stick = document.createElement('div');
@@ -180,7 +180,11 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
     if (tag !== 'BUTTON' && tag !== 'A' && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault();
   };
   const onKeyUp = (e: KeyboardEvent): void => { keysDown.delete(e.code); };
-  const onBlur = (): void => { keysDown.clear(); mouseDown.clear(); ptrActive = false; };
+  const onBlur = (): void => {
+    keysDown.clear(); mouseDown.clear(); activeTouchPtrs.clear();
+    for (const pids of touchBtns.values()) pids.clear();
+    touchX = 0; touchY = 0; ptrActive = false;
+  };
   const syncPtr = (e: PointerEvent): void => {
     const r = opts.target.getBoundingClientRect();
     const w = Math.max(1, r.width); const h = Math.max(1, r.height);
@@ -189,17 +193,27 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
     tr.st.pointerNormX = clamp((px / w) * 2 - 1, -1, 1); tr.st.pointerNormY = clamp((py / h) * 2 - 1, -1, 1);
   };
   const onPtrDown = (e: PointerEvent): void => {
-    if (e.pointerType === 'touch') { tr.st.activeDevice = 'touch'; mountTouch(); }
+    if (e.pointerType === 'touch') { tr.st.activeDevice = 'touch'; activeTouchPtrs.add(e.pointerId); mountTouch(); }
     else { tr.st.activeDevice = 'mouse'; mouseDown.add(e.button); }
     ptrActive = true; syncPtr(e);
   };
   const onPtrMove = (e: PointerEvent): void => { if (e.pointerType === 'mouse') tr.st.activeDevice = 'mouse'; syncPtr(e); };
-  const onPtrUp = (e: PointerEvent): void => { mouseDown.delete(e.button); if (mouseDown.size === 0) ptrActive = false; };
+  const onPtrUp = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') activeTouchPtrs.delete(e.pointerId);
+    else mouseDown.delete(e.button);
+    if (mouseDown.size === 0 && activeTouchPtrs.size === 0) ptrActive = false;
+  };
+  const onPtrCancel = (e: PointerEvent): void => {
+    activeTouchPtrs.delete(e.pointerId);
+    mouseDown.delete(e.button);
+    if (mouseDown.size === 0 && activeTouchPtrs.size === 0) ptrActive = false;
+  };
   const onTouch = (): void => { tr.st.activeDevice = 'touch'; mountTouch(); };
 
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur); window.addEventListener('pointerup', onPtrUp);
+    window.addEventListener('pointercancel', onPtrCancel);
     window.addEventListener('touchstart', onTouch, { passive: true });
     opts.target.addEventListener('pointerdown', onPtrDown); opts.target.addEventListener('pointermove', onPtrMove);
     if (window.matchMedia?.('(pointer: coarse)').matches) mountTouch();
@@ -212,10 +226,10 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
     },
     poll(): InputSnapshot<TAction> {
       const next = new Set<TAction>();
-      let kx = (keysDown.has('KeyD') || keysDown.has('ArrowRight') || synthetic.has('right') ? 1 : 0) -
-               (keysDown.has('KeyA') || keysDown.has('ArrowLeft') || synthetic.has('left') ? 1 : 0);
-      let ky = (keysDown.has('KeyS') || keysDown.has('ArrowDown') || synthetic.has('down') ? 1 : 0) -
-               (keysDown.has('KeyW') || keysDown.has('ArrowUp') || synthetic.has('up') ? 1 : 0);
+      let hasRight = keysDown.has('KeyD') || keysDown.has('ArrowRight') || synthetic.has('right');
+      let hasLeft = keysDown.has('KeyA') || keysDown.has('ArrowLeft') || synthetic.has('left');
+      let hasDown = keysDown.has('KeyS') || keysDown.has('ArrowDown') || synthetic.has('down');
+      let hasUp = keysDown.has('KeyW') || keysDown.has('ArrowUp') || synthetic.has('up');
       let gx = 0; let gy = 0;
       const pad = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
         ? navigator.getGamepads().find((p): p is Gamepad => p !== null && p.connected) : undefined;
@@ -239,23 +253,30 @@ export function createInputManager<TAction extends string>(opts: InputManagerOpt
           (touchBtns.get(act)?.size ?? 0) > 0 || (synthetic.get(act) ?? 0) > 0;
         if (hit) {
           next.add(act);
-          if (b.moveAxis) {
-            kx += b.moveAxis === 'right' ? 1 : b.moveAxis === 'left' ? -1 : 0;
-            ky += b.moveAxis === 'down' ? 1 : b.moveAxis === 'up' ? -1 : 0;
-          }
+          if (b.moveAxis === 'right') hasRight = true;
+          else if (b.moveAxis === 'left') hasLeft = true;
+          else if (b.moveAxis === 'down') hasDown = true;
+          else if (b.moveAxis === 'up') hasUp = true;
         }
       }
+      const kx = (hasRight ? 1 : 0) - (hasLeft ? 1 : 0);
+      const ky = (hasDown ? 1 : 0) - (hasUp ? 1 : 0);
       for (const [k, rem] of synthetic) if (rem <= 1) synthetic.delete(k); else synthetic.set(k, rem - 1);
       const [mx, my] = normVec(kx + gx + touchX, ky + gy + touchY);
       tr.st.moveX = mx; tr.st.moveY = my;
       applyMoveAxes(entries, next, mx, my);
       return tr.commit(next, ptrActive);
     },
-    reset(): void { keysDown.clear(); mouseDown.clear(); synthetic.clear(); touchX = 0; touchY = 0; ptrActive = false; tr.reset(); },
+    reset(): void {
+      keysDown.clear(); mouseDown.clear(); activeTouchPtrs.clear(); synthetic.clear();
+      for (const pids of touchBtns.values()) pids.clear();
+      touchX = 0; touchY = 0; ptrActive = false; tr.reset();
+    },
     dispose(): void {
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onBlur); window.removeEventListener('pointerup', onPtrUp);
+        window.removeEventListener('pointercancel', onPtrCancel);
         window.removeEventListener('touchstart', onTouch);
         opts.target.removeEventListener('pointerdown', onPtrDown); opts.target.removeEventListener('pointermove', onPtrMove);
       }

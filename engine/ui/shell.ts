@@ -32,6 +32,7 @@ export interface GameShellController {
   updateHud(inspection: WorldInspection): void;
   setHudVisible(visible: boolean): void;
   openPause(): void;
+  closePause(): void;
   openSettingsModal(): void;
   triggerRestart(): void;
   getQuality(): QualityTier;
@@ -61,18 +62,69 @@ const initHudVis = (): boolean => {
   try { return new URLSearchParams(window.location.search).get('hud') !== '0'; } catch { return true; }
 };
 
+interface StoredUserPrefs {
+  master?: number;
+  music?: number;
+  sfx?: number;
+  muted?: boolean;
+  quality?: QualityTier;
+  reducedMotion?: boolean;
+}
+
+function readPrefs(gameId: string): StoredUserPrefs {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(`${gameId}.prefs.v1`);
+    return raw ? (JSON.parse(raw) as StoredUserPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePrefs(gameId: string, prefs: StoredUserPrefs): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(`${gameId}.prefs.v1`, JSON.stringify(prefs));
+  } catch { /* ignore storage quota/sandbox errors */ }
+}
+
+function setDialogAttrs(overlay: HTMLElement, heading: HTMLElement, id: string): void {
+  heading.id = id;
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', id);
+}
+
 export function createGameShell(opts: GameShellOptions): GameShellController {
   const { uiRoot, meta, i18n, audio } = opts;
+  const savedPrefs = readPrefs(meta.id);
+  if (savedPrefs.master !== undefined || savedPrefs.music !== undefined || savedPrefs.sfx !== undefined || savedPrefs.muted !== undefined) {
+    audio.setVolumes({
+      ...(savedPrefs.master !== undefined ? { master: savedPrefs.master } : {}),
+      ...(savedPrefs.music !== undefined ? { music: savedPrefs.music } : {}),
+      ...(savedPrefs.sfx !== undefined ? { sfx: savedPrefs.sfx } : {}),
+      ...(savedPrefs.muted !== undefined ? { muted: savedPrefs.muted } : {}),
+    });
+  }
   let mode: GameMode = opts.initialMode ?? 'title';
-  let quality: QualityTier = opts.quality ?? 'high';
-  let reducedMotion = opts.reducedMotion ?? (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+  let quality: QualityTier = opts.quality ?? savedPrefs.quality ?? 'high';
+  const rmMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  let reducedMotion = opts.reducedMotion ?? savedPrefs.reducedMotion ?? Boolean(rmMedia?.matches);
   let hudVisible = opts.hudVisible ?? initHudVis();
   let settingsOpen = false;
   let fatalActive = false;
   let lastInsp: WorldInspection | null = null;
+  const persistPrefs = (): void => {
+    const v = audio.getVolumes();
+    writePrefs(meta.id, { master: v.master, music: v.music, sfx: v.sfx, muted: v.muted, quality, reducedMotion });
+  };
 
   const shellEl = mk('div', 'og-shell');
-  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', shellEl);
+  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot);
+  applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber');
+  uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 
   const triggerStart = (): void => {
@@ -88,6 +140,7 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   };
 
   const hudLeft = mk('div', 'og-hud-group');
+  hudLeft.setAttribute('aria-live', 'polite');
   const pauseBtn = mkBtn('og-icon-btn', false, () => {
     if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); }
   });
@@ -112,6 +165,7 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   const titleSettingsBtn = mkBtn('og-btn', false, openSettings);
   const titleCard = mk('div', 'og-card', [titleTop, titleH1, titleSub, titleHint, mk('div', 'og-actions', [playBtn, titleSettingsBtn])]);
   const titleOverlay = mk('div', 'og-overlay', [titleCard]);
+  setDialogAttrs(titleOverlay, titleH1, 'og-title-heading');
   titleOverlay.addEventListener('click', () => { if (mode === 'title' && !settingsOpen) triggerStart(); });
   const onCanvasClick = (): void => { if (mode === 'title' && !settingsOpen) triggerStart(); };
   opts.canvas?.addEventListener('click', onCanvasClick);
@@ -122,13 +176,14 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   const pauseSettingsBtn = mkBtn('og-btn', false, openSettings);
   const pauseCard = mk('div', 'og-card', [pauseH2, mk('div', 'og-actions', [resumeBtn, restartBtn, pauseSettingsBtn])]);
   const pauseOverlay = mk('div', 'og-overlay og-hidden', [pauseCard]);
+  setDialogAttrs(pauseOverlay, pauseH2, 'og-pause-heading');
 
   const settingsH2 = mk('h2', 'og-title');
   const form = mk('div', 'og-form');
   const makeSlider = (onVal: (v: number) => void) => {
     const lbl = mk('span'); const inp = mk('input', 'og-slider');
     inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.step = '5';
-    inp.addEventListener('input', () => onVal(Number(inp.value) / 100));
+    inp.addEventListener('input', () => { onVal(Number(inp.value) / 100); persistPrefs(); });
     form.appendChild(mk('label', 'og-row', [lbl, inp]));
     return { lbl, inp };
   };
@@ -137,10 +192,26 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   const sfxS = makeSlider((v) => audio.setVolumes({ sfx: v }));
 
   const qualLbl = mk('span'); const qualSel = mk('select', 'og-select');
-  qualSel.addEventListener('change', () => { quality = qualSel.value as QualityTier; opts.onQualityChange?.(quality); });
+  qualSel.addEventListener('change', () => {
+    quality = qualSel.value as QualityTier;
+    uiRoot.dataset['ogQuality'] = quality;
+    persistPrefs();
+    opts.onQualityChange?.(quality);
+  });
   const rmLbl = mk('span'); const rmCheck = mk('input', 'og-check');
   rmCheck.type = 'checkbox'; rmCheck.checked = reducedMotion;
-  rmCheck.addEventListener('change', () => { reducedMotion = rmCheck.checked; opts.onReducedMotionChange?.(reducedMotion); });
+  rmCheck.addEventListener('change', () => {
+    reducedMotion = rmCheck.checked;
+    persistPrefs();
+    opts.onReducedMotionChange?.(reducedMotion);
+  });
+  const onRmMediaChange = (e: MediaQueryListEvent): void => {
+    if (savedPrefs.reducedMotion !== undefined) return;
+    reducedMotion = e.matches;
+    rmCheck.checked = reducedMotion;
+    opts.onReducedMotionChange?.(reducedMotion);
+  };
+  rmMedia?.addEventListener?.('change', onRmMediaChange);
   const langLbl = mk('span'); const langSel = mk('select', 'og-select');
   langSel.addEventListener('change', () => i18n.setLang(langSel.value));
   const langRow = mk('label', 'og-row', [langLbl, langSel]);
@@ -150,15 +221,19 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   const settingsBackBtn = mkBtn('og-btn og-btn-primary', true, () => { settingsOpen = false; audio.sfx('uiClick'); syncVis(true); });
   const settingsCard = mk('div', 'og-card', [settingsH2, form, howToHdr, howToWrap, mk('div', 'og-actions', [settingsBackBtn])]);
   const settingsOverlay = mk('div', 'og-overlay og-hidden', [settingsCard]);
+  setDialogAttrs(settingsOverlay, settingsH2, 'og-settings-heading');
 
   const resultsH2 = mk('h2', 'og-title'); const resultsStats = mk('div', 'og-stats');
   const playAgainBtn = mkBtn('og-btn og-btn-primary', true, triggerRestart);
   const resultsCard = mk('div', 'og-card', [resultsH2, resultsStats, mk('div', 'og-actions', [playAgainBtn])]);
   const resultsOverlay = mk('div', 'og-overlay og-hidden', [resultsCard]);
+  setDialogAttrs(resultsOverlay, resultsH2, 'og-results-heading');
 
+  const fatalH2 = mk('h2', 'og-title');
   const fatalMsg = mk('p', 'og-subtitle');
-  const fatalCard = mk('div', 'og-card', [mk('h2', 'og-title', ['WebGL2 Unavailable']), fatalMsg]);
+  const fatalCard = mk('div', 'og-card', [fatalH2, fatalMsg]);
   const fatalOverlay = mk('div', 'og-overlay og-hidden', [fatalCard]);
+  setDialogAttrs(fatalOverlay, fatalH2, 'og-fatal-heading');
   const customHudRoot = mk('div', 'og-custom-hud og-hidden');
   customHudRoot.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2';
   shellEl.append(customHudRoot, hudBar, titleOverlay, pauseOverlay, settingsOverlay, resultsOverlay, fatalOverlay);
@@ -183,9 +258,9 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     setChip('__score', `${i18n.t('score')}: ${insp.score}`, true);
     setChip('__wave', insp.wave !== undefined ? `${i18n.t('wave')}: ${insp.wave}` : null);
     setChip('__level', insp.level !== undefined ? `${i18n.t('level')}: ${insp.level}` : null);
-    setChip('__obj', insp.objective ? insp.objective : null);
+    setChip('__obj', insp.objective ? i18n.t(insp.objective) : null);
     for (const k of Array.from(hudChips.keys())) if (!k.startsWith('__') && (!insp.hud || !(k in insp.hud))) setChip(k, null);
-    if (insp.hud) for (const [k, v] of Object.entries(insp.hud)) setChip(k, `${k}: ${v}`);
+    if (insp.hud) for (const [k, v] of Object.entries(insp.hud)) setChip(k, `${i18n.t(k)}: ${v}`);
   };
 
   const renderStrings = (): void => {
@@ -202,12 +277,13 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     masterS.lbl.textContent = i18n.t('masterVol'); musicS.lbl.textContent = i18n.t('musicVol'); sfxS.lbl.textContent = i18n.t('sfxVol');
     qualLbl.textContent = i18n.t('quality'); rmLbl.textContent = i18n.t('reducedMotion'); langLbl.textContent = i18n.t('language');
     howToHdr.textContent = i18n.t('howToPlay'); settingsBackBtn.textContent = i18n.t('back'); playAgainBtn.textContent = i18n.t('playAgain');
+    fatalH2.textContent = i18n.t('noWebglTitle');
 
     qualSel.replaceChildren(...QUALITIES.map((q) => { const o = mk('option', undefined, [i18n.t(q)]); o.value = q; o.selected = q === quality; return o; }));
     langSel.replaceChildren(...i18n.languages.map((c) => { const o = mk('option', undefined, [c.toUpperCase()]); o.value = c; o.selected = c === i18n.lang; return o; }));
-    const hints = meta.controlsHint?.length ? meta.controlsHint : [{ action: 'Move', keys: 'WASD / Arrows' }, { action: i18n.t('play'), keys: 'Space / Click' }];
-    const nodes: HTMLElement[] = [mk('table', 'og-table', hints.map((r) => mk('tr', undefined, [mk('td', undefined, [r.action]), mk('td', 'og-kbd', [r.keys])])))];
-    if (meta.howToPlay?.length) nodes.push(mk('ul', 'og-howto-list', meta.howToPlay.map((tip) => mk('li', undefined, [tip]))));
+    const hints = meta.controlsHint?.length ? meta.controlsHint : [{ action: i18n.t('move'), keys: 'WASD / Arrows' }, { action: i18n.t('play'), keys: 'Space / Click' }];
+    const nodes: HTMLElement[] = [mk('table', 'og-table', hints.map((r) => mk('tr', undefined, [mk('td', undefined, [i18n.t(r.action)]), mk('td', 'og-kbd', [r.keys])])))];
+    if (meta.howToPlay?.length) nodes.push(mk('ul', 'og-howto-list', meta.howToPlay.map((tip) => mk('li', undefined, [i18n.t(tip)]))));
     howToWrap.replaceChildren(...nodes);
     if (mode === 'gameover' || mode === 'victory') renderResults();
     if (lastInsp) updateHud(lastInsp);
@@ -261,14 +337,21 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
       if (mode === 'gameover' || mode === 'victory') renderResults();
       syncVis(mode !== 'playing');
     },
-    setPreset: (p: VisualPresetId): void => applyVisualPreset(shellEl, p),
+    setPreset: (p: VisualPresetId): void => { applyVisualPreset(uiRoot, p); applyVisualPreset(shellEl, p); },
     setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
     openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },
+    closePause(): void { if (mode === 'paused') { audio.sfx('uiClick'); mode = 'playing'; settingsOpen = false; syncVis(false); opts.onResume?.(); } },
     openSettingsModal(): void { audio.unlock(); audio.sfx('uiClick'); syncSliders(); settingsOpen = true; syncVis(true); },
     triggerRestart,
     getQuality: (): QualityTier => quality,
     getReducedMotion: (): boolean => reducedMotion,
     showFatalError(msg?: string): void { fatalActive = true; fatalMsg.textContent = msg ?? i18n.t('noWebgl'); syncVis(false); },
-    dispose(): void { unsubLang(); menuFocus.dispose(); opts.canvas?.removeEventListener('click', onCanvasClick); shellEl.remove(); },
+    dispose(): void {
+      unsubLang();
+      rmMedia?.removeEventListener?.('change', onRmMediaChange);
+      menuFocus.dispose();
+      opts.canvas?.removeEventListener('click', onCanvasClick);
+      shellEl.remove();
+    },
   };
 }

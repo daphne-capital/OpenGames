@@ -17,8 +17,8 @@ export interface PresetThemeTokens {
   readonly font: string;
 }
 
-const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Helvetica, Arial, sans-serif';
+const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Liberation Mono", monospace';
 
 export const VISUAL_PRESET_THEMES: Readonly<Record<VisualPresetId, PresetThemeTokens>> = {
   'neon-cyber': {
@@ -114,7 +114,10 @@ const SHELL_CSS = `
 }
 .og-hidden { display: none !important; }
 .og-hud {
-  position: absolute; top: 12px; left: 16px; right: 16px;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   pointer-events: none; z-index: 12;
 }
@@ -134,7 +137,8 @@ const SHELL_CSS = `
 }
 .og-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  padding: 18px; background: var(--og-backdrop); pointer-events: auto; overflow: hidden; z-index: 15;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: var(--og-backdrop); pointer-events: auto; overflow: hidden; z-index: 15;
 }
 .og-card {
   width: min(520px, 92vw); max-height: calc(100% - 12px); overflow-y: auto;
@@ -193,7 +197,10 @@ const SHELL_CSS = `
   touch-action: none; user-select: none;
 }
 .og-touch-stick {
-  position: absolute; left: 22px; bottom: 22px; width: 122px; height: 122px; border-radius: 50%;
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 122px; height: 122px; border-radius: 50%;
   background: rgba(10, 16, 28, 0.46); border: 2px solid var(--og-border);
   display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none;
 }
@@ -202,7 +209,10 @@ const SHELL_CSS = `
   box-shadow: 0 3px 12px rgba(0,0,0,0.45); pointer-events: none;
 }
 .og-touch-buttons {
-  position: absolute; right: 22px; bottom: 26px; display: flex; gap: 14px;
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(26px, env(safe-area-inset-bottom));
+  display: flex; gap: 14px;
   align-items: flex-end; pointer-events: none;
 }
 .og-touch-btn {
@@ -212,6 +222,18 @@ const SHELL_CSS = `
   pointer-events: auto; touch-action: none; user-select: none; cursor: pointer;
 }
 .og-touch-btn.og-active { background: var(--og-accent); color: var(--og-accent-ink); transform: scale(0.94); }
+[data-og-quality="low"] .og-chip,
+[data-og-quality="low"] .og-icon-btn,
+[data-og-quality="low"] .og-card { backdrop-filter: none; }
+@media (max-height: 460px) {
+  .og-card { padding: 14px 18px; gap: 8px; }
+  .og-title { font-size: clamp(22px, 5vw, 30px); }
+  .og-subtitle, .og-hint { font-size: 14px; }
+  .og-btn { min-height: 38px; padding: 7px 16px; font-size: 15px; }
+  .og-touch-stick { width: 98px; height: 98px; }
+  .og-touch-knob { width: 40px; height: 40px; }
+  .og-touch-btn { width: 54px; height: 54px; font-size: 14px; }
+}
 `;
 
 export function applyVisualPreset(target: HTMLElement, preset: VisualPresetId = 'neon-cyber'): void {

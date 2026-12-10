@@ -40,20 +40,24 @@ export function getArtStatus(env = process.env) {
     ok: true,
     providers: {
       openai: {
+        supported: true,
         configured: Boolean(env.OPENAI_API_KEY),
         baseUrl: openaiBaseUrl,
         envVars: ['OPENAI_API_KEY', 'OPENAI_BASE_URL'],
       },
       gemini: {
+        supported: false,
         configured: Boolean(env.GEMINI_API_KEY),
         envVars: ['GEMINI_API_KEY'],
       },
       comfyui: {
+        supported: false,
         configured: Boolean(env.COMFYUI_URL),
         url: env.COMFYUI_URL || null,
         envVars: ['COMFYUI_URL'],
       },
       hy3d: {
+        supported: false,
         configured: Boolean(env.HY3D_CMD),
         command: env.HY3D_CMD || null,
         envVars: ['HY3D_CMD'],
@@ -311,6 +315,7 @@ async function main() {
         prompt: typeof args.prompt === 'string' ? args.prompt : '',
         out: typeof args.out === 'string' ? args.out : '',
         size: typeof args.size === 'string' ? args.size : '1024x1024',
+        ...(typeof args.model === 'string' ? { model: args.model } : {}),
         transparent: Boolean(args.transparent),
       });
       emitResult(res, isJson, (d) => `[art] Generated ${d.size} image -> ${d.outFile} (${d.bytes} bytes)`);

@@ -34,14 +34,31 @@ export function sha256File(filePath) {
  * @param {string} slug
  * @param {{ build?: boolean, gpu?: string, session?: any, gamesDir?: string }} [opts]
  */
+function isDistStale(gameDir, distFile) {
+  if (!fs.existsSync(distFile)) return true;
+  const distMtime = fs.statSync(distFile).mtimeMs;
+  const srcDir = path.join(gameDir, 'src');
+  if (!fs.existsSync(srcDir)) return false;
+  const stack = [srcDir];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    for (const e of fs.readdirSync(cur, { withFileTypes: true })) {
+      const full = path.join(cur, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (fs.statSync(full).mtimeMs > distMtime) return true;
+    }
+  }
+  return false;
+}
+
 export async function captureGallery(slug, opts = {}) {
   const gamesDir = opts.gamesDir || GAMES_DIR;
   const canonical = resolveGame(slug, gamesDir);
   const dir = path.join(gamesDir, canonical);
   const distFile = path.join(dir, 'dist', 'index.html');
 
-  if (opts.build || (!fs.existsSync(distFile) && opts.autoBuild)) {
-    await buildGame(canonical);
+  if (opts.build || (opts.autoBuild && isDistStale(dir, distFile))) {
+    await buildGame(canonical, { gamesDir });
   }
   if (!fs.existsSync(distFile)) {
     const err = new Error(`Missing bundle games/${canonical}/dist/index.html.`);
@@ -80,8 +97,8 @@ export async function captureGallery(slug, opts = {}) {
       const galleryPngPath = path.join(shotsDir, 'gallery.png');
       const metaJsonPath = path.join(shotsDir, 'gallery.meta.json');
 
-      await driver.page.screenshot({ path: galleryPngPath, type: 'png' });
-      const stats = await driver.frameStats();
+      const pngBuf = await driver.page.screenshot({ path: galleryPngPath, type: 'png' });
+      const stats = await driver.frameStatsFromBuffer(pngBuf);
       if (!stats || stats.stdev < 0.8 || stats.uniqueColors < 24) {
         const err = new Error(
           `Gallery render failed richness check (uniqueColors=${stats?.uniqueColors ?? 0}, expected >= 24; stdev=${stats?.stdev ?? 0}).`,
@@ -138,6 +155,7 @@ async function main() {
   try {
     const res = await captureGallery(slug, {
       build: Boolean(args.build),
+      autoBuild: !args['no-build'],
       gpu: typeof args.gpu === 'string' ? args.gpu : undefined,
     });
     emitResult(res, isJson, (d) =>

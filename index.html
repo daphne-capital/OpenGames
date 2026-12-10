@@ -507,18 +507,27 @@
         if (switchToWorkbench && state.view !== 'workbench') setView('workbench');
       }
 
+      const escHtml = (v) => String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
       function renderSidebar() {
         const list = filteredGames();
         gameList.innerHTML = '';
         for (const g of list) {
           const div = document.createElement('div');
           div.className = `game-item${g.slug === state.selectedSlug ? ' selected' : ''}`;
+          const safeMode = g.mode === '3d' ? '3d' : '2d';
+          const safeStage = escHtml(g.stage || 'demo');
           div.innerHTML = `
             <div class="game-item-top">
               <span class="game-item-title"></span>
               <div class="badges">
-                <span class="badge m-${g.mode === '3d' ? '3d' : '2d'}">${g.mode}</span>
-                <span class="badge st-${g.stage}">${g.stage}</span>
+                <span class="badge m-${safeMode}">${safeMode}</span>
+                <span class="badge st-${safeStage.replace(/[^a-z0-9_-]/gi, '')}">${safeStage}</span>
               </div>
             </div>
             <div class="game-item-sub"></div>
@@ -537,17 +546,19 @@
         for (const g of list) {
           const card = document.createElement('article');
           card.className = 'card';
+          const safeMode = g.mode === '3d' ? '3d' : '2d';
+          const safeStage = escHtml(g.stage || 'demo');
           const thumbHtml = g.thumbPath
-            ? `<img src="${g.thumbPath}" alt="" loading="lazy" />`
-            : `<div class="card-thumb-fallback">[${g.mode.toUpperCase()} · ${g.preset}]<br/><strong>${g.slug}</strong></div>`;
+            ? `<img src="${escHtml(g.thumbPath)}" alt="" loading="lazy" />`
+            : `<div class="card-thumb-fallback">[${safeMode.toUpperCase()} · ${escHtml(g.preset)}]<br/><strong>${escHtml(g.slug)}</strong></div>`;
           card.innerHTML = `
             <div class="card-thumb">${thumbHtml}</div>
             <div class="card-body">
               <div class="badges">
-                <span class="badge m-${g.mode === '3d' ? '3d' : '2d'}">${g.mode}</span>
-                <span class="badge">${g.genre}</span>
-                <span class="badge">${g.quality || 'polished'}</span>
-                <span class="badge st-${g.stage}">${g.target || g.stage}</span>
+                <span class="badge m-${safeMode}">${safeMode}</span>
+                <span class="badge">${escHtml(g.genre)}</span>
+                <span class="badge">${escHtml(g.quality || 'polished')}</span>
+                <span class="badge st-${safeStage.replace(/[^a-z0-9_-]/gi, '')}">${escHtml(g.target || g.stage)}</span>
               </div>
               <h3 class="card-title"></h3>
               <p class="card-desc"></p>
@@ -751,7 +762,14 @@
         const btn = el('btnRebuild');
         btn.textContent = 'Building...';
         try {
-          await fetch(`/api/build?slug=${encodeURIComponent(g.slug)}`);
+          const res = await fetch(`/api/build?slug=${encodeURIComponent(g.slug)}`, { method: 'POST' });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+            btn.textContent = 'Build Failed';
+            console.error('[workbench] Rebuild failed:', errData.error || res.statusText);
+            setTimeout(() => { btn.textContent = 'Rebuild'; }, 2400);
+            return;
+          }
         } catch { /* static host fallback */ }
         btn.textContent = 'Rebuild';
         loadSelectedGame();
@@ -767,7 +785,9 @@
       });
 
       new ResizeObserver(() => fitStageScale()).observe(stageWrap);
-      setInterval(pollTelemetry, 100);
+      setInterval(() => {
+        if (!document.hidden && state.view === 'workbench') pollTelemetry();
+      }, 150);
       refreshCatalog();
     })();
   </script>

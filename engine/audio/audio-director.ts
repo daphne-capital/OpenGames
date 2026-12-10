@@ -49,7 +49,11 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
   let disposed = false;
 
   const bufferCache = new Map<SfxPresetId, AudioBuffer>();
-  const lastSfxTime = new Map<SfxPresetId, number>();
+  const customBuffers = new Map<string, AudioBuffer>();
+  const activeLoops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode; panner?: StereoPannerNode }>();
+  const lastSfxTime = new Map<string, number>();
+  let activeVoices = 0;
+  const MAX_VOICES = 24;
 
   const syncGains = (): void => {
     if (!ctx || !masterGain || !musicGain || !sfxGain) return;
@@ -98,12 +102,37 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
   };
 
   let gpTimer: ReturnType<typeof setInterval> | null = null;
+  const startGpPoll = (): void => {
+    if (gpTimer !== null || unlocked || disposed) return;
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    gpTimer = setInterval(() => {
+      if (unlocked || disposed) {
+        cleanupUnlockHooks();
+        return;
+      }
+      const pads = navigator.getGamepads();
+      let anyConnected = false;
+      for (const pad of pads) {
+        if (!pad) continue;
+        anyConnected = true;
+        if (pad.buttons.some((b) => b.pressed)) {
+          unlock();
+          return;
+        }
+      }
+      if (!anyConnected && gpTimer !== null) {
+        clearInterval(gpTimer);
+        gpTimer = null;
+      }
+    }, 120);
+  };
 
   const cleanupUnlockHooks = (): void => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('pointerdown', handleUserGesture, true);
       window.removeEventListener('keydown', handleUserGesture, true);
       window.removeEventListener('touchstart', handleUserGesture, true);
+      window.removeEventListener('gamepadconnected', startGpPoll);
     }
     if (gpTimer !== null) {
       clearInterval(gpTimer);
@@ -135,19 +164,9 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
     window.addEventListener('pointerdown', handleUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', handleUserGesture, { capture: true, passive: true });
     window.addEventListener('touchstart', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('gamepadconnected', startGpPoll);
     if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
-      gpTimer = setInterval(() => {
-        if (unlocked || disposed) {
-          cleanupUnlockHooks();
-          return;
-        }
-        for (const pad of navigator.getGamepads()) {
-          if (pad && pad.buttons.some((b) => b.pressed)) {
-            unlock();
-            return;
-          }
-        }
-      }, 120);
+      if (navigator.getGamepads().some((p) => p !== null && p.connected)) startGpPoll();
     }
   }
 
@@ -161,11 +180,124 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
     return buf;
   };
 
+  const playAudioBuffer = (audioCtx: AudioContext, buf: AudioBuffer, sfxOpts?: SfxOptions): void => {
+    if (!sfxGain || activeVoices >= MAX_VOICES) return;
+    activeVoices += 1;
+    const source = audioCtx.createBufferSource();
+    source.buffer = buf;
+    const jitter = 1 + (Math.random() * 2 - 1) * 0.03;
+    source.playbackRate.value = clamp((sfxOpts?.pitch ?? 1) * jitter, 0.25, 4);
+
+    const voiceGain = audioCtx.createGain();
+    voiceGain.gain.value = clamp(sfxOpts?.volume ?? 1, 0, 1.5);
+    source.connect(voiceGain);
+
+    if (sfxOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
+      const panner = audioCtx.createStereoPanner();
+      panner.pan.value = clamp(sfxOpts.pan, -1, 1);
+      voiceGain.connect(panner);
+      panner.connect(sfxGain);
+      source.onended = () => {
+        activeVoices = Math.max(0, activeVoices - 1);
+        source.disconnect(); voiceGain.disconnect(); panner.disconnect();
+      };
+    } else {
+      voiceGain.connect(sfxGain);
+      source.onended = () => {
+        activeVoices = Math.max(0, activeVoices - 1);
+        source.disconnect(); voiceGain.disconnect();
+      };
+    }
+    source.start();
+  };
+
+  const stopLoopInternal = (id: string, fadeSec = 0.06): void => {
+    const entry = activeLoops.get(id);
+    if (!entry) return;
+    activeLoops.delete(id);
+    const now = ctx?.currentTime ?? 0;
+    try {
+      if (fadeSec > 0 && ctx) {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setTargetAtTime(0.0001, now, Math.max(0.008, fadeSec * 0.35));
+        setTimeout(() => {
+          try { entry.source.stop(); entry.source.disconnect(); entry.gain.disconnect(); entry.panner?.disconnect(); } catch { /* noop */ }
+        }, Math.round(fadeSec * 1000) + 40);
+      } else {
+        entry.source.stop(); entry.source.disconnect(); entry.gain.disconnect(); entry.panner?.disconnect();
+      }
+    } catch { /* noop */ }
+  };
+
   return {
     get context(): AudioContext | null {
       return ctx;
     },
     unlock,
+    suspend(): void {
+      if (ctx && ctx.state === 'running') void ctx.suspend().catch(() => {});
+    },
+    resume(): void {
+      if (ctx && ctx.state === 'suspended' && !volumes.muted) void ctx.resume().catch(() => {});
+    },
+    async loadSfxBuffer(id: string, data: ArrayBuffer | Uint8Array): Promise<void> {
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      let ab: ArrayBuffer;
+      if (data instanceof Uint8Array) {
+        const copy = new Uint8Array(data.byteLength);
+        copy.set(data);
+        ab = copy.buffer;
+      } else {
+        ab = data.slice(0);
+      }
+      const decoded = await audioCtx.decodeAudioData(ab);
+      customBuffers.set(id, decoded);
+    },
+    playBuffer(id: string, sfxOpts?: SfxOptions): void {
+      if (disposed || volumes.muted || !Ctor) return;
+      const buf = customBuffers.get(id);
+      if (!buf) return;
+      const limitMs = sfxOpts?.rateLimitMs ?? 35;
+      const now = nowMs();
+      const prev = lastSfxTime.get(`buf:${id}`);
+      if (prev !== undefined && now - prev < limitMs) return;
+      lastSfxTime.set(`buf:${id}`, now);
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+      playAudioBuffer(audioCtx, buf, sfxOpts);
+    },
+    startLoop(id: string, presetOrBufferId: string, sfxOpts?: SfxOptions): void {
+      if (disposed || volumes.muted || !Ctor) return;
+      const audioCtx = ensureContext();
+      if (!audioCtx || !sfxGain) return;
+      if (activeLoops.has(id)) return;
+      const buf = customBuffers.get(presetOrBufferId) ?? getPresetBuffer(audioCtx, presetOrBufferId as SfxPresetId);
+      if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+      const source = audioCtx.createBufferSource();
+      source.buffer = buf;
+      source.loop = true;
+      source.playbackRate.value = clamp(sfxOpts?.pitch ?? 1, 0.25, 4);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.setTargetAtTime(clamp(sfxOpts?.volume ?? 0.5, 0, 1.5), audioCtx.currentTime, 0.04);
+      source.connect(gain);
+      let panner: StereoPannerNode | undefined;
+      if (sfxOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
+        panner = audioCtx.createStereoPanner();
+        panner.pan.value = clamp(sfxOpts.pan, -1, 1);
+        gain.connect(panner);
+        panner.connect(sfxGain);
+      } else {
+        gain.connect(sfxGain);
+      }
+      source.start();
+      activeLoops.set(id, { source, gain, panner });
+    },
+    stopLoop(id: string, fadeSec = 0.06): void {
+      stopLoopInternal(id, fadeSec);
+    },
     sfx(preset: SfxPresetId, sfxOpts?: SfxOptions): void {
       if (disposed || volumes.muted || !Ctor) return;
       const limitMs = sfxOpts?.rateLimitMs ?? 35;
@@ -177,27 +309,7 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
       const audioCtx = ensureContext();
       if (!audioCtx || !sfxGain) return;
       if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
-
-      const source = audioCtx.createBufferSource();
-      source.buffer = getPresetBuffer(audioCtx, preset);
-      const jitter = 1 + (Math.random() * 2 - 1) * 0.03;
-      source.playbackRate.value = clamp((sfxOpts?.pitch ?? 1) * jitter, 0.25, 4);
-
-      const voiceGain = audioCtx.createGain();
-      voiceGain.gain.value = clamp(sfxOpts?.volume ?? 1, 0, 1.5);
-      source.connect(voiceGain);
-
-      if (sfxOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
-        const panner = audioCtx.createStereoPanner();
-        panner.pan.value = clamp(sfxOpts.pan, -1, 1);
-        voiceGain.connect(panner);
-        panner.connect(sfxGain);
-        source.onended = () => { source.disconnect(); voiceGain.disconnect(); panner.disconnect(); };
-      } else {
-        voiceGain.connect(sfxGain);
-        source.onended = () => { source.disconnect(); voiceGain.disconnect(); };
-      }
-      source.start();
+      playAudioBuffer(audioCtx, getPresetBuffer(audioCtx, preset), sfxOpts);
     },
     setMusic(state: MusicState): void {
       if (disposed) return;
@@ -225,9 +337,11 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
       if (disposed) return;
       disposed = true;
       cleanupUnlockHooks();
+      for (const id of Array.from(activeLoops.keys())) stopLoopInternal(id, 0);
       sequencer?.dispose();
       sequencer = null;
       bufferCache.clear();
+      customBuffers.clear();
       if (ctx) {
         void ctx.close().catch(() => {});
         ctx = null;

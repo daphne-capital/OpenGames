@@ -18,7 +18,9 @@ export const DEFAULT_EN_STRINGS: Readonly<Record<string, string>> = {
   score: 'Score',
   playAgain: 'Play Again',
   pressToStart: 'Press Space, Enter, Click, or Tap Play',
+  noWebglTitle: 'WebGL2 Unavailable',
   noWebgl: 'WebGL2 is required to play this game, but it is unavailable on this browser or device.',
+  move: 'Move',
   wave: 'Wave',
   level: 'Level',
   objective: 'Objective',
@@ -118,6 +120,12 @@ export function createI18n(meta: GameMeta, searchStr?: string): I18nController {
     ? resolveCode(navigator.language)
     : null;
   let currentLang = fromUrl ?? fromStorage ?? fromNav ?? (meta.languages?.[0] ? resolveCode(meta.languages[0]) : null) ?? 'en';
+  const syncDocLang = (code: string): void => {
+    if (typeof document !== 'undefined' && document.documentElement && code !== 'xx') {
+      document.documentElement.lang = code;
+    }
+  };
+  syncDocLang(currentLang);
 
   const listeners = new Set<(lang: string) => void>();
 
@@ -133,6 +141,7 @@ export function createI18n(meta: GameMeta, searchStr?: string): I18nController {
       const resolved = resolveCode(code) ?? 'en';
       if (resolved === currentLang) return;
       currentLang = resolved;
+      syncDocLang(currentLang);
       if (!isDev && resolved !== 'xx') {
         writeStoredLang(resolved);
       }

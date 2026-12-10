@@ -40,7 +40,7 @@ function drawStudioPedestal(stage: Stage2D, x: number, y: number, label: string,
   stage.drawRect(x, y + 19, 66, 13, 0x334155, { radius: 6.5, mat: 'lit' });
   stage.drawRing(x, y + 19, 28, 2.2, accentHex, { mat: 'gloss' });
   stage.text.drawWorldText(x, y + 48, label, {
-    size: 13,
+    size: 14,
     weight: 800,
     color: '#e2e8f0',
     outlineColor: 'rgba(5, 8, 18, 0.9)',
@@ -111,7 +111,16 @@ export function renderStarter2D(
     }
   }
 
-  // Layer 1: Baked multi-layer dark-metal-deck floor & armored arena bulkheads
+  // Layer 1: Atmospheric backdrop & mid-ground parallax infrastructure
+  stage.markLayer();
+  const parX = (r.camX - WORLD_W * 0.5) * 0.22;
+  const parY = (r.camY - WORLD_H * 0.5) * 0.22;
+  stage.drawRect(WORLD_W * 0.5 + parX, WORLD_H * 0.5 + parY, WORLD_W + 180, WORLD_H + 180, pal.bgBottom, {
+    mat: 'flat',
+    alpha: 0.4,
+  });
+
+  // Layer 2: Baked multi-layer dark-metal-deck floor & armored arena bulkheads
   stage.markLayer();
   stage.drawSprite(r.deckTex, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W + 64, WORLD_H + 64, {
     u0: 0,

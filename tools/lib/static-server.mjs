@@ -56,6 +56,10 @@ export function resolveSafeStaticPath(rootDir, urlPathname) {
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
     return null;
   }
+  const parts = rel.split(/[\\/]/).filter(Boolean);
+  if (parts.some((seg) => seg.startsWith('.'))) {
+    return null;
+  }
   return candidate;
 }
 
@@ -95,13 +99,17 @@ export function serveStaticRequest(req, res, rootDir = ROOT) {
       'Content-Type': contentType,
       'Content-Length': stat.size,
       'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': '*',
     });
     if (method === 'HEAD') {
       res.end();
       return;
     }
-    fs.createReadStream(filePath).pipe(res);
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Internal Server Error');
+    });
+    stream.pipe(res);
   } catch {
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });

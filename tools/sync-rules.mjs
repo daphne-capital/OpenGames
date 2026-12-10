@@ -161,6 +161,20 @@ export function syncAndVerifyRules(opts = {}) {
 
       skillsChecked.push({ name: skillDir, validFrontmatter: fm.valid, synced });
     }
+
+    if (fs.existsSync(dstSkillsRoot)) {
+      const srcSet = new Set(dirs);
+      for (const dstEntry of fs.readdirSync(dstSkillsRoot, { withFileTypes: true })) {
+        if (!dstEntry.isDirectory() || dstEntry.name.startsWith('.')) continue;
+        if (!srcSet.has(dstEntry.name)) {
+          if (verifyOnly) {
+            errors.push(`Orphaned skill directory .claude/skills/${dstEntry.name} not present in .agents/skills/.`);
+          } else {
+            fs.rmSync(path.join(dstSkillsRoot, dstEntry.name), { recursive: true, force: true });
+          }
+        }
+      }
+    }
   }
 
   // 3. Verify all 7 harness bridge files exist and are non-empty

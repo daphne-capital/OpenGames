@@ -28,9 +28,21 @@ function sendJson(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
   });
   res.end(body);
+}
+
+function isSameOriginLoopback(req, host, port) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    const okHost = u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === host;
+    const okPort = !u.port || Number(u.port) === port;
+    return okHost && okPort;
+  } catch {
+    return false;
+  }
 }
 
 export async function startWorkbenchServer(opts = {}) {
@@ -52,13 +64,13 @@ export async function startWorkbenchServer(opts = {}) {
       const pathname = parsed.pathname;
 
       if (pathname === '/api/catalog') {
-        const cat = buildCatalog({ write: true });
+        const cat = buildCatalog({ write: false });
         sendJson(res, 200, cat);
         return true;
       }
 
       if (pathname === '/catalog.js') {
-        const cat = buildCatalog({ write: true });
+        const cat = buildCatalog({ write: false });
         const js = `window.OPENGAMES_CATALOG = ${JSON.stringify(cat.entries, null, 2)};\n`;
         res.writeHead(200, {
           'Content-Type': 'text/javascript; charset=utf-8',
@@ -69,6 +81,14 @@ export async function startWorkbenchServer(opts = {}) {
       }
 
       if (pathname === '/api/build') {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { ok: false, error: 'Use POST /api/build?slug=<slug>' });
+          return true;
+        }
+        if (!isSameOriginLoopback(req, host, port || 8080)) {
+          sendJson(res, 403, { ok: false, error: 'Cross-origin build request rejected' });
+          return true;
+        }
         const slugParam = parsed.searchParams.get('slug');
         if (!slugParam) {
           sendJson(res, 400, { ok: false, error: 'Missing ?slug= parameter' });

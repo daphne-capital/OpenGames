@@ -151,9 +151,6 @@ export function drawArticulatedDrone(stage: Stage2D, d: DroneHazard2D, pal: Pale
  * Uses gouache armor plates with ink outlines, lit thruster pack, and glossy panoramic visor.
  */
 export function drawArticulatedHero(stage: Stage2D, w: StarterWorld2D, pal: Palette2D, time: number): void {
-  if (w.invuln > 0 && Math.floor(time * 20) % 2 === 1) {
-    // Subtle damage blink while keeping hero silhouette visible
-  }
   const fx = Math.cos(w.angle);
   const fy = Math.sin(w.angle);
   const moveMag = Math.min(1, Math.hypot(w.vx, w.vy) / 260);

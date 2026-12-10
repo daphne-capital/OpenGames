@@ -85,7 +85,7 @@ void main() {
     float silRim = clamp(dot(-aGrad, vec2(-0.58, -0.81)) * 1.55, 0.0, 0.30) * texel.a;
     float domeRim = pow(r2, 1.5) * smoothstep(0.12, 0.82, ndl) * 0.12 * texel.a;
     vec3 litRgb = rgb * ramp + vec3(1.0, 0.97, 0.90) * (silRim + domeRim);
-    rgb = mix(rgb, litRgb, clamp(litAmt, 0.0, 1.5));
+    rgb = mix(rgb, litRgb, clamp(litAmt, 0.0, 1.0));
   }
   float gain = 1.0 + max(0.0, v_params.z) * u_hdrBoost;
   float outA = texel.a * v_tint.a;
@@ -127,6 +127,7 @@ export function createTextureFromSource2D(
   const nearest = Boolean(opts?.nearest);
   const wrap = opts?.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
 
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);

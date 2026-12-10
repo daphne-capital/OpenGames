@@ -89,7 +89,10 @@ export async function checkBlindStart(session, relDist) {
   try {
     await d.load('');
     await d.waitForReady();
-    const initial = await d.page.evaluate(() => window.__GAME__?.renderToText?.()?.mode ?? 'title');
+    const initial = await d.page.evaluate(() => window.__GAME__?.renderToText?.()?.mode ?? null);
+    if (initial !== 'title') {
+      throw new Error(`blind-start: Expected initial boot mode "title" without ?auto=1, got "${initial}".`);
+    }
     await d.page.keyboard.press('Space');
     await sleep(140);
     let after = await d.page.evaluate(() => window.__GAME__?.renderToText?.()?.mode ?? null);
@@ -133,7 +136,7 @@ export async function checkSteppedPlay(session, relDist, gameDir) {
       }
       prevTime = snap.time;
       const buf = await d.page.screenshot({ type: 'png' });
-      const stats = await d.frameStats();
+      const stats = await d.frameStatsFromBuffer(buf);
       assertNonBlank(stats, `stepped-play#${i + 1}`);
       signatures.add(stats.signature);
       frames.push({ buffer: buf, label: `#${i + 1} t=${snap.time.toFixed(1)}s ${snap.mode} score=${snap.score}` });
@@ -198,7 +201,7 @@ export async function checkSound(sharedServer, relDist, gpu) {
       }
       assertZeroPageErrors(d, 'sound');
       if (running < 1) throw new Error(`sound: Expected >= 1 running AudioContext after gesture, got ${running}.`);
-      if (!(rms > 0.0008)) throw new Error(`sound: Audio output too quiet or silent (rms=${rms}, expected > 0.0008).`);
+      if (!(rms >= 0.002)) throw new Error(`sound: Audio output too quiet or silent (rms=${rms}, expected >= 0.002).`);
       if (!(peak < 0.99)) throw new Error(`sound: Audio output clipping (peak=${peak}, expected < 0.99).`);
       return { contexts, running, rms, peak };
     } finally {
@@ -270,6 +273,11 @@ export async function checkFuzz(session, relDist, slug, gameId, quick) {
   try {
     await d.load('auto=1');
     await d.waitForReady();
+    const bootStorageKeys = await d.page.evaluate(() => { try { return Object.keys(localStorage); } catch { return []; } });
+    const badBootKeys = bootStorageKeys.filter((k) => !k.startsWith(`${slug}.`) && !k.startsWith(`${gameId}.`) && k !== 'portal.lang');
+    if (badBootKeys.length > 0) {
+      throw new Error(`fuzz: Unprefixed localStorage key(s) written at boot: ${badBootKeys.join(', ')} (expected "${slug}." prefix).`);
+    }
     await d.page.evaluate(() => { try { localStorage.clear(); } catch { /* ignore */ } });
     const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Enter', 'Escape', 'KeyP', 'KeyR', 'ShiftLeft', 'KeyE'];
     let s = 0x13579bdf;
@@ -316,8 +324,8 @@ export async function checkI18n(session, relDist, languages) {
       await sleep(25);
       assertZeroPageErrors(d, `i18n(${code})`);
       const snap = await d.page.evaluate(() => window.__GAME__?.renderToText?.());
-      if (snap?.lang && snap.lang.toLowerCase() !== code.toLowerCase()) {
-        throw new Error(`i18n(${code}): Expected renderToText().lang === "${code}", got "${snap.lang}".`);
+      if (!snap?.lang || snap.lang.toLowerCase() !== code.toLowerCase()) {
+        throw new Error(`i18n(${code}): Expected renderToText().lang === "${code}", got "${snap?.lang ?? 'missing'}".`);
       }
       const stats = await d.frameStats();
       assertNonBlank(stats, `i18n(${code})`);

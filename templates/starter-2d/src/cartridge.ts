@@ -13,6 +13,9 @@ export const cartridge = defineGame({
     mode: '2d',
     preset: 'neon-cyber',
     musicMood: 'synthwave-pulse',
+    quality: 'polished',
+    target: 'demo',
+    languages: ['en'],
     viewport: { width: 1280, height: 720, orientation: 'landscape' },
     howToPlay: [
       'Press Space, Enter, or click Play to deploy onto the armored deck.',

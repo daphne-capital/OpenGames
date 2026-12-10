@@ -6,12 +6,17 @@ import path from 'node:path';
 /** @type {WeakMap<import('playwright-core').Browser, Promise<import('playwright-core').Page>>} */
 const utilPages = new WeakMap();
 
-export function getUtilPage(browser) {
+export async function getUtilPage(browser) {
   let p = utilPages.get(browser);
-  if (!p) {
-    p = browser.newPage({ locale: 'en-US' });
-    utilPages.set(browser, p);
+  if (p) {
+    try {
+      const page = await p;
+      if (!page.isClosed()) return page;
+    } catch { /* recreate */ }
+    utilPages.delete(browser);
   }
+  p = browser.newPage({ locale: 'en-US' });
+  utilPages.set(browser, p);
   return p;
 }
 
@@ -55,11 +60,9 @@ export function analyzeRgbaBuffer(d, width, height) {
   };
 }
 
-/** Capture PNG buffer from `page` and compute `{ width, height, uniqueColors, stdev, meanLuma, whiteBlowoutPct, dominantBucketPct, signature }`. */
-export async function frameStats(pageOrDriver) {
-  const pwPage = pageOrDriver?.page ?? pageOrDriver;
-  const buf = await pwPage.screenshot({ type: 'png' });
-  const util = await getUtilPage(pwPage.context().browser());
+/** Analyze an already-captured PNG Buffer without taking a second screenshot. */
+export async function analyzePngBuffer(browser, pngBuffer) {
+  const util = await getUtilPage(browser);
   return util.evaluate(async (b64) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
@@ -110,7 +113,14 @@ export async function frameStats(pageOrDriver) {
       dominantBucketPct: +((maxBucket * 100) / n).toFixed(2),
       signature: sig,
     };
-  }, buf.toString('base64'));
+  }, Buffer.from(pngBuffer).toString('base64'));
+}
+
+/** Capture PNG buffer from `page` and compute `{ width, height, uniqueColors, stdev, meanLuma, whiteBlowoutPct, dominantBucketPct, signature }`. */
+export async function frameStats(pageOrDriver) {
+  const pwPage = pageOrDriver?.page ?? pageOrDriver;
+  const buf = await pwPage.screenshot({ type: 'png' });
+  return analyzePngBuffer(pwPage.context().browser(), buf);
 }
 
 /** Save a center-cropped JPEG thumbnail (`640x360` default) from a Playwright page. */

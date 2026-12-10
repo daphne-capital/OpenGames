@@ -33,8 +33,8 @@ function runGit(gitArgs, cwd = ROOT) {
 export function resolveBranchTarget(arg1, arg2) {
   const a = String(arg1 ?? '').trim();
   const b = arg2 !== undefined ? String(arg2).trim() : '';
-  if (!a || !SAFE_TOKEN_RE.test(a) || (b && !SAFE_TOKEN_RE.test(b))) {
-    const err = new Error('Invalid branch/worktree identifier. Use alphanumeric kebab-case tokens.');
+  if (!a || !SAFE_TOKEN_RE.test(a) || a.includes('..') || (b && (!SAFE_TOKEN_RE.test(b) || b.includes('..')))) {
+    const err = new Error('Invalid branch/worktree identifier. Use alphanumeric kebab-case tokens without "..".');
     err.code = 'INVALID_BRANCH_TOKEN';
     throw err;
   }
@@ -63,7 +63,8 @@ export function resolveBranchTarget(arg1, arg2) {
 export function listWorktrees(filterSlug) {
   const raw = runGit(['worktree', 'list', '--porcelain']);
   const blocks = raw.split(/\r?\n\r?\n/).map((s) => s.trim()).filter(Boolean);
-  const normRoot = path.resolve(WORKTREES_ROOT).toLowerCase();
+  const normRoot = path.resolve(WORKTREES_ROOT);
+  const normRootPrefix = (process.platform === 'win32' ? normRoot.toLowerCase() : normRoot) + path.sep;
   const items = [];
 
   for (const block of blocks) {
@@ -74,9 +75,14 @@ export function listWorktrees(filterSlug) {
       else if (line.startsWith('branch ')) info.branch = line.slice(7).trim().replace(/^refs\/heads\//, '');
     }
     const resolvedPath = path.resolve(info.path);
-    const isOg = resolvedPath.toLowerCase().startsWith(normRoot) || info.branch.startsWith('og/');
+    const cmpPath = process.platform === 'win32' ? resolvedPath.toLowerCase() : resolvedPath;
+    const isOg = cmpPath.startsWith(normRootPrefix) || info.branch.startsWith('og/');
     if (!isOg) continue;
-    if (filterSlug && !info.branch.includes(filterSlug) && !path.basename(resolvedPath).includes(filterSlug)) continue;
+    if (filterSlug) {
+      const wantBranchPrefix = `og/${filterSlug}/`;
+      const exactMatch = info.branch === `og/${filterSlug}` || info.branch.startsWith(wantBranchPrefix) || path.basename(resolvedPath).startsWith(`${filterSlug}-`);
+      if (!exactMatch) continue;
+    }
 
     let clean = true;
     if (fs.existsSync(resolvedPath)) {
@@ -116,6 +122,13 @@ function startWorktree(arg1, arg2) {
 
 function mergeWorktree(arg1, arg2) {
   const target = resolveBranchTarget(arg1, arg2);
+  const mainStatus = runGit(['status', '--porcelain'], ROOT);
+  if (mainStatus.length > 0) {
+    const err = new Error('Main repository worktree has uncommitted changes; commit or stash before merging.');
+    err.code = 'MAIN_WORKTREE_DIRTY';
+    err.suggestedFix = 'Run `git status` and commit or stash pending edits before `branch.mjs merge`.';
+    throw err;
+  }
   if (fs.existsSync(target.worktreePath)) {
     const status = runGit(['status', '--porcelain'], target.worktreePath);
     if (status.length > 0) {
@@ -125,7 +138,15 @@ function mergeWorktree(arg1, arg2) {
       throw err;
     }
   }
-  runGit(['merge', '--no-edit', target.branch]);
+  try {
+    runGit(['merge', '--no-edit', target.branch]);
+  } catch (err) {
+    try { runGit(['merge', '--abort']); } catch { /* ignore */ }
+    const conflictErr = new Error(`Merge conflict while merging "${target.branch}"; merge aborted cleanly.`);
+    conflictErr.code = 'MERGE_CONFLICT';
+    conflictErr.suggestedFix = `Resolve conflicts manually or rebase ${target.branch} before merging.`;
+    throw conflictErr;
+  }
   if (fs.existsSync(target.worktreePath)) {
     runGit(['worktree', 'remove', target.worktreePath]);
   }

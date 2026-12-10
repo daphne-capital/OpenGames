@@ -82,12 +82,19 @@ export function createBurstParticles3D(maxParticles = 512): BurstParticles3D {
         buf[o + 8] = col.r;
         buf[o + 9] = col.g;
         buf[o + 10] = col.b;
+        posVec.set(x, y, z);
+        scaleVec.setScalar(1.1);
+        dummy.compose(posVec, quat, scaleVec);
+        mesh.setMatrixAt(idx, dummy);
+        mesh.setColorAt(idx, col);
       }
       mesh.count = active;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
     step(dt: number): void {
       if (active === 0 || dt <= 0) return;
-      const drag = Math.max(0, 1 - dt * 2.6);
+      const drag = Math.exp(-2.6 * dt);
       let i = 0;
       while (i < active) {
         const o = i * STRIDE;
@@ -352,18 +359,28 @@ export function warmupStage3D(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
 }
 
-export function disposeObject3D(root: THREE.Object3D): void {
+export function disposeObject3D(
+  root: THREE.Object3D,
+  opts?: { readonly includeShared?: boolean }
+): void {
+  const includeShared = Boolean(opts?.includeShared);
   root.removeFromParent();
   root.traverse((obj) => {
     if ('geometry' in obj && obj.geometry instanceof THREE.BufferGeometry) {
-      obj.geometry.dispose();
+      if (includeShared || obj.geometry.userData?.['sharedAsset'] !== true) {
+        obj.geometry.dispose();
+      }
     }
     if ('material' in obj && obj.material) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (m instanceof THREE.Material) {
           for (const val of Object.values(m)) {
-            if (val instanceof THREE.Texture && val.userData?.['sharedProcedural'] !== true) {
+            if (
+              val instanceof THREE.Texture &&
+              val.userData?.['sharedProcedural'] !== true &&
+              (includeShared || val.userData?.['sharedAsset'] !== true)
+            ) {
               val.dispose();
             }
           }

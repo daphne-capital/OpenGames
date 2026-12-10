@@ -37,7 +37,7 @@ lifecycle: {
 
 ## 2. The 20-Stage Mechanical Gate (`check.mjs` & `review.mjs`)
 
-Run `node tools/review.mjs <slug> --json` to execute all **20 stages** of `check.mjs` AND generate the complete `.shots/review/` visual evidence pack (`gallery.png`, `title-1280x720.png`, `busy-play-1280x720.png`, `film-3min.png`, `lang-<xx>.png`, and `report.json`):
+Run `node tools/review.mjs <slug> --json` to execute all **20 stages** of `check.mjs` AND generate the complete `.shots/review/` visual evidence pack (`gallery.png`, `title-1280x720.png`, `busy-play-1280x720.png`, `film-3min.png`, `lang-<code>.png`, `lang-xx.png`, and `review-packet.json`):
 
 ```bash
 # Fast smoke gate ONLY for explicit `prototype` greybox builds:
@@ -59,18 +59,18 @@ node tools/review.mjs <slug> --json
 | 6 | `size` | Bundle & compressed streaming asset budget compliance |
 | 7 | `http-boot` | Zero console/page errors booting over HTTP |
 | 8 | `file-boot` | Offline `file://` single-file boot & progressive asset decode |
-| 9 | `gallery-proof` | Boots `?scene=gallery` at `1280×720`, verifies `cartridge.gallery` pedestals render cleanly into `.shots/gallery.png` |
-| 10 | `blind-start` | Title vista (`title-1280x720.png`) + immediate 1-click / 1-key transition into `playing` |
-| 11 | `hero-scale` | `VisualMetrics.heroScreenSizePx >= 48` (`>= 64–96` for action/platformers) at `1280×720` — rejects tiny zoomed-out ants |
-| 12 | `anti-placeholder-and-bloom` | `rawPrimitiveActors === 0`, `depthLayers >= 5`, `debugGridActive === false`, `bespokeHudMounted === true`, tight HDR bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`, `<= 6%` white blowout) |
-| 13 | `stepped-play` | Active mid-combat playtest + `busy-play-1280x720.png` & 3×3 `.shots/contact-sheet.png` |
-| 14 | `progression-arc` | 3-minute (`0s → 180s`) stepped bot run (`film-3min.png`) proving wave/mechanic escalation and visual progression |
-| 15 | `realtime` | Live `requestAnimationFrame` 60 FPS frame-pacing and `QualityGovernor` stability |
-| 16 | `sound` | First-gesture WebAudio unlock + non-silent, non-clipping RMS/peak output |
-| 17 | `gamepad` | Standard W3C Gamepad `A` / `Start` boot and navigation |
-| 18 | `responsive` | 4 desktop/tablet/mobile landscape & portrait viewports with zero HUD overlap or canvas collapse |
-| 19 | `fuzz` | 8-second chaotic multi-device input fuzzing + `localStorage` namespace isolation |
-| 20 | `i18n` | Every language in `GameMeta.languages` renders cleanly (`lang-<xx>.png`) with zero untranslated fallback keys |
+| 9 | `blind-start` | Initial `title` mode + immediate 1-click / 1-key transition into `playing` |
+| 10 | `stepped-play` | Active 45s stepped bot playtest + 3×3 `.shots/contact-sheet.png` |
+| 11 | `realtime` | Live `requestAnimationFrame` frame-pacing and `QualityGovernor` stability |
+| 12 | `sound` | First-gesture WebAudio unlock + non-silent (`RMS >= 0.002`), non-clipping (`peak < 0.99`) output |
+| 13 | `gamepad` | Standard W3C Gamepad `A` / `Start` boot and navigation |
+| 14 | `responsive` | 4 desktop/mobile landscape & portrait viewports with zero scroll overflow |
+| 15 | `fuzz` | Seeded multi-device input fuzzing + `localStorage` `<slug>.` namespace isolation |
+| 16 | `i18n` | `lang=xx` pseudolocale + every language in `GameMeta.languages` verified |
+| 17 | `gallery-proof` | Boots `?scene=gallery` at `1600×900`, verifies `cartridge.gallery` pedestals render cleanly into `.shots/gallery.png` |
+| 18 | `hero-scale` | `VisualMetrics.heroScreenSizePx >= 48` (`>= 64` for platformers/brawlers) & `<= 82%` dominant background bucket |
+| 19 | `anti-placeholder-and-bloom` | `rawPrimitiveActors === 0`, `depthLayers >= 5`, `debugGridActive === false`, `bespokeHudMounted === true`, tight HDR bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`, `<= 6%` white blowout) |
+| 20 | `progression-arc` | 3-minute (`0s → 180s`) stepped bot run (`film-3min.png`) proving wave/mechanic escalation and visual progression |
 
 ---
 

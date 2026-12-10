@@ -60,7 +60,10 @@ export function raycastTilemap2D(
   let dist = 0;
   let normalX = 0;
   let normalY = 0;
-  const maxSteps = Math.ceil(maxDist / ts) * 3 + 8;
+  const maxSteps = Math.min(
+    Math.ceil(maxDist / ts) * 3 + 8,
+    (tilemap.width + tilemap.height) * 4 + 64,
+  );
 
   for (let i = 0; i < maxSteps; i++) {
     if (tMaxX < tMaxY) {

@@ -37,6 +37,10 @@ const ASSET_LOADERS = {
   '.mp3': 'dataurl',
   '.wav': 'dataurl',
   '.glb': 'dataurl',
+  '.woff2': 'dataurl',
+  '.woff': 'dataurl',
+  '.ttf': 'dataurl',
+  '.avif': 'dataurl',
 };
 
 function findCartridgeExport(mod) {
@@ -128,6 +132,28 @@ function extractPlayerCoords(snapshot) {
   };
 }
 
+function snapshotDigest(snap) {
+  return JSON.stringify({
+    mode: snap?.mode ?? null,
+    tick: snap?.tick ?? 0,
+    score: snap?.score ?? 0,
+    wave: snap?.wave ?? null,
+    level: snap?.level ?? null,
+    warnings: snap?.warnings ?? [],
+    entities: Array.isArray(snap?.entities)
+      ? snap.entities.map((e) => ({
+          id: e.id,
+          tag: e.tag,
+          x: +Number(e.x ?? 0).toFixed(4),
+          y: +Number(e.y ?? 0).toFixed(4),
+          ...(e.z !== undefined ? { z: +Number(e.z).toFixed(4) } : {}),
+          ...(e.hp !== undefined ? { hp: e.hp } : {}),
+          ...(e.active !== undefined ? { active: e.active } : {}),
+        }))
+      : [],
+  });
+}
+
 /**
  * Verify determinism: 1 run of 60 steps vs 2 consecutive 30-step advances on a fresh runner with the same seed.
  */
@@ -135,6 +161,7 @@ export function verifyDeterminism(Engine, cartridge, simOpts) {
   const baseOpts = {
     seed: simOpts.seed,
     useBot: simOpts.useBot,
+    ...(simOpts.skill !== undefined ? { skill: simOpts.skill } : {}),
     fuzz: simOpts.fuzz,
     godMode: simOpts.godMode,
     ...(simOpts.scene ? { scene: simOpts.scene } : {}),
@@ -151,7 +178,7 @@ export function verifyDeterminism(Engine, cartridge, simOpts) {
   } else {
     const run30a = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 30 }).finalSnapshot;
     const run30b = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 30 }).finalSnapshot;
-    if (run30a.score !== run30b.score || JSON.stringify(extractPlayerCoords(run30a)) !== JSON.stringify(extractPlayerCoords(run30b))) {
+    if (snapshotDigest(run30a) !== snapshotDigest(run30b)) {
       return {
         deterministic: false,
         reason: 'Two 30-step runs with identical seed diverged.',
@@ -164,12 +191,11 @@ export function verifyDeterminism(Engine, cartridge, simOpts) {
 
   const coordsA = extractPlayerCoords(single60);
   const coordsB = extractPlayerCoords(split60);
-  const sameScore = single60.score === split60.score;
-  const sameCoords = JSON.stringify(coordsA) === JSON.stringify(coordsB);
+  const sameDigest = snapshotDigest(single60) === snapshotDigest(split60);
 
   return {
-    deterministic: sameScore && sameCoords,
-    ...(sameScore && sameCoords
+    deterministic: sameDigest,
+    ...(sameDigest
       ? {}
       : {
           reason: `1x60 run vs 2x30 stepped run diverged on seed ${simOpts.seed}. Check for module-level mutable state or non-ctx.rng randomness.`,
@@ -201,16 +227,14 @@ function runSeedSweep(Engine, cartridge, count, simOpts) {
     let survivedTicks = simOpts.steps;
 
     if (runner) {
-      const chunk = 30;
       let doneTicks = 0;
       while (doneTicks < simOpts.steps) {
-        const stepNow = Math.min(chunk, simOpts.steps - doneTicks);
-        runner.stepTicks(stepNow);
-        doneTicks += stepNow;
-        const snap = runner.snapshot();
-        if (snap.mode === 'gameover' || snap.mode === 'victory') {
+        runner.stepTicks(1);
+        doneTicks += 1;
+        const outcome = cartridge.inspect(runner.world())?.outcome;
+        if (outcome === 'gameover' || outcome === 'victory') {
           survivedTicks = doneTicks;
-          finalSnap = snap;
+          finalSnap = runner.snapshot();
           break;
         }
       }
@@ -261,13 +285,16 @@ export async function runGameSim(slug, opts = {}) {
   const steps = Math.max(1, Number(opts.steps ?? 1800) | 0);
   const seed = (Number(opts.seed ?? 42) | 0) >>> 0;
   const useBot = Boolean(opts.bot);
+  const skill = opts.skill !== undefined && Number.isFinite(Number(opts.skill))
+    ? Math.max(0, Math.min(1, Number(opts.skill)))
+    : undefined;
   const fuzz = Boolean(opts.fuzz);
   const godMode = Boolean(opts.god);
   const scene = opts.scene ? String(opts.scene) : undefined;
   const sweepCount = opts.sweep ? Math.max(1, Number(opts.sweep) | 0) : 0;
 
   const { canonical, cartridge, Engine } = await loadBundledCartridge(slug, opts.gamesDir ?? GAMES_DIR);
-  const simOpts = { steps, seed, useBot, fuzz, godMode, ...(scene ? { scene } : {}) };
+  const simOpts = { steps, seed, useBot, ...(skill !== undefined ? { skill } : {}), fuzz, godMode, ...(scene ? { scene } : {}) };
 
   const determinism = verifyDeterminism(Engine, cartridge, simOpts);
   const mainRun = Engine.runHeadlessSimulation(cartridge, simOpts);
@@ -310,6 +337,7 @@ async function main() {
       steps: args.steps ? Number(args.steps) : 1800,
       seed: args.seed !== undefined ? Number(args.seed) : 42,
       bot: Boolean(args.bot),
+      ...(args.skill !== undefined ? { skill: Number(args.skill) } : {}),
       fuzz: Boolean(args.fuzz),
       god: Boolean(args.god),
       scene: typeof args.scene === 'string' ? args.scene : undefined,

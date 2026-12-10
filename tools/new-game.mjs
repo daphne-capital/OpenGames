@@ -41,6 +41,17 @@ function slugToTitle(slug) {
     .join(' ');
 }
 
+function escapeForExt(ext, value) {
+  const str = String(value);
+  if (ext === '.ts' || ext === '.tsx' || ext === '.js' || ext === '.mjs') {
+    return JSON.stringify(str).slice(1, -1).replace(/'/g, "\\'");
+  }
+  if (ext === '.json') {
+    return JSON.stringify(str).slice(1, -1);
+  }
+  return str;
+}
+
 function copyTemplateDir(srcDir, destDir, tokens) {
   fs.mkdirSync(destDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
@@ -54,7 +65,7 @@ function copyTemplateDir(srcDir, destDir, tokens) {
     if (TEXT_EXTS.has(ext)) {
       let text = fs.readFileSync(srcPath, 'utf8');
       for (const [placeholder, value] of Object.entries(tokens)) {
-        text = text.split(placeholder).join(value);
+        text = text.split(placeholder).join(escapeForExt(ext, value));
       }
       fs.writeFileSync(destPath, text, 'utf8');
     } else {
@@ -123,7 +134,7 @@ function buildDesignMd({ slug, title, description, mode, preset, music, genre, q
 
 ## 2. Quality Bar Checklist (\`--quality ${quality}\`)
 - [${qCheck('prototype')}] **Prototype**: Playable core mechanic loop, clean deterministic state, basic HUD, passes \`audit.mjs\` + \`sim.mjs\`.
-- [${qCheck('polished')}] **Polished**: Crisp visual hierarchy (\`${preset}\`), impact hitstop/shake/flash juice, procedural SFX & reactive music (\`${music}\`), universal KB/Mouse/Gamepad/Touch controls, passes 16-stage \`check.mjs\`.
+- [${qCheck('polished')}] **Polished**: Crisp visual hierarchy (\`${preset}\`), impact hitstop/shake/flash juice, procedural SFX & reactive music (\`${music}\`), universal KB/Mouse/Gamepad/Touch controls, passes 20-stage \`check.mjs\`.
 - [${qCheck('flagship')}] **Flagship**: Layered environmental depth & particle choreography, distinct enemy/mechanic silhouettes, dynamic audio intensity scaling, multi-language polish, and zero-defect feel across desktop & mobile.
 
 ## 3. Target Scope Checklist (\`--target ${target}\`)
@@ -223,6 +234,22 @@ export function scaffoldNewGame(opts) {
   };
 
   copyTemplateDir(templateDir, destDir, tokens);
+
+  const cartridgePath = path.join(destDir, 'src', 'cartridge.ts');
+  if (fs.existsSync(cartridgePath)) {
+    let cartSrc = fs.readFileSync(cartridgePath, 'utf8');
+    const langLiteral = languages.map((l) => `'${escapeForExt('.ts', l)}'`).join(', ');
+    cartSrc = cartSrc
+      .replace(/(preset:\s*')[^']*(')/, `$1${escapeForExt('.ts', preset)}$2`)
+      .replace(/(musicMood:\s*')[^']*(')/, `$1${escapeForExt('.ts', music)}$2`)
+      .replace(/(quality:\s*')[^']*(')/, `$1${escapeForExt('.ts', quality)}$2`)
+      .replace(/(target:\s*')[^']*(')/, `$1${escapeForExt('.ts', target)}$2`)
+      .replace(/languages:\s*\[[^\]]*\]/, `languages: [${langLiteral}]`);
+    if (opts.description) {
+      cartSrc = cartSrc.replace(/(description:\s*')[^']*(')/, `$1${escapeForExt('.ts', description)}$2`);
+    }
+    fs.writeFileSync(cartridgePath, cartSrc, 'utf8');
+  }
 
   const gameJsonPath = path.join(destDir, 'game.json');
   let meta;

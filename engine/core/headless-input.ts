@@ -31,10 +31,10 @@ export class HeadlessInputDriver<TAction extends string = string>
   private currMoveX = 0;
   private currMoveY = 0;
 
-  private currPointerNormX = 0.5;
-  private currPointerNormY = 0.5;
-  private nextPointerNormX = 0.5;
-  private nextPointerNormY = 0.5;
+  private currPointerNormX = 0;
+  private currPointerNormY = 0;
+  private nextPointerNormX = 0;
+  private nextPointerNormY = 0;
   private prevPointerDown = false;
   private currPointerDown = false;
   private nextPointerDown = false;
@@ -72,8 +72,8 @@ export class HeadlessInputDriver<TAction extends string = string>
   }
 
   setPointer(normX: number, normY: number, down = false): void {
-    this.nextPointerNormX = clamp(Number.isFinite(normX) ? normX : 0.5, 0, 1);
-    this.nextPointerNormY = clamp(Number.isFinite(normY) ? normY : 0.5, 0, 1);
+    this.nextPointerNormX = clamp(Number.isFinite(normX) ? normX : 0, -1, 1);
+    this.nextPointerNormY = clamp(Number.isFinite(normY) ? normY : 0, -1, 1);
     this.nextPointerDown = down;
   }
 
@@ -91,7 +91,7 @@ export class HeadlessInputDriver<TAction extends string = string>
       }
     }
     if (rng.chance(0.2)) {
-      this.setPointer(rng.next(), rng.next(), rng.chance(0.4));
+      this.setPointer(rng.range(-1, 1), rng.range(-1, 1), rng.chance(0.4));
     }
   }
 
@@ -169,10 +169,10 @@ export class HeadlessInputDriver<TAction extends string = string>
     return this.currPointerNormY;
   }
   get pointerX(): number {
-    return this.currPointerNormX * this.viewportW;
+    return (this.currPointerNormX + 1) * 0.5 * this.viewportW;
   }
   get pointerY(): number {
-    return this.currPointerNormY * this.viewportH;
+    return (this.currPointerNormY + 1) * 0.5 * this.viewportH;
   }
   get pointerDown(): boolean {
     return this.currPointerDown;

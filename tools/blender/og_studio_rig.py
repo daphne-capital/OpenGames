@@ -10,6 +10,7 @@ import bpy
 import math
 import numpy as np
 import os
+import shutil
 import tempfile
 from mathutils import Vector
 
@@ -114,7 +115,18 @@ def render_panels_to_strip(panel_specs, cam_obj, res_w: int, res_h: int, out_png
             spec(cam_obj)
             frame_path = os.path.join(tmp_dir, f"panel_{idx:02d}.png")
             scene.render.filepath = frame_path
-            bpy.ops.render.render(write_still=True)
+            try:
+                bpy.ops.render.render(write_still=True)
+            except Exception:
+                if scene.render.engine != "CYCLES":
+                    addon_utils.enable("cycles", default_set=False)
+                    scene.render.engine = "CYCLES"
+                    if hasattr(scene, "cycles"):
+                        scene.cycles.device = "CPU"
+                        scene.cycles.samples = 16
+                    bpy.ops.render.render(write_still=True)
+                else:
+                    raise
             img = bpy.data.images.load(frame_path)
             buf = np.empty(res_w * res_h * 4, dtype=np.float32)
             img.pixels.foreach_get(buf)
@@ -145,7 +157,4 @@ def render_panels_to_strip(panel_specs, cam_obj, res_w: int, res_h: int, out_png
             bpy.data.images.remove(out_img)
         return {"out": abs_out, "width": total_w, "height": res_h, "panels": len(panels)}
     finally:
-        try:
-            os.rmdir(tmp_dir)
-        except OSError:
-            pass
+        shutil.rmtree(tmp_dir, ignore_errors=True)

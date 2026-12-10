@@ -23,8 +23,75 @@ const GLB_MAGIC = 0x46546c67; // 'glTF'
 const CHUNK_JSON = 0x4e4f534a; // 'JSON'
 const CHUNK_BIN = 0x004e4942; // 'BIN\0'
 
+function mulMat4(a, b) {
+  const o = new Float64Array(16);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      o[c * 4 + r] =
+        a[0 * 4 + r] * b[c * 4 + 0] +
+        a[1 * 4 + r] * b[c * 4 + 1] +
+        a[2 * 4 + r] * b[c * 4 + 2] +
+        a[3 * 4 + r] * b[c * 4 + 3];
+    }
+  }
+  return o;
+}
+
+function nodeLocalMatrix(node) {
+  if (Array.isArray(node?.matrix) && node.matrix.length === 16) return Float64Array.from(node.matrix);
+  const [tx, ty, tz] = node?.translation ?? [0, 0, 0];
+  const [qx, qy, qz, qw] = node?.rotation ?? [0, 0, 0, 1];
+  const [sx, sy, sz] = node?.scale ?? [1, 1, 1];
+  const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+  const xx = qx * x2, xy = qx * y2, xz = qx * z2;
+  const yy = qy * y2, yz = qy * z2, zz = qz * z2;
+  const wx = qw * x2, wy = qw * y2, wz = qw * z2;
+  return Float64Array.from([
+    (1 - (yy + zz)) * sx, (xy + wz) * sx, (xz - wy) * sx, 0,
+    (xy - wz) * sy, (1 - (xx + zz)) * sy, (yz + wx) * sy, 0,
+    (xz + wy) * sz, (yz - wx) * sz, (1 - (xx + yy)) * sz, 0,
+    tx, ty, tz, 1,
+  ]);
+}
+
+function transformPoint(m, x, y, z) {
+  return [
+    m[0] * x + m[4] * y + m[8] * z + m[12],
+    m[1] * x + m[5] * y + m[9] * z + m[13],
+    m[2] * x + m[6] * y + m[10] * z + m[14],
+  ];
+}
+
+function collectMeshTransforms(gltf) {
+  const nodes = Array.isArray(gltf.nodes) ? gltf.nodes : [];
+  /** @type {Map<number, Float64Array[]>} */
+  const map = new Map();
+  const childSet = new Set();
+  for (const n of nodes) {
+    for (const c of n.children ?? []) childSet.add(c);
+  }
+  const sceneIdx = typeof gltf.scene === 'number' ? gltf.scene : 0;
+  const roots = Array.isArray(gltf.scenes?.[sceneIdx]?.nodes)
+    ? gltf.scenes[sceneIdx].nodes
+    : nodes.map((_, i) => i).filter((i) => !childSet.has(i));
+  const ident = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const visit = (idx, parentMat) => {
+    const node = nodes[idx];
+    if (!node) return;
+    const world = mulMat4(parentMat, nodeLocalMatrix(node));
+    if (typeof node.mesh === 'number') {
+      const list = map.get(node.mesh) ?? [];
+      list.push(world);
+      map.set(node.mesh, list);
+    }
+    for (const c of node.children ?? []) visit(c, world);
+  };
+  for (const r of roots) visit(r, ident);
+  return map;
+}
+
 /**
- * Parse a GLB v2 buffer and compute mesh counts + exact 3D bounding box from POSITION accessors.
+ * Parse a GLB v2 buffer and compute mesh counts + exact world-space 3D bounding box.
  * @param {Buffer} buf
  */
 export function inspectGlbBuffer(buf) {
@@ -62,12 +129,25 @@ export function inspectGlbBuffer(buf) {
   const accessors = Array.isArray(gltf.accessors) ? gltf.accessors : [];
   const bufferViews = Array.isArray(gltf.bufferViews) ? gltf.bufferViews : [];
   const meshes = Array.isArray(gltf.meshes) ? gltf.meshes : [];
+  const meshTransforms = collectMeshTransforms(gltf);
+  const ident = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   let totalVertices = 0;
 
-  for (const mesh of meshes) {
+  const expandPoint = (x, y, z) => {
+    if (x < min[0]) min[0] = x;
+    if (y < min[1]) min[1] = y;
+    if (z < min[2]) min[2] = z;
+    if (x > max[0]) max[0] = x;
+    if (y > max[1]) max[1] = y;
+    if (z > max[2]) max[2] = z;
+  };
+
+  for (let mIdx = 0; mIdx < meshes.length; mIdx++) {
+    const mesh = meshes[mIdx];
+    const mats = meshTransforms.get(mIdx) ?? [ident];
     for (const prim of mesh.primitives ?? []) {
       const posIdx = prim.attributes?.POSITION;
       if (typeof posIdx !== 'number' || !accessors[posIdx]) continue;
@@ -75,9 +155,14 @@ export function inspectGlbBuffer(buf) {
       totalVertices += Number(acc.count ?? 0);
 
       if (Array.isArray(acc.min) && acc.min.length >= 3 && Array.isArray(acc.max) && acc.max.length >= 3) {
-        for (let k = 0; k < 3; k++) {
-          if (acc.min[k] < min[k]) min[k] = acc.min[k];
-          if (acc.max[k] > max[k]) max[k] = acc.max[k];
+        const xs = [acc.min[0], acc.max[0]];
+        const ys = [acc.min[1], acc.max[1]];
+        const zs = [acc.min[2], acc.max[2]];
+        for (const m of mats) {
+          for (const x of xs) for (const y of ys) for (const z of zs) {
+            const [wx, wy, wz] = transformPoint(m, x, y, z);
+            expandPoint(wx, wy, wz);
+          }
         }
       } else if (binChunk && typeof acc.bufferView === 'number' && acc.componentType === 5126 && acc.type === 'VEC3') {
         const bv = bufferViews[acc.bufferView];
@@ -91,12 +176,10 @@ export function inspectGlbBuffer(buf) {
           const x = binChunk.readFloatLE(p);
           const y = binChunk.readFloatLE(p + 4);
           const z = binChunk.readFloatLE(p + 8);
-          if (x < min[0]) min[0] = x;
-          if (y < min[1]) min[1] = y;
-          if (z < min[2]) min[2] = z;
-          if (x > max[0]) max[0] = x;
-          if (y > max[1]) max[1] = y;
-          if (z > max[2]) max[2] = z;
+          for (const m of mats) {
+            const [wx, wy, wz] = transformPoint(m, x, y, z);
+            expandPoint(wx, wy, wz);
+          }
         }
       }
     }
@@ -185,6 +268,10 @@ export function normalizeAssets(targetArg, opts = {}) {
       fs.mkdirSync(outDir, { recursive: true });
       const gzFile = path.join(outDir, `${path.basename(file)}.gz`);
       const gzBuf = zlib.gzipSync(buf, { level: 9 });
+      if (gzBuf.length >= 10) {
+        gzBuf.writeUInt32LE(0, 4); // deterministic mtime=0
+        gzBuf[9] = 0xff; // OS-independent unknown OS byte
+      }
       fs.writeFileSync(gzFile, gzBuf);
       const relToGame = gameRoot ? path.relative(gameRoot, gzFile).replace(/\\/g, '/') : path.basename(gzFile);
       gzipOut = {
@@ -193,7 +280,7 @@ export function normalizeAssets(targetArg, opts = {}) {
         kb: +(gzBuf.length / 1024).toFixed(2),
         ratio: +(gzBuf.length / Math.max(1, buf.length)).toFixed(3),
         buildDataEntry: {
-          id: path.basename(file, path.extname(file)),
+          id: `models/${path.basename(file)}`,
           file: relToGame,
           mime: 'model/gltf-binary',
         },

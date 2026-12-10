@@ -5,7 +5,6 @@ export type ProceduralPbrKind =
   | 'panel-armor'
   | 'weathered-basalt'
   | 'verdant-terrain'
-  | ' verdant-terrain'
   | 'brushed-alloy'
   | 'energy-shield';
 

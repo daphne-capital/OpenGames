@@ -51,7 +51,8 @@ export async function runGameTour(slug, opts = {}) {
         { id: 'gameplay', label: 'Bot Gameplay', query: meta?.dev?.playQuery || 'dev=1&auto=1&bot=1', seconds: 4, listen: true },
       ];
 
-  const session = await launchSession({ gpu: opts.gpu });
+  const needsGesture = stops.some((s) => Boolean(s?.listen));
+  const session = await launchSession({ gpu: opts.gpu, userGesture: needsGesture });
   const languageReports = [];
   const errors = [];
 
@@ -74,9 +75,6 @@ export async function runGameTour(slug, opts = {}) {
         try {
           await driver.load(query);
           await driver.waitForReady();
-          if (stop.scene) {
-            await driver.page.evaluate((sc) => window.__GAME__?.setScene?.(sc), String(stop.scene));
-          }
 
           const durationSec = Math.max(0.2, Number(stop.seconds ?? stop.at ?? 2));
           let audioMetrics = null;
@@ -98,13 +96,20 @@ export async function runGameTour(slug, opts = {}) {
               }
             }
             audioMetrics = { contexts, running: maxRunning, peak: maxPeak, rms: maxRms };
+            if (maxRunning < 1) {
+              errors.push(`${lang}/${stopId}: AudioContext not running on listen stop (running=${maxRunning}).`);
+            } else if (!(maxRms >= 0.002)) {
+              errors.push(`${lang}/${stopId}: Audio too quiet on listen stop (rms=${maxRms}, expected >= 0.002).`);
+            } else if (!(maxPeak < 0.99)) {
+              errors.push(`${lang}/${stopId}: Audio clipping on listen stop (peak=${maxPeak}, expected < 0.99).`);
+            }
           } else {
             await driver.page.evaluate((dt) => window.__GAME__?.step?.(dt), durationSec);
             await sleep(35);
           }
 
           const buffer = await driver.page.screenshot({ type: 'png' });
-          const stats = await driver.frameStats();
+          const stats = await driver.frameStatsFromBuffer(buffer);
           const snap = await driver.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
           frames.push({ buffer, label: `[${lang}] ${stop.label || stopId} (${snap?.mode ?? 'ok'})` });
 

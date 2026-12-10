@@ -14,6 +14,8 @@ export * from './core/registry.ts';
 export * from './core/save.ts';
 export * from './core/juice.ts';
 export * from './core/harness-bridge.ts';
+export * from './assets/deferred-stream.ts';
+export * from './assets/asset-loader.ts';
 export * from './audio/sfx-presets.ts';
 export * from './audio/audio-director.ts';
 export * from './input/input-manager.ts';

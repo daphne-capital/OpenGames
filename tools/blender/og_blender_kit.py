@@ -133,8 +133,7 @@ def add_bevel_and_normals(obj, width: float = 0.03, segments: int = 2):
         wn = obj.modifiers.new(name="OG_WeightedNormal", type="WEIGHTED_NORMAL")
         wn.keep_sharp = True
     for child in getattr(obj, "children", ()):
-        if child.type == "MESH":
-            add_bevel_and_normals(child, width=width, segments=segments)
+        add_bevel_and_normals(child, width=width, segments=segments)
     return obj
 
 

@@ -295,6 +295,7 @@ export function createProg2D(gl: WebGL2RenderingContext, vertSrc: string, fragSr
 export function allocFbo2D(gl: WebGL2RenderingContext, w: number, h: number, hdr: boolean): FboTarget2D | null {
   const tex = gl.createTexture(), fbo = gl.createFramebuffer();
   if (!tex || !fbo) return null;
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);

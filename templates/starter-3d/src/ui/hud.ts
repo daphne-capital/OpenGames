@@ -12,7 +12,7 @@ const HUD_CSS = `
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace;
   color: #e2e8f0;
   pointer-events: none;
 }
@@ -33,8 +33,8 @@ const HUD_CSS = `
   gap: 3px;
 }
 .s3d-lbl {
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 14px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #7dd3fc;
 }
@@ -98,9 +98,9 @@ const HUD_CSS = `
   background: rgba(8, 15, 30, 0.82);
   color: #e0f2fe;
   border-radius: 8px;
-  width: 34px;
-  height: 34px;
-  font: 700 13px ui-monospace, monospace;
+  width: 36px;
+  height: 36px;
+  font: 700 14px ui-monospace, monospace;
 }
 .s3d-btn:hover {
   border-color: #7dd3fc;
@@ -149,11 +149,11 @@ export function mountStarterHud3D(ctx: HudMountContext): BespokeHudHandle<Starte
   // Center/Right telemetry cluster: Score + Sector Wave + Quick Controls
   const scoreVal = el('span', 's3d-val', '0000');
   const scoreStat = el('div', 's3d-stat');
-  scoreStat.append(el('span', 's3d-lbl', 'Flux Score'), scoreVal);
+  scoreStat.append(el('span', 's3d-lbl', ctx.t('score')), scoreVal);
 
   const waveVal = el('span', 's3d-val', '01');
   const waveStat = el('div', 's3d-stat');
-  waveStat.append(el('span', 's3d-lbl', 'Sector'), waveVal);
+  waveStat.append(el('span', 's3d-lbl', ctx.t('wave')), waveVal);
 
   const settingsBtn = el('button', 's3d-btn', '⚙');
   settingsBtn.type = 'button';
@@ -212,6 +212,7 @@ export function mountStarterHud3D(ctx: HudMountContext): BespokeHudHandle<Starte
     },
     dispose(): void {
       root.remove();
+      styleEl?.remove();
     },
   };
 }

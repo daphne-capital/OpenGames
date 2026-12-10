@@ -17,8 +17,11 @@ export {
 
 export {
   applyPreset3D,
+  buildProceduralEnvMap3D,
   getPreset3DConfig,
   PRESET_RIG_NAME,
+  PRESET_KEY_LIGHT_NAME,
+  type ApplyPreset3DOptions,
   type Preset3DConfig,
 } from './render3d/presets3d.ts';
 
@@ -47,6 +50,17 @@ export {
   type NormalizedGlbAsset,
   type HitFlashBinding,
 } from './render3d/gltf3d.ts';
+
+export {
+  createAnimationController3D,
+  type AnimationController3D,
+  type PlayAnimationOptions3D,
+} from './render3d/animation3d.ts';
+
+export {
+  createInstancedGlbBatch,
+  type InstancedGlbBatch,
+} from './render3d/instanced-glb.ts';
 
 export {
   loadTexture3D,

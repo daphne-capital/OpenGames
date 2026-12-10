@@ -167,9 +167,10 @@ function defaultHtmlShell(title) {
  * @param {{ dev?: boolean, split?: boolean, out?: string, updateCatalog?: boolean }} [opts]
  */
 export async function buildGame(slug, opts = {}) {
-  const canonical = resolveGame(slug);
-  const dir = path.join(GAMES_DIR, canonical);
-  const meta = readGameJson(canonical) ?? { id: canonical, title: canonical };
+  const gamesDir = opts.gamesDir ? path.resolve(ROOT, String(opts.gamesDir)) : GAMES_DIR;
+  const canonical = resolveGame(slug, gamesDir);
+  const dir = path.join(gamesDir, canonical);
+  const meta = readGameJson(canonical, gamesDir) ?? { id: canonical, title: canonical };
   const dev = Boolean(opts.dev);
   const split = Boolean(opts.split);
   const relOut = opts.out ? String(opts.out) : path.join('dist', 'index.html');
@@ -190,7 +191,7 @@ export async function buildGame(slug, opts = {}) {
     '.glsl': 'text', '.wgsl': 'text', '.vert': 'text', '.frag': 'text', '.svg': 'text',
     '.png': assetMode, '.jpg': assetMode, '.jpeg': assetMode, '.webp': assetMode, '.gif': assetMode,
     '.ogg': assetMode, '.mp3': assetMode, '.wav': assetMode, '.glb': assetMode,
-    '.woff2': assetMode, '.ttf': assetMode,
+    '.woff2': assetMode, '.woff': assetMode, '.ttf': assetMode, '.avif': assetMode,
   };
 
   fs.mkdirSync(outDir, { recursive: true });
@@ -234,7 +235,9 @@ export async function buildGame(slug, opts = {}) {
   let html = fs.existsSync(customHtmlPath) ? fs.readFileSync(customHtmlPath, 'utf8') : defaultHtmlShell(meta.title || canonical);
 
   if (fs.existsSync(customHtmlPath)) {
-    html = html.replace(/<script\b[^>]*\bsrc=["'][^"']*main\.[tj]s["'][^>]*>\s*<\/script>/gi, '');
+    const entryBase = path.basename(entryRel).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const entryScriptRe = new RegExp(`<script\\b[^>]*\\bsrc=["'][^"']*(?:${entryBase}|main\\.[tj]s)["'][^>]*>\\s*<\\/script>`, 'gi');
+    html = html.replace(entryScriptRe, '');
     html = html.replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, (tag) => {
       const hrefMatch = /\bhref=["']([^"']+)["']/i.exec(tag);
       if (!hrefMatch || /^(?:https?:|\/\/)/i.test(hrefMatch[1])) return '';
@@ -245,7 +248,8 @@ export async function buildGame(slug, opts = {}) {
   }
 
   const { blocksHtml, descriptors } = buildProgressiveDataBlocks(dir, meta);
-  const reserveBytes = Math.max(512, descriptors.length * 256 + 128);
+  const estManifestLen = descriptors.reduce((acc, d) => acc + d.id.length + d.mime.length + 140, 128);
+  const reserveBytes = Math.max(512, estManifestLen + 256);
   const placeholder = `__OG_MANIFEST_${'X'.repeat(reserveBytes)}__`;
 
   const headInjections = [];

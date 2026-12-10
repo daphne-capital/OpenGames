@@ -4,96 +4,91 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import ts from 'typescript';
 import { ROOT, GAMES_DIR, listGames, resolveGame, readGameJson, parseArgs, emitResult, failResult, isMainModule } from './lib/cli.mjs';
 
 export const WARN_LINES = 750;
 export const MAX_LINES = 900;
 
 /**
- * Strip JS/TS comments and string literal text while preserving exact line numbers (`\n` 1:1).
- * Keeps expressions inside template literal `${ ... }` blocks intact for scanning, and collects comments.
+ * Strip JS/TS comments and string literal text via TypeScript's lexical scanner while preserving
+ * exact line numbers (`\n` 1:1) and handling regex literals + template `${ ... }` expressions safely.
  * @param {string} source
  * @returns {{ stripped: string, comments: { line: number, text: string }[] }}
  */
 export function stripCommentsAndStrings(source) {
-  const n = source.length;
-  const out = new Array(n);
+  const out = source.split('');
   /** @type {{ line: number, text: string }[]} */
   const comments = [];
-  /** @type {number[]} */
-  const templateBraceStack = [];
-  let state = 'code'; // 'code' | 'single' | 'double' | 'template' | 'lineComment' | 'blockComment'
-  let line = 1;
-  let commentStartLine = 1;
-  let commentBuf = '';
+  const lineStarts = [0];
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] === '\n') lineStarts.push(i + 1);
+  }
+  const lineAt = (pos) => {
+    let lo = 0, hi = lineStarts.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (lineStarts[mid] <= pos) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return Math.max(1, hi + 1);
+  };
+  const blankSpan = (start, end) => {
+    for (let i = start; i < end && i < out.length; i++) {
+      if (out[i] !== '\n' && out[i] !== '\r') out[i] = ' ';
+    }
+  };
 
-  for (let i = 0; i < n; i++) {
-    const ch = source[i];
-    const next = i + 1 < n ? source[i + 1] : '';
-    const isNewline = ch === '\n';
-    const preserve = ch === '\n' || ch === '\r' ? ch : ' ';
-
-    if (state === 'code') {
-      if (ch === '/' && next === '/') {
-        state = 'lineComment'; commentStartLine = line; commentBuf = '';
-        out[i] = ' '; out[i + 1] = ' '; i++; continue;
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, source);
+  const templateBraceDepths = [];
+  let token = scanner.scan();
+  while (token !== ts.SyntaxKind.EndOfFileToken) {
+    const start = scanner.getTokenPos();
+    const end = scanner.getTextPos();
+    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
+      const raw = source.slice(start, end);
+      const inner = token === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, raw.endsWith('*/') ? -2 : undefined);
+      comments.push({ line: lineAt(start), text: inner });
+      blankSpan(start, end);
+    } else if (
+      token === ts.SyntaxKind.StringLiteral ||
+      token === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      token === ts.SyntaxKind.RegularExpressionLiteral
+    ) {
+      blankSpan(start, end);
+    } else if (token === ts.SyntaxKind.TemplateHead) {
+      blankSpan(start, end);
+      templateBraceDepths.push(1);
+    } else if (token === ts.SyntaxKind.OpenBraceToken && templateBraceDepths.length > 0) {
+      templateBraceDepths[templateBraceDepths.length - 1]++;
+    } else if (token === ts.SyntaxKind.CloseBraceToken && templateBraceDepths.length > 0) {
+      if (--templateBraceDepths[templateBraceDepths.length - 1] === 0) {
+        templateBraceDepths.pop();
+        token = scanner.reScanTemplateToken(false);
+        blankSpan(scanner.getTokenPos(), scanner.getTextPos());
+        if (token === ts.SyntaxKind.TemplateMiddle) templateBraceDepths.push(1);
       }
-      if (ch === '/' && next === '*') {
-        state = 'blockComment'; commentStartLine = line; commentBuf = '';
-        out[i] = ' '; out[i + 1] = ' '; i++; continue;
-      }
-      if (ch === "'") { state = 'single'; out[i] = ' '; continue; }
-      if (ch === '"') { state = 'double'; out[i] = ' '; continue; }
-      if (ch === '`') { state = 'template'; out[i] = ' '; continue; }
-      if (templateBraceStack.length > 0) {
-        if (ch === '{') templateBraceStack[templateBraceStack.length - 1]++;
-        else if (ch === '}') {
-          if (--templateBraceStack[templateBraceStack.length - 1] === 0) {
-            templateBraceStack.pop(); state = 'template'; out[i] = ' '; continue;
-          }
+    } else if (token === ts.SyntaxKind.SlashToken || token === ts.SyntaxKind.SlashEqualsToken) {
+      // Allow TS scanner to distinguish regex literals after expression-leading punctuation/keywords
+      const prevCode = out.slice(Math.max(0, start - 32), start).join('').trimEnd();
+      const canStartRegex =
+        prevCode.length === 0 ||
+        /[(=,:[!&|?{};\n]$/.test(prevCode) ||
+        /\b(?:return|throw|case|in|of|typeof|void|delete|yield|await)$/.test(prevCode);
+      if (canStartRegex) {
+        const reTok = scanner.reScanSlashToken();
+        if (reTok === ts.SyntaxKind.RegularExpressionLiteral) {
+          blankSpan(scanner.getTokenPos(), scanner.getTextPos());
         }
       }
-      out[i] = ch;
-    } else if (state === 'lineComment') {
-      if (ch === '\n' || ch === '\r') { comments.push({ line: commentStartLine, text: commentBuf }); state = 'code'; out[i] = ch; }
-      else { commentBuf += ch; out[i] = ' '; }
-    } else if (state === 'blockComment') {
-      if (ch === '*' && next === '/') {
-        comments.push({ line: commentStartLine, text: commentBuf }); state = 'code';
-        out[i] = ' '; out[i + 1] = ' '; i++; continue;
-      }
-      commentBuf += ch; out[i] = preserve;
-    } else if (state === 'single' || state === 'double') {
-      const quote = state === 'single' ? "'" : '"';
-      out[i] = preserve;
-      if (ch === '\\' && i + 1 < n) {
-        i++; out[i] = source[i] === '\n' || source[i] === '\r' ? source[i] : ' ';
-        if (source[i] === '\n') line++; continue;
-      }
-      if (ch === quote || ch === '\n') state = 'code';
-    } else if (state === 'template') {
-      out[i] = preserve;
-      if (ch === '\\' && i + 1 < n) {
-        i++; out[i] = source[i] === '\n' || source[i] === '\r' ? source[i] : ' ';
-        if (source[i] === '\n') line++; continue;
-      }
-      if (ch === '$' && next === '{') {
-        templateBraceStack.push(1); state = 'code'; out[i] = ' '; out[i + 1] = ' '; i++; continue;
-      }
-      if (ch === '`') state = 'code';
     }
-
-    if (isNewline) line++;
-  }
-
-  if (state === 'lineComment' || state === 'blockComment') {
-    comments.push({ line: commentStartLine, text: commentBuf });
+    token = scanner.scan();
   }
   return { stripped: out.join(''), comments };
 }
 
 const GLOBAL_RULES = [
-  { code: 'NO_ANY_TYPE', re: /(?:[:<]\s*any\b|\bas\s+any\b|\bany\s*\[\])/, msg: 'Forbidden `any` type usage', fix: 'Replace `any` with explicit interfaces, generics, or `unknown` with narrowing.' },
+  { code: 'NO_ANY_TYPE', re: /(?:[:<,|&]\s*any\b|=>\s*any\b|\bas\s+any\b|\bany\s*\[\])/, msg: 'Forbidden `any` type usage', fix: 'Replace `any` with explicit interfaces, generics, or `unknown` with narrowing.' },
   { code: 'NO_DEBUGGER', re: /\bdebugger\b/, msg: 'Forbidden `debugger` statement', fix: 'Remove `debugger` statements before committing or building.' },
   { code: 'NO_MODAL_DIALOG', re: /\b(?:alert|confirm|prompt)\s*\(/, msg: 'Forbidden browser modal dialog (`alert`/`confirm`/`prompt`)', fix: 'Render in-canvas/overlay UI states instead of blocking browser dialogs.' },
 ];
@@ -101,7 +96,7 @@ const GLOBAL_RULES = [
 const PURE_SIM_RULES = [
   { code: 'PURE_SIM_NO_MATH_RANDOM', re: /\bMath\.random\b/, msg: 'Forbidden `Math.random` in pure simulation/content module', fix: 'Use deterministic `ctx.rng.next()`, `ctx.rng.range()`, or `ctx.rng.int()`.' },
   { code: 'PURE_SIM_NO_WALL_CLOCK', re: /(?:\bDate\.now\b|\bnew\s+Date\b|\bperformance\.now\b)/, msg: 'Forbidden wall-clock timer in pure simulation/content module', fix: 'Use deterministic simulation tick counters (`ctx.tick` and `ctx.time`).' },
-  { code: 'PURE_SIM_NO_BROWSER_GLOBAL', re: /\b(?:window|document|localStorage|sessionStorage|requestAnimationFrame|cancelAnimationFrame)\b/, msg: 'Forbidden DOM/browser global in pure simulation/content module', fix: 'Move DOM, storage, and rendering code out of `src/sim/` and `src/content/`.' },
+  { code: 'PURE_SIM_NO_BROWSER_GLOBAL', re: /\b(?:window|document|globalThis|self|localStorage|sessionStorage|requestAnimationFrame|cancelAnimationFrame|setTimeout|setInterval|fetch|XMLHttpRequest|AudioContext|navigator|crypto)\b/, msg: 'Forbidden DOM/browser global in pure simulation/content module', fix: 'Move DOM, storage, timers, and rendering code out of `src/sim/` and `src/content/`.' },
 ];
 
 const FORBIDDEN_SIM_IMPORT_SPEC = /^(?:@engine\/(?:2d|3d|render|render2d|render3d|audio|ui)(?:\/|$)|.*(?:^|\/)(?:render|renderer|audio|ui)(?:\/|\.[mc]?[tj]s|$))/;
@@ -109,14 +104,13 @@ const FORBIDDEN_SIM_IMPORT_SPEC = /^(?:@engine\/(?:2d|3d|render|render2d|render3
 function findForbiddenSimImports(rawSource, strippedSource) {
   /** @type {{ line: number, spec: string }[]} */
   const hits = [];
-  const importRe = /\b(?:import|export)\s+([\s\S]*?)\s+from\s*(['"`])([^'"`]+)\2|\bimport\s*\(\s*(['"`])([^'"`]+)\4\s*\)/g;
+  const importRe = /\b(?:import|export)\s+([\s\S]*?)\s+from\s*(['"`])([^'"`]+)\2|\bimport\s*(['"`])([^'"`]+)\4|\b(?:import|require)\s*\(\s*(['"`])([^'"`]+)\6\s*\)/g;
   let m;
   while ((m = importRe.exec(rawSource)) !== null) {
     const idx = m.index;
-    // Skip matches whose `import`/`export` keyword was inside a comment or string
-    if (!/\b(?:import|export)\b/.test(strippedSource.slice(idx, idx + 8))) continue;
+    if (!/\b(?:import|export|require)\b/.test(strippedSource.slice(idx, idx + 8))) continue;
     const clause = (m[1] || '').trim();
-    const spec = (m[3] || m[5] || '').trim();
+    const spec = (m[3] || m[5] || m[7] || '').trim();
     if (!spec || !FORBIDDEN_SIM_IMPORT_SPEC.test(spec)) continue;
     if (/^type\b/.test(clause)) continue;
     if (clause.startsWith('{') && clause.endsWith('}')) {
@@ -359,7 +353,10 @@ function main() {
       emitResult(report, isJson, (d) => `[audit] Passed root tsconfig + ${d.gamesCount} game(s).`);
       return;
     }
-    const res = auditGame(args._[0]);
+    const res = auditGame(args._[0], GAMES_DIR, {
+      ...(typeof args.quality === 'string' ? { quality: args.quality } : {}),
+      skipTsc: Boolean(args['skip-tsc'] || args.skipTsc),
+    });
     if (!res.ok) {
       failResult('AUDIT_FAILED', `Audit failed for "${res.slug}" (${res.violations.length} violation(s)).`, res.violations[0]?.suggestedFix || '', res, isJson);
     }

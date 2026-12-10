@@ -35,6 +35,13 @@ export interface Preset3DConfig {
 }
 
 export const PRESET_RIG_NAME = '__og_preset3d_rig';
+export const PRESET_KEY_LIGHT_NAME = '__og_preset3d_key';
+
+export interface ApplyPreset3DOptions {
+  readonly sky?: boolean;
+  readonly horizon?: boolean;
+  readonly ground?: boolean;
+}
 
 const PRESET_CONFIGS: Readonly<Record<VisualPresetId, Preset3DConfig>> = {
   'neon-cyber': {
@@ -280,7 +287,52 @@ function buildTexturedTerrainFloor(cfg: Preset3DConfig, seed: number): THREE.Mes
   return ground;
 }
 
-export function applyPreset3D(scene: THREE.Scene, presetId: VisualPresetId): Preset3DConfig {
+export function buildProceduralEnvMap3D(
+  renderer: THREE.WebGLRenderer,
+  presetId: VisualPresetId,
+): THREE.Texture | null {
+  try {
+    const cfg = PRESET_CONFIGS[presetId];
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(cfg.bgHex);
+
+    const skyDome = buildAtmosphericSkyDome(cfg);
+    envScene.add(skyDome);
+
+    // Emissive studio reflection cards matching key + rim + zenith so metallic PBR pops
+    const cardGeo = new THREE.PlaneGeometry(18, 12);
+    const keyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(cfg.keyHex).multiplyScalar(2.4), side: THREE.DoubleSide });
+    const keyCard = new THREE.Mesh(cardGeo, keyMat);
+    keyCard.position.set(cfg.keyPos[0] * 0.45, cfg.keyPos[1] * 0.45, cfg.keyPos[2] * 0.45);
+    keyCard.lookAt(0, 0, 0);
+    envScene.add(keyCard);
+
+    const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(cfg.rimHex).multiplyScalar(1.9), side: THREE.DoubleSide });
+    const rimCard = new THREE.Mesh(cardGeo, rimMat);
+    rimCard.position.set(cfg.rimPos[0] * 0.45, cfg.rimPos[1] * 0.45, cfg.rimPos[2] * 0.45);
+    rimCard.lookAt(0, 0, 0);
+    envScene.add(rimCard);
+
+    const rt = pmrem.fromScene(envScene, 0.04);
+    pmrem.dispose();
+    skyDome.geometry.dispose();
+    (skyDome.material as THREE.Material).dispose();
+    cardGeo.dispose();
+    keyMat.dispose();
+    rimMat.dispose();
+    return rt.texture;
+  } catch {
+    return null;
+  }
+}
+
+export function applyPreset3D(
+  scene: THREE.Scene,
+  presetId: VisualPresetId,
+  opts?: ApplyPreset3DOptions,
+): Preset3DConfig {
   const existing = scene.getObjectByName(PRESET_RIG_NAME);
   if (existing) {
     scene.remove(existing);
@@ -301,6 +353,7 @@ export function applyPreset3D(scene: THREE.Scene, presetId: VisualPresetId): Pre
   rig.add(hemi);
 
   const key = new THREE.DirectionalLight(cfg.keyHex, cfg.keyIntensity);
+  key.name = PRESET_KEY_LIGHT_NAME;
   key.position.set(cfg.keyPos[0], cfg.keyPos[1], cfg.keyPos[2]);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -314,10 +367,12 @@ export function applyPreset3D(scene: THREE.Scene, presetId: VisualPresetId): Pre
   rim.position.set(cfg.rimPos[0], cfg.rimPos[1], cfg.rimPos[2]);
   rig.add(rim);
 
-  rig.add(buildAtmosphericSkyDome(cfg));
-  if (cfg.starCount > 0) rig.add(buildStarfield(cfg.starCount, cfg.starOpacity, seed));
-  rig.add(buildParallaxHorizon(cfg, seed));
-  rig.add(buildTexturedTerrainFloor(cfg, seed));
+  if (opts?.sky !== false) {
+    rig.add(buildAtmosphericSkyDome(cfg));
+    if (cfg.starCount > 0) rig.add(buildStarfield(cfg.starCount, cfg.starOpacity, seed));
+  }
+  if (opts?.horizon !== false) rig.add(buildParallaxHorizon(cfg, seed));
+  if (opts?.ground !== false) rig.add(buildTexturedTerrainFloor(cfg, seed));
 
   scene.add(rig);
   return cfg;

@@ -30,6 +30,7 @@ export interface HeadlessSimOptions {
   readonly steps?: number;
   readonly seed?: number;
   readonly useBot?: boolean;
+  readonly skill?: number;
   readonly fuzz?: boolean;
   readonly godMode?: boolean;
   readonly scene?: string;
@@ -67,6 +68,9 @@ export function createHeadlessRunner<TWorld, TAction extends string, TEvent, TRe
   const seed = (opts?.seed ?? 1) >>> 0;
   const godMode = Boolean(opts?.godMode);
   const useBot = Boolean(opts?.useBot);
+  const botSkill = opts?.skill !== undefined && Number.isFinite(opts.skill)
+    ? Math.max(0, Math.min(1, opts.skill))
+    : 1;
   const fuzz = Boolean(opts?.fuzz);
   const tickRate = cartridge.meta.tickRate ?? 60;
   const dt = 1 / tickRate;
@@ -106,7 +110,7 @@ export function createHeadlessRunner<TWorld, TAction extends string, TEvent, TRe
     for (let s = 0; s < total; s++) {
       const stepTime = tick * dt;
       if (useBot && cartridge.botInput !== undefined) {
-        cartridge.botInput(world, input, { rng: botRng, tick, time: stepTime, skill: 1 });
+        cartridge.botInput(world, input, { rng: botRng, tick, time: stepTime, skill: botSkill });
       }
       if (fuzz) {
         input.applyFuzz(fuzzRng);

@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import type { GameMeta, QualityTier, RenderFrameContext, VisualMetrics, VisualPresetId } from '../core/types.ts';
-import { applyPreset3D } from './presets3d.ts';
+import {
+  applyPreset3D,
+  buildProceduralEnvMap3D,
+  getPreset3DConfig,
+  PRESET_KEY_LIGHT_NAME,
+  type ApplyPreset3DOptions,
+} from './presets3d.ts';
 import { createPostPipeline3D, type PostPipeline3D } from './post3d.ts';
 import { createBurstParticles3D, disposeObject3D, warmupStage3D, type BurstParticles3D } from './kit3d.ts';
+import { clearProceduralPbrCache } from './materials3d.ts';
 import { computeSceneVisualMetrics3D, type SceneMetricsOptions3D } from './metrics3d.ts';
 import { TacticalOverlay3D, type WorldPoint3D } from './overlay2d.ts';
 import { minQualityTier, QualityGovernor } from './quality-governor.ts';
@@ -17,8 +24,9 @@ export interface Stage3D {
   readonly overlay: TacticalOverlay3D;
   readonly particles: BurstParticles3D;
   readonly governor: QualityGovernor;
-  usePreset(preset: VisualPresetId): void;
+  usePreset(preset: VisualPresetId, opts?: ApplyPreset3DOptions): void;
   setCameraLookAt(pos: WorldPoint3D, target: WorldPoint3D): void;
+  focusShadows(target: WorldPoint3D, radius?: number): void;
   setHeroObject(obj: THREE.Object3D | null): void;
   getVisualMetrics(): Partial<VisualMetrics>;
   warmup(): void;
@@ -62,7 +70,21 @@ export function createStage3D(
 
   let currentPreset: VisualPresetId = meta?.preset ?? 'orbital-hdr';
   let lastFramePreset: VisualPresetId | null = meta?.preset ?? null;
+  let currentEnvMap: THREE.Texture | null = null;
+  const applyEnvForPreset = (preset: VisualPresetId): void => {
+    const nextEnv = buildProceduralEnvMap3D(renderer, preset);
+    if (currentEnvMap) currentEnvMap.dispose();
+    currentEnvMap = nextEnv;
+    scene.environment = nextEnv;
+  };
   applyPreset3D(scene, currentPreset);
+  applyEnvForPreset(currentPreset);
+
+  let contextLost = false;
+  const onContextLost = (e: Event): void => { e.preventDefault(); contextLost = true; };
+  const onContextRestored = (): void => { contextLost = false; applyEnvForPreset(currentPreset); };
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
 
   const rawParticles = createBurstParticles3D(512);
   scene.add(rawParticles.object);
@@ -96,8 +118,10 @@ export function createStage3D(
   renderer.setSize(curW, curH, false);
   post.setSize(curW, curH, curDpr);
 
+  let lastRequestedQuality: QualityTier = meta?.quality === 'prototype' ? 'high' : 'high';
   let heroObject: THREE.Object3D | null = null;
   let lastMetrics: Partial<VisualMetrics> | null = null;
+  let lastRenderedTriangles = 0;
   let lastRealTime = -1;
   let frameDtSec = 1 / 60;
   let inFrame = false;
@@ -129,10 +153,24 @@ export function createStage3D(
     shakeApplied = false;
   }
 
-  function usePreset(preset: VisualPresetId): void {
+  function usePreset(preset: VisualPresetId, opts?: ApplyPreset3DOptions): void {
     currentPreset = preset;
-    applyPreset3D(scene, preset);
+    applyPreset3D(scene, preset, opts);
+    applyEnvForPreset(preset);
     post.applyPreset(preset);
+  }
+
+  function focusShadows(target: WorldPoint3D, radius = 36): void {
+    const key = scene.getObjectByName(PRESET_KEY_LIGHT_NAME);
+    if (!(key instanceof THREE.DirectionalLight)) return;
+    const cfg = getPreset3DConfig(currentPreset);
+    key.position.set(target.x + cfg.keyPos[0], target.y + cfg.keyPos[1], target.z + cfg.keyPos[2]);
+    key.target.position.set(target.x, target.y, target.z);
+    if (!key.target.parent) scene.add(key.target);
+    const r = Math.max(8, radius);
+    const sc = key.shadow.camera;
+    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r;
+    sc.updateProjectionMatrix();
   }
 
   function setCameraLookAt(pos: WorldPoint3D, target: WorldPoint3D): void {
@@ -149,11 +187,12 @@ export function createStage3D(
 
   function getVisualMetrics(): Partial<VisualMetrics> {
     if (lastMetrics) return lastMetrics;
-    return computeSceneVisualMetrics3D(scene, camera, curW, curH, {
+    lastMetrics = computeSceneVisualMetrics3D(scene, camera, curW, curH, {
       heroObject,
-      renderedTriangles: renderer.info.render.triangles,
+      renderedTriangles: lastRenderedTriangles || renderer.info.render.triangles,
       bloom: post.getBloomSettings(),
     });
+    return lastMetrics;
   }
 
   function warmup(): void {
@@ -170,6 +209,10 @@ export function createStage3D(
     frameDtSec = Math.min(0.1, Math.max(0.001, rawDelta));
     lastRealTime = frame.realTime;
 
+    if (frame.quality !== lastRequestedQuality) {
+      lastRequestedQuality = frame.quality;
+      governor.setTier(frame.quality);
+    }
     const snap = governor.stepFrame(frameDtSec * 1000);
     const effectiveTier: QualityTier = snap.isDev
       ? frame.quality
@@ -210,26 +253,23 @@ export function createStage3D(
       rawParticles.step(frameDtSec);
     }
 
-    renderer.info.reset();
-    post.render(frameDtSec);
-
-    lastMetrics = computeSceneVisualMetrics3D(scene, camera, curW, curH, {
-      heroObject,
-      renderedTriangles: renderer.info.render.triangles,
-      bloom: post.getBloomSettings(),
-    });
+    if (!contextLost) {
+      renderer.info.reset();
+      post.render(frameDtSec);
+      lastRenderedTriangles = renderer.info.render.triangles;
+    }
+    lastMetrics = null;
 
     const rawFlash = frame.juice.getScreenFlash();
-    const flash = frame.reducedMotion
-      ? { colorHex: rawFlash.colorHex, alpha: rawFlash.alpha * 0.25 }
-      : rawFlash;
-    overlay.flush(camera, frameDtSec, frame.hudVisible, flash);
+    overlay.flush(camera, frameDtSec, frame.hudVisible, rawFlash);
 
     undoShake();
     inFrame = false;
   }
 
   function dispose(): void {
+    canvas.removeEventListener('webglcontextlost', onContextLost);
+    canvas.removeEventListener('webglcontextrestored', onContextRestored);
     undoShake();
     inFrame = false;
     heroObject = null;
@@ -237,7 +277,13 @@ export function createStage3D(
     overlay.clearPopups();
     rawParticles.dispose();
     post.dispose();
+    if (currentEnvMap) {
+      currentEnvMap.dispose();
+      currentEnvMap = null;
+    }
+    scene.environment = null;
     disposeObject3D(scene);
+    clearProceduralPbrCache();
     renderer.dispose();
   }
 
@@ -251,6 +297,7 @@ export function createStage3D(
     governor,
     usePreset,
     setCameraLookAt,
+    focusShadows,
     setHeroObject,
     getVisualMetrics,
     warmup,

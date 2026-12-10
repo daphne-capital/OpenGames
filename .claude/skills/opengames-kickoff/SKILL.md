@@ -39,10 +39,11 @@ When major axes (`game`, `style`, or `gameplay`) are left open, ask **only the u
 - In plain-text terminals without a question tool, print the **4-Line Quick Blueprint Card** accepting shorthand replies like `1a 2a 3a 4a 5a` (or `1a 2c 3a 4a` / `defaults`):
 
 ```text
-Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a 5a`) or `defaults`:
+Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a`) or `defaults`:
 1. Dimension & Camera: (a*) 2D top-down arena  (b) 2D side-view platformer  (c) 3D isometric tactical  (d) 3D chase/flight
 2. Genre & Visuals:    (a*) Swarm Action [neon-cyber]  (b) Platformer [sunny-stylized]  (c) Defense [tactical-clean]  (d) Puzzle [retro-crt]  (e) Space [orbital-hdr]
-3. Controls, Music & Target: (4a*) Universal + arcade-drive  (4b) One-Hand + cozy-chiptune  (4c) Precision + synthwave-pulse  |  (5a*) Demo [polished]  (5b) Production [Stages 1-4]
+3. Controls & Music:   (a*) Universal + arcade-drive  (b) One-Hand + cozy-chiptune  (c) Precision + synthwave-pulse
+4. Scope & Quality:    (a*) Demo [polished]  (b) Production [Stages 1-4]  (c) Flagship [Blender/PBR]
 ```
 
 ### Full 5-Question Axis Options

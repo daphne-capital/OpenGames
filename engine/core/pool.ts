@@ -15,6 +15,7 @@ export interface PoolOptions<T> {
 export class Pool<T> {
   private readonly items: T[] = [];
   private readonly indexMap = new Map<T, number>();
+  private readonly iterScratch: T[] = [];
   private readonly createFn: () => T;
   private readonly resetFn: ((item: T) => void) | undefined;
   private readonly autoGrow: boolean;
@@ -130,16 +131,22 @@ export class Pool<T> {
   }
 
   forEachActive(callback: (item: T, index: number) => void): void {
-    let i = 0;
+    const snapLen = this.activeLen;
+    if (snapLen === 0) return;
+    this.iterScratch.length = snapLen;
+    for (let i = 0; i < snapLen; i++) {
+      this.iterScratch[i] = this.items[i]!;
+    }
     let visited = 0;
-    while (i < this.activeLen) {
-      const current = this.items[i]!;
-      callback(current, visited);
-      visited += 1;
-      if (this.items[i] === current) {
-        i += 1;
+    for (let i = 0; i < snapLen; i++) {
+      const current = this.iterScratch[i]!;
+      const curIdx = this.indexMap.get(current);
+      if (curIdx !== undefined && curIdx < this.activeLen) {
+        callback(current, visited);
+        visited += 1;
       }
     }
+    this.iterScratch.length = 0;
   }
 }
 

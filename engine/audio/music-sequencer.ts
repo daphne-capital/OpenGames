@@ -95,12 +95,13 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     }
     const o1 = pad1;
     const o2 = pad2;
+    const pg = padGain;
     pad1 = null;
     pad2 = null;
     padGain = null;
-    if (o1 || o2) {
+    if (o1 || o2 || pg) {
       setTimeout(() => {
-        try { o1?.stop(); o2?.stop(); o1?.disconnect(); o2?.disconnect(); } catch { /* noop */ }
+        try { o1?.stop(); o2?.stop(); o1?.disconnect(); o2?.disconnect(); pg?.disconnect(); } catch { /* noop */ }
       }, 140);
     }
   };
@@ -143,6 +144,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     osc.connect(g);
     g.connect(filter);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(t);
     osc.stop(t + dur + 0.01);
   };
@@ -157,6 +159,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     osc.connect(g);
     g.connect(filter);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(t);
     osc.stop(t + 0.12);
   };
@@ -172,6 +175,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     src.connect(hp);
     hp.connect(g);
     g.connect(outGain);
+    src.onended = () => { src.disconnect(); hp.disconnect(); g.disconnect(); };
     src.start(t);
   };
 

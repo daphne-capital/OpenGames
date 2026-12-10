@@ -187,6 +187,97 @@ export function raycastSphere3D(
   };
 }
 
+export interface Capsule3D {
+  readonly ax: number;
+  readonly ay: number;
+  readonly az: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly bz: number;
+  readonly radius: number;
+}
+
+export function overlapCapsuleSphere3D(capsule: Capsule3D, sphere: Sphere3D): boolean {
+  const abx = capsule.bx - capsule.ax;
+  const aby = capsule.by - capsule.ay;
+  const abz = capsule.bz - capsule.az;
+  const abLenSq = abx * abx + aby * aby + abz * abz;
+  let t = 0;
+  if (abLenSq > 1e-12) {
+    t = clamp(
+      ((sphere.x - capsule.ax) * abx + (sphere.y - capsule.ay) * aby + (sphere.z - capsule.az) * abz) / abLenSq,
+      0,
+      1,
+    );
+  }
+  const cx = capsule.ax + abx * t;
+  const cy = capsule.ay + aby * t;
+  const cz = capsule.az + abz * t;
+  const dx = sphere.x - cx;
+  const dy = sphere.y - cy;
+  const dz = sphere.z - cz;
+  const r = Math.max(0, capsule.radius) + sphereRadius(sphere);
+  return dx * dx + dy * dy + dz * dz <= r * r;
+}
+
+export function raycastAABB3D(
+  origin: Vec3,
+  dir: Vec3,
+  box: AABB3D,
+  maxDist = Number.POSITIVE_INFINITY,
+): RaycastHit3D | null {
+  if (maxDist <= 0) return null;
+  const d = normalizeSafe3D(dir.x, dir.y, dir.z);
+  if (d.len === 0) return null;
+
+  let tMin = 0;
+  let tMax = maxDist;
+  let nx = 0;
+  let ny = 0;
+  let nz = 0;
+
+  const axes: readonly [number, number, number, number, number, number, number][] = [
+    [origin.x, d.x, box.minX, box.maxX, 1, 0, 0],
+    [origin.y, d.y, box.minY, box.maxY, 0, 1, 0],
+    [origin.z, d.z, box.minZ, box.maxZ, 0, 0, 1],
+  ];
+
+  for (const [o, dv, bMin, bMax, ax, ay, az] of axes) {
+    if (Math.abs(dv) < 1e-9) {
+      if (o < bMin || o > bMax) return null;
+      continue;
+    }
+    const inv = 1 / dv;
+    let t1 = (bMin - o) * inv;
+    let t2 = (bMax - o) * inv;
+    let sign = -1;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+      sign = 1;
+    }
+    if (t1 > tMin) {
+      tMin = t1;
+      nx = ax * sign;
+      ny = ay * sign;
+      nz = az * sign;
+    }
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return null;
+  }
+
+  return {
+    distance: tMin,
+    x: origin.x + d.x * tMin,
+    y: origin.y + d.y * tMin,
+    z: origin.z + d.z * tMin,
+    normalX: nx || -d.x,
+    normalY: ny || -d.y,
+    normalZ: nz || -d.z,
+  };
+}
+
 export function raycastPlaneY(
   origin: Vec3,
   dir: Vec3,

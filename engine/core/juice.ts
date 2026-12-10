@@ -14,6 +14,8 @@ export interface JuiceOptions {
   readonly maxShakePx?: number;
   readonly maxShakeAngleRad?: number;
   readonly traumaDecayPerSec?: number;
+  /** Global intensity multiplier (e.g. from `meta.tone` recipe `juiceScale`, clamped 0.25–2.0). */
+  readonly scale?: number;
 }
 
 interface EntityModifierState {
@@ -39,8 +41,10 @@ const ZERO_SCREEN_FLASH = Object.freeze({ colorHex: 0x000000, alpha: 0 });
 export function createJuice(opts?: JuiceOptions): JuiceInterface {
   let reducedMotion = Boolean(opts?.reducedMotion);
   const seed = (opts?.seed ?? 0x51a7e) >>> 0;
-  const maxShakePx = opts?.maxShakePx ?? 16;
-  const maxShakeAngleRad = opts?.maxShakeAngleRad ?? 0.06;
+  const rawScale = opts?.scale;
+  const scale = typeof rawScale === 'number' && Number.isFinite(rawScale) ? clamp(rawScale, 0.25, 2.0) : 1;
+  const maxShakePx = (opts?.maxShakePx ?? 16) * scale;
+  const maxShakeAngleRad = (opts?.maxShakeAngleRad ?? 0.06) * scale;
   const traumaDecay = opts?.traumaDecayPerSec ?? 1.8;
 
   let hitstopRemainingSec = 0;
@@ -73,7 +77,7 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
 
   function hitstop(durationMs: number): void {
     if (!Number.isFinite(durationMs) || durationMs <= 0) return;
-    const sec = durationMs / 1000;
+    const sec = (durationMs * scale) / 1000;
     if (sec > hitstopRemainingSec) {
       hitstopRemainingSec = sec;
     }
@@ -99,7 +103,7 @@ export function createJuice(opts?: JuiceOptions): JuiceInterface {
     if (!entityId || !Number.isFinite(durationMs) || durationMs <= 0) return;
     const sec = durationMs / 1000;
     const state = getOrCreateEntity(entityId);
-    const motionFactor = reducedMotion ? 0.35 : 1;
+    const motionFactor = (reducedMotion ? 0.35 : 1) * scale;
     state.startScaleX = lerp(1, scaleX, motionFactor);
     state.startScaleY = lerp(1, scaleY, motionFactor);
     state.squashRemainingSec = sec;

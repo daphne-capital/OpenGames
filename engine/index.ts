@@ -30,3 +30,4 @@ export * from './audio/audio-director.ts';
 export * from './input/input-manager.ts';
 export * from './ui/i18n.ts';
 export * from './ui/shell.ts';
+export { HUD_STYLE_CSS_TOKENS, applyHudStyleTokens, type HudStyleCssTokens } from './ui/theme.ts';

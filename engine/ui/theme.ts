@@ -1,4 +1,25 @@
+import type { HudStyleId } from '../core/matrix-axes.ts';
 import type { ShellThemeOverrides, VisualPresetId } from '../core/types.ts';
+
+export interface HudStyleCssTokens {
+  readonly radius: string;
+  readonly borderWidth: string;
+  readonly borderStyle: string;
+  readonly shadow: string;
+  readonly blur: string;
+}
+
+export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens>> = {
+  'cockpit-mfd': { radius: '3px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 20px rgba(0, 0, 0, 0.42)', blur: 'blur(10px)' },
+  'parchment-ribbon': { radius: '4px', borderWidth: '3px', borderStyle: 'double', shadow: '0 6px 16px rgba(24, 16, 8, 0.28)', blur: 'none' },
+  'minimal-floating': { radius: '12px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 2px 10px rgba(0, 0, 0, 0.18)', blur: 'blur(6px)' },
+  'arcade-marquee': { radius: '6px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 6px 20px var(--og-glow, rgba(0, 240, 255, 0.3))', blur: 'blur(8px)' },
+  'tactical-bezel': { radius: '4px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 6px 18px rgba(0, 0, 0, 0.36)', blur: 'blur(6px)' },
+  'pixel-frame': { radius: '0px', borderWidth: '2px', borderStyle: 'solid', shadow: '3px 3px 0 rgba(0, 0, 0, 0.55)', blur: 'none' },
+  'storybook-banner': { radius: '18px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 8px 20px rgba(32, 24, 16, 0.22)', blur: 'none' },
+  'diegetic-world': { radius: '999px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 4px 12px rgba(0, 0, 0, 0.22)', blur: 'blur(4px)' },
+  custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
+};
 
 export interface PresetThemeTokens {
   readonly accent: string;
@@ -275,6 +296,18 @@ export function applyVisualPreset(
   s.setProperty('--og-radius', t.radius);
   s.setProperty('--og-radius-sm', t.radiusSm);
   s.setProperty('--og-font', t.font);
+}
+
+export function applyHudStyleTokens(target: HTMLElement, hudStyle?: HudStyleId): void {
+  const id: HudStyleId = hudStyle && hudStyle in HUD_STYLE_CSS_TOKENS ? hudStyle : 'custom';
+  const tok = HUD_STYLE_CSS_TOKENS[id];
+  target.dataset['ogHudStyle'] = id;
+  const s = target.style;
+  s.setProperty('--og-hud-radius', tok.radius);
+  s.setProperty('--og-hud-border-width', tok.borderWidth);
+  s.setProperty('--og-hud-border-style', tok.borderStyle);
+  s.setProperty('--og-hud-shadow', tok.shadow);
+  s.setProperty('--og-hud-blur', tok.blur);
 }
 
 export function injectShellTheme(

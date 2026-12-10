@@ -15,12 +15,12 @@ const HUD_CSS = `
 }
 .s2d-panel {
   background: var(--og-surface, linear-gradient(155deg, rgba(11, 17, 30, 0.88), rgba(18, 28, 48, 0.78)));
-  border: 1px solid var(--og-border, rgba(125, 211, 252, 0.28));
+  border: var(--og-hud-border-width, 1px) var(--og-hud-border-style, solid) var(--og-border, rgba(125, 211, 252, 0.28));
   border-bottom: 2px solid var(--og-accent, rgba(56, 189, 248, 0.55));
-  border-radius: var(--og-radius-sm, 8px);
+  border-radius: var(--og-hud-radius, var(--og-radius-sm, 8px));
   padding: 8px 13px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(2, 6, 18, 0.35);
+  backdrop-filter: var(--og-hud-blur, blur(8px));
+  box-shadow: var(--og-hud-shadow, 0 6px 18px rgba(2, 6, 18, 0.35));
 }
 .s2d-left {
   display: flex;

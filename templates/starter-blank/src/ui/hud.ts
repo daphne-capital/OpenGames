@@ -18,8 +18,10 @@ const HUD_CSS = `
   align-items: center;
   gap: 12px;
   background: var(--og-surface, rgba(15, 23, 42, 0.86));
-  border: 1px solid var(--og-border, rgba(148, 163, 184, 0.35));
-  border-radius: var(--og-radius, 10px);
+  border: var(--og-hud-border-width, 1px) var(--og-hud-border-style, solid) var(--og-border, rgba(148, 163, 184, 0.35));
+  border-radius: var(--og-hud-radius, var(--og-radius, 10px));
+  backdrop-filter: var(--og-hud-blur, blur(6px));
+  box-shadow: var(--og-hud-shadow, 0 6px 16px rgba(0, 0, 0, 0.26));
   padding: 8px 14px;
 }
 .sb-lbl { font-size: 14px; font-weight: 700; color: var(--og-muted, #94a3b8); }

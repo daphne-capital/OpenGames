@@ -15,10 +15,11 @@ const HUD_CSS = `
 }
 .sc2d-card {
   background: var(--og-surface, linear-gradient(160deg, rgba(44, 33, 22, 0.90), rgba(28, 21, 14, 0.84)));
-  border: 1px solid var(--og-border, rgba(251, 191, 36, 0.36));
-  border-radius: var(--og-radius, 12px);
+  border: var(--og-hud-border-width, 1px) var(--og-hud-border-style, solid) var(--og-border, rgba(251, 191, 36, 0.36));
+  border-radius: var(--og-hud-radius, var(--og-radius, 12px));
   padding: 8px 16px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  backdrop-filter: var(--og-hud-blur, none);
+  box-shadow: var(--og-hud-shadow, 0 8px 20px rgba(0, 0, 0, 0.28));
   display: flex;
   align-items: center;
   gap: 14px;

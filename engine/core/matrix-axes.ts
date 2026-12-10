@@ -356,6 +356,16 @@ export function getAudioStyleRecipe(audioStyle?: AudioStyleId | string | null): 
   return AUDIO_STYLE_RECIPES.custom;
 }
 
+export function getHudStyleRecipe(hudStyle?: HudStyleId | string | null): HudStyleRecipe {
+  if (isHudStyleId(hudStyle)) return HUD_STYLE_RECIPES[hudStyle];
+  return HUD_STYLE_RECIPES.custom;
+}
+
+export function getToneRecipe(tone?: ToneId | string | null): ToneRecipe {
+  if (isToneId(tone)) return TONE_RECIPES[tone];
+  return TONE_RECIPES.custom;
+}
+
 const GENRE_DEFAULT_SETTING: Partial<Record<GenreId, SettingId>> = {
   'action-survivor': 'cyberpunk-metro', 'shmup-bullet-hell': 'sci-fi-space', 'brawler-beatemup': 'modern-urban',
   'platformer-metroidvania': 'high-fantasy', 'endless-runner': 'modern-urban', 'puzzle-match-logic': 'cozy-pastoral',

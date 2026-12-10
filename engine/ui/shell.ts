@@ -2,7 +2,7 @@ import { resolveArtThemeOverrides } from '../core/art-recipes.ts';
 import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
 import { createMenuFocus } from '../input/menu-focus.ts';
 import type { I18nController } from './i18n.ts';
-import { applyVisualPreset, injectShellTheme } from './theme.ts';
+import { applyHudStyleTokens, applyVisualPreset, injectShellTheme } from './theme.ts';
 
 export interface GameShellOptions {
   readonly uiRoot: HTMLElement;
@@ -129,6 +129,9 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   const shellEl = mk('div', 'og-shell');
   injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot, resolvedThemeOverrides);
   applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', resolvedThemeOverrides);
+  applyHudStyleTokens(uiRoot, meta.hudStyle);
+  applyHudStyleTokens(shellEl, meta.hudStyle);
+  shellEl.dataset['ogTone'] = meta.tone ?? 'custom';
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 

@@ -21,10 +21,10 @@ const HUD_CSS = `
   align-items: center;
   gap: 10px;
   background: var(--og-surface, linear-gradient(180deg, rgba(8, 15, 30, 0.82), rgba(5, 10, 22, 0.72)));
-  border: 1px solid var(--og-border, rgba(56, 189, 248, 0.34));
-  box-shadow: 0 8px 24px rgba(2, 6, 18, 0.38);
-  backdrop-filter: blur(8px);
-  border-radius: var(--og-radius-sm, 10px);
+  border: var(--og-hud-border-width, 1px) var(--og-hud-border-style, solid) var(--og-border, rgba(56, 189, 248, 0.34));
+  box-shadow: var(--og-hud-shadow, 0 8px 24px rgba(2, 6, 18, 0.38));
+  backdrop-filter: var(--og-hud-blur, blur(8px));
+  border-radius: var(--og-hud-radius, var(--og-radius-sm, 10px));
   padding: 8px 13px;
 }
 .s3d-stat {

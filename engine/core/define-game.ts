@@ -12,7 +12,7 @@ import { createGameShell } from '../ui/shell.ts';
 import { validateCartridge } from './diagnostics.ts';
 import { buildTextSnapshot, mountWindowHarness, PlayerStuckTracker } from './harness-bridge.ts';
 import { createJuice } from './juice.ts';
-import { getAudioStyleRecipe } from './matrix-axes.ts';
+import { getAudioStyleRecipe, getToneRecipe } from './matrix-axes.ts';
 import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
 import type {
@@ -170,7 +170,12 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const stuckTracker = new PlayerStuckTracker();
   const initialReducedMotion =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const juice = createJuice({ seed, reducedMotion: initialReducedMotion });
+  const toneRecipe = cartridge.meta.tone ? getToneRecipe(cartridge.meta.tone) : null;
+  const juice = createJuice({
+    seed,
+    reducedMotion: initialReducedMotion,
+    ...(toneRecipe ? { scale: toneRecipe.juiceScale } : {}),
+  });
 
   const createFreshWorld = (): TWorld => {
     tick = 0;

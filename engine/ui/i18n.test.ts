@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { HUD_STYLE_IDS, getHudStyleRecipe, getToneRecipe } from '../core/matrix-axes.ts';
 import type { GameMeta } from '../core/types.ts';
 import { createBotInputAdapter } from '../input/input-manager.ts';
 import '../input/menu-focus.ts';
 import { createI18n, toBoxPseudolocale } from './i18n.ts';
 import './shell.ts';
-import { VISUAL_PRESET_THEMES } from './theme.ts';
+import { HUD_STYLE_CSS_TOKENS, VISUAL_PRESET_THEMES } from './theme.ts';
 
 const REQUIRED_SHELL_KEYS = [
   'play',
@@ -106,6 +107,13 @@ describe('createI18n', () => {
 
   it('imports UI theme and headless bot input safely in Node', () => {
     assert.equal(Object.keys(VISUAL_PRESET_THEMES).length, 6);
+    assert.equal(Object.keys(HUD_STYLE_CSS_TOKENS).length, HUD_STYLE_IDS.length);
+    for (const id of HUD_STYLE_IDS) {
+      assert.ok(HUD_STYLE_CSS_TOKENS[id].radius.length > 0);
+      assert.equal(getHudStyleRecipe(id).id, id);
+    }
+    assert.equal(getToneRecipe('cozy-wholesome').juiceScale, 0.72);
+    assert.equal(getToneRecipe('unknown').id, 'custom');
     const bot = createBotInputAdapter({ jump: { keys: ['Space'] }, left: { moveAxis: 'left' } });
     bot.beginTick();
     bot.tap('jump');

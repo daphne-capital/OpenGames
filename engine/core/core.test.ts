@@ -179,6 +179,17 @@ test('Pool, EventQueue, SpatialHash2D/3D, ContentRegistry, SaveStore, and Juice'
   const quietJuice = createJuice({ reducedMotion: true });
   quietJuice.shake(1);
   assert.deepEqual(quietJuice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
+
+  // Tone juiceScale scaling: calmer tones reduce shake amplitude proportionally
+  const softJuice = createJuice({ seed: 7, scale: 0.65 });
+  const punchyJuice = createJuice({ seed: 7, scale: 1.2 });
+  softJuice.shake(0.8);
+  punchyJuice.shake(0.8);
+  softJuice.stepVisuals(0.016);
+  punchyJuice.stepVisuals(0.016);
+  const softMag = Math.hypot(softJuice.getShakeOffset().x, softJuice.getShakeOffset().y);
+  const punchyMag = Math.hypot(punchyJuice.getShakeOffset().x, punchyJuice.getShakeOffset().y);
+  assert.ok(softMag > 0 && punchyMag > softMag * 1.5, `Expected punchy shake (${punchyMag}) > soft (${softMag})`);
 });
 
 test('buildTextSnapshot produces 24x12 asciiMinimap, priority tokens, and warnings', () => {

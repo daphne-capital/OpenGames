@@ -41,6 +41,7 @@ export interface ApplyPreset3DOptions {
   readonly sky?: boolean;
   readonly horizon?: boolean;
   readonly ground?: boolean;
+  readonly overrides?: Partial<Preset3DConfig>;
 }
 
 const PRESET_CONFIGS: Readonly<Record<VisualPresetId, Preset3DConfig>> = {
@@ -99,10 +100,21 @@ const PRESET_CONFIGS: Readonly<Record<VisualPresetId, Preset3DConfig>> = {
     groundY: -6.5, groundRepeat: 14, horizonHexAccent: 0x172554, hasPlanetaryBody: true,
     bloomStrength: 0.22, bloomRadius: 0.35, bloomThreshold: 0.90, exposure: 1.10,
   },
+  custom: {
+    bgHex: 0x101826, fogHex: 0x162033, fogDensity: 0.0035,
+    zenithHex: 0x0b1220, horizonHex: 0x2d3f5e, solarGlowHex: 0xfde68a, nadirHex: 0x0f172a,
+    hemiSkyHex: 0xcbd5e1, hemiGroundHex: 0x334155, hemiIntensity: 1.0,
+    keyHex: 0xfff8ed, keyIntensity: 2.4, keyPos: [30, 50, 28],
+    rimHex: 0x7dd3fc, rimIntensity: 1.1, rimPos: [-28, 22, -24],
+    starCount: 0, starOpacity: 0,
+    groundKind: 'panel-armor', groundBaseHex: 0x273449, groundAccentHex: 0x64748b,
+    groundY: -0.05, groundRepeat: 16, horizonHexAccent: 0x334155, hasPlanetaryBody: false,
+    bloomStrength: 0.14, bloomRadius: 0.32, bloomThreshold: 0.92, exposure: 1.04,
+  },
 };
 
 export function getPreset3DConfig(presetId: VisualPresetId): Preset3DConfig {
-  return PRESET_CONFIGS[presetId];
+  return PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
 }
 
 function nextDeterministic(state: { s: number }): number {
@@ -290,9 +302,11 @@ function buildTexturedTerrainFloor(cfg: Preset3DConfig, seed: number): THREE.Mes
 export function buildProceduralEnvMap3D(
   renderer: THREE.WebGLRenderer,
   presetId: VisualPresetId,
+  overrides?: Partial<Preset3DConfig>,
 ): THREE.Texture | null {
   try {
-    const cfg = PRESET_CONFIGS[presetId];
+    const baseCfg = PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
+    const cfg = overrides ? { ...baseCfg, ...overrides } : baseCfg;
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
@@ -339,7 +353,8 @@ export function applyPreset3D(
     disposeRig(existing);
   }
 
-  const cfg = PRESET_CONFIGS[presetId];
+  const baseCfg = PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
+  const cfg = opts?.overrides ? { ...baseCfg, ...opts.overrides } : baseCfg;
   const seed = presetId.length * 9173 + 1337;
   scene.background = new THREE.Color(cfg.bgHex);
   scene.fog = new THREE.FogExp2(cfg.fogHex, cfg.fogDensity);

@@ -63,14 +63,14 @@ node tools/review.mjs <slug> --json
 | 10 | `stepped-play` | Active 45s stepped bot playtest + 3×3 `.shots/contact-sheet.png` |
 | 11 | `realtime` | Live `requestAnimationFrame` frame-pacing and `QualityGovernor` stability |
 | 12 | `sound` | First-gesture WebAudio unlock + non-silent (`RMS >= 0.002`), non-clipping (`peak < 0.99`) output |
-| 13 | `gamepad` | Standard W3C Gamepad `A` / `Start` boot and navigation |
+| 13 | `gamepad` | Standard W3C Gamepad `A` / `Start` boot and navigation (automatically skipped when `'gamepad'` is omitted from `game.json` `inputs`, e.g., pointer-first puzzles) |
 | 14 | `responsive` | 4 desktop/mobile landscape & portrait viewports with zero scroll overflow |
 | 15 | `fuzz` | Seeded multi-device input fuzzing + `localStorage` `<slug>.` namespace isolation |
 | 16 | `i18n` | `lang=xx` pseudolocale + every language in `GameMeta.languages` verified |
 | 17 | `gallery-proof` | Boots `?scene=gallery` at `1600×900`, verifies `cartridge.gallery` pedestals render cleanly into `.shots/gallery.png` |
-| 18 | `hero-scale` | `VisualMetrics.heroScreenSizePx >= 48` (`>= 64` for platformers/brawlers) & `<= 82%` dominant background bucket |
-| 19 | `anti-placeholder-and-bloom` | `rawPrimitiveActors === 0`, `depthLayers >= 5`, `debugGridActive === false`, `bespokeHudMounted === true`, tight HDR bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`, `<= 6%` white blowout) |
-| 20 | `progression-arc` | 3-minute (`0s → 180s`) stepped bot run (`film-3min.png`) proving wave/mechanic escalation and visual progression |
+| 18 | `hero-scale` | `VisualMetrics.heroScreenSizePx >= 48` (`>= 64` for platformers/brawlers) or `focalSubjectSizePx >= 36` for non-avatar `genreProfile`s & `<= 82%` dominant background bucket |
+| 19 | `anti-placeholder-and-bloom` | `rawPrimitiveActors === 0`, `depthLayers >= 5` (`>= 3` for non-avatar `genreProfile`s), `debugGridActive === false`, `bespokeHudMounted === true`, zero-bloom (`bloomStrength === 0`) or tight HDR bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`, `<= 6%` white blowout) |
+| 20 | `progression-arc` | 3-minute (`0s → 180s`) stepped bot run (`film-3min.png`) proving wave/level/mechanic escalation and visual progression (`>= 3` signatures for action/platformer, `>= 2` for non-avatar `genreProfile`s) |
 
 ---
 

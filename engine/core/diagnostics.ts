@@ -166,11 +166,11 @@ export function validateCartridge<T = GameCartridge>(cartridge: T): T {
     });
   }
 
-  if (meta['mode'] !== '2d' && meta['mode'] !== '3d') {
+  if (meta['mode'] !== '2d' && meta['mode'] !== '3d' && meta['mode'] !== 'canvas2d' && meta['mode'] !== 'custom') {
     throw new OpenGamesDiagnosticError({
       code: 'INVALID_CARTRIDGE_MODE',
-      message: `Cartridge "meta.mode" must be "2d" or "3d", received ${String(meta['mode'])}.`,
-      suggestedFix: 'meta: { id: "neon-runner", title: "Neon Runner", mode: "2d" } // use "2d" or "3d"',
+      message: `Cartridge "meta.mode" must be "2d", "3d", "canvas2d", or "custom", received ${String(meta['mode'])}.`,
+      suggestedFix: 'meta: { id: "my-game", title: "My Game", mode: "2d" } // use "2d", "3d", "canvas2d", or "custom"',
       docRef: 'docs/API.md#gamemeta',
       field: 'meta.mode',
     });

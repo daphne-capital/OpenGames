@@ -8,6 +8,7 @@ export const VISUAL_PRESETS = Object.freeze([
   'retro-crt',
   'tactical-clean',
   'orbital-hdr',
+  'custom',
 ]);
 
 export const MUSIC_MOODS = Object.freeze([
@@ -15,10 +16,22 @@ export const MUSIC_MOODS = Object.freeze([
   'synthwave-pulse',
   'cozy-chiptune',
   'tactical-ambient',
+  'custom',
+  'none',
+]);
+
+export const GENRE_PROFILES = Object.freeze([
+  'avatar-action',
+  'platformer',
+  'pointer-puzzle',
+  'tactical-strategy',
+  'physics-builder',
+  'narrative-rpg',
+  'custom',
 ]);
 
 export const GAME_STAGES = Object.freeze(['demo', 'progress', 'beta', 'release']);
-export const GAME_MODES = Object.freeze(['2d', '3d']);
+export const GAME_MODES = Object.freeze(['2d', '3d', 'canvas2d', 'custom']);
 export const INPUT_DEVICES = Object.freeze(['keyboard', 'mouse', 'gamepad', 'touch']);
 export const QUALITY_BARS = Object.freeze(['prototype', 'polished', 'flagship']);
 export const TARGET_SCOPES = Object.freeze(['demo', 'production']);
@@ -108,6 +121,10 @@ export function validateGameJson(data, expectedSlug) {
     errors.push('Field "genre" must be a non-empty string (2-40 chars, e.g. "Arcade").');
   } else {
     checkNoLinks('genre', data.genre, errors);
+  }
+
+  if (data.genreProfile !== undefined && !GENRE_PROFILES.includes(data.genreProfile)) {
+    errors.push(`Optional field "genreProfile" must be one of: ${GENRE_PROFILES.join(', ')}.`);
   }
 
   if (!GAME_MODES.includes(data.mode)) {

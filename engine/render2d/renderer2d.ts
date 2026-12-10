@@ -48,6 +48,10 @@ export class Stage2D {
   debugGrid = false;
   gridAlphaScale = 0;
 
+  private paletteOverrides: Partial<Palette2D> | null = null;
+  private cachedPalette: Palette2D | null = null;
+  private cachedPalettePreset: VisualPresetId | null = null;
+
   private readonly gpu: GpuState2D;
   private readonly textures = new Map<string, Texture2DHandle>();
   private readonly metrics = new VisualMetricsTracker2D();
@@ -89,7 +93,19 @@ export class Stage2D {
     canvas.addEventListener('webglcontextrestored', this.onContextRestored);
   }
 
-  get palette(): Palette2D { return PALETTES_2D[this.preset]; }
+  get palette(): Palette2D {
+    const base = PALETTES_2D[this.preset] ?? PALETTES_2D['custom'];
+    if (!this.paletteOverrides) return base;
+    if (this.cachedPalette && this.cachedPalettePreset === this.preset) return this.cachedPalette;
+    this.cachedPalettePreset = this.preset;
+    this.cachedPalette = { ...base, ...this.paletteOverrides };
+    return this.cachedPalette;
+  }
+
+  setPaletteOverrides(overrides: Partial<Palette2D> | null): void {
+    this.paletteOverrides = overrides;
+    this.cachedPalette = null;
+  }
 
   private getScale(): number {
     const fit = Math.min(this.cssW / Math.max(1, this.camera.width), this.cssH / Math.max(1, this.camera.height));

@@ -15,6 +15,8 @@ import { resolveSafeStaticPath } from './lib/static-server.mjs';
 import { inspectGlbBuffer } from './asset-norm.mjs';
 import { packGame } from './pack.mjs';
 import { resolveBranchTarget } from './branch.mjs';
+import { validateGameJson } from './lib/game-schema.mjs';
+import { evaluateCraftMetrics } from './lib/craft-stages.mjs';
 
 test('audit.mjs TS scanner handles regex literals containing quotes/slashes and catches generic/union any', () => {
   const srcWithRegex = [
@@ -119,4 +121,74 @@ test('pack.mjs cleans stale files, writes content-hashed sw.js + PWA zip, and br
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test('game-schema & craft-stages support custom themes, canvas2d, zero-bloom, and non-avatar genreProfiles', () => {
+  const valid = validateGameJson(
+    {
+      id: 'herb-garden',
+      title: 'Herb Garden',
+      description: 'Hand-illustrated botanical cluster puzzle built on Canvas2D with tactile parchment visuals and zero bloom.',
+      genre: 'Puzzle',
+      genreProfile: 'pointer-puzzle',
+      mode: 'canvas2d',
+      preset: 'custom',
+      musicMood: 'none',
+      stage: 'demo',
+      quality: 'polished',
+      howToPlay: ['Click matching botanical clusters on the board to clear tiles.', 'Reach the target score before running out of moves.'],
+      controls: [{ action: 'Select', keys: 'Left Click / Tap' }],
+      inputs: ['mouse', 'touch', 'keyboard'],
+      languages: ['en'],
+      dev: { playQuery: 'dev=1&auto=1&bot=1' },
+    },
+    'herb-garden',
+  );
+  assert.equal(valid.valid, true, `Expected valid custom canvas2d meta, got ${valid.errors.join('; ')}`);
+
+  const pass = evaluateCraftMetrics(
+    {
+      backend: 'custom',
+      heroScreenWidthPx: 0,
+      heroScreenHeightPx: 0,
+      heroScreenSizePx: 0,
+      focalSubjectSizePx: 48,
+      rawPrimitiveActors: 0,
+      boundTextures: 0,
+      litMaterialsOrSubparts: 16,
+      depthLayers: 3,
+      bloomThreshold: 0,
+      bloomStrength: 0,
+      debugGridActive: false,
+      bespokeHudMounted: true,
+    },
+    { dominantBucketPct: 45, whiteBlowoutPct: 0.5 },
+    { genre: 'Puzzle', genreProfile: 'pointer-puzzle' },
+  );
+  assert.equal(pass.ok, true, `Expected pointer-puzzle zero-bloom 3-layer metrics to pass: ${JSON.stringify(pass.violations)}`);
+
+  const fail = evaluateCraftMetrics(
+    {
+      backend: 'custom',
+      heroScreenWidthPx: 0,
+      heroScreenHeightPx: 0,
+      heroScreenSizePx: 0,
+      focalSubjectSizePx: 20,
+      rawPrimitiveActors: 2,
+      boundTextures: 0,
+      litMaterialsOrSubparts: 2,
+      depthLayers: 2,
+      bloomThreshold: 0,
+      bloomStrength: 0,
+      debugGridActive: false,
+      bespokeHudMounted: true,
+    },
+    { dominantBucketPct: 45, whiteBlowoutPct: 0.5 },
+    { genre: 'Puzzle', genreProfile: 'pointer-puzzle' },
+  );
+  assert.equal(fail.ok, false);
+  const codes = new Set(fail.violations.map((v) => v.code));
+  assert.ok(codes.has('HERO_TOO_SMALL'));
+  assert.ok(codes.has('RAW_PRIMITIVE_ACTORS'));
+  assert.ok(codes.has('INSUFFICIENT_DEPTH_LAYERS'));
 });

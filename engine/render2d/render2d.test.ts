@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { PALETTES_2D, hexToRgba, lerpColorHex } from './palettes.ts';
+import { getPreset3DConfig } from '../render3d/presets3d.ts';
 import { VisualMetricsTracker2D } from './metrics2d.ts';
 import { CameraRig2D, computeSpriteFrameUV } from './camera-and-tiles2d.ts';
 import { QualityGovernor, minQualityTier } from '../render3d/quality-governor.ts';
@@ -11,11 +12,14 @@ import { Tilemap2D } from '../physics/tilemap2d.ts';
 import { Pool } from '../core/pool.ts';
 import { createJuice } from '../core/juice.ts';
 
-test('PALETTES_2D stays within tight HDR bloom rubric bounds across all 5 presets', () => {
+test('PALETTES_2D and PRESET_CONFIGS include custom preset within bloom rubric bounds', () => {
   for (const [id, pal] of Object.entries(PALETTES_2D)) {
     assert.ok(pal.bloomThreshold >= 0.88, `${id} bloomThreshold=${pal.bloomThreshold} must be >= 0.88`);
     assert.ok(pal.bloomIntensity <= 0.26, `${id} bloomIntensity=${pal.bloomIntensity} must be <= 0.26`);
   }
+  assert.ok(PALETTES_2D.custom, 'PALETTES_2D must include custom');
+  const custom3d = getPreset3DConfig('custom');
+  assert.ok(custom3d.bloomStrength <= 0.26 && custom3d.bloomThreshold >= 0.88);
   const rgba = hexToRgba(0x38bdf8, 0.5);
   assert.equal(rgba[3], 0.5);
   assert.equal(lerpColorHex(0x000000, 0xffffff, 0), 0x000000);

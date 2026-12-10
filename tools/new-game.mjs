@@ -1,12 +1,10 @@
 /**
- * Scaffolds a new 2D or 3D OpenGames cartridge from `templates/starter-2d` or `templates/starter-3d`.
- * Supports the prompt workflow:
- *   "create <game> with <style> + <gameplay> to <quality>, targeting <demo|production>"
- *
+ * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}`.
  * Usage:
- *   node tools/new-game.mjs <slug> [--title "..."] [--mode 2d|3d] [--preset neon-cyber] [--music arcade-drive]
- *     [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production]
- *     [--description "<short gameplay summary>"] [--i18n en,zh] [--json]
+ *   node tools/new-game.mjs <slug> [--title "..."] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank]
+ *     [--profile avatar-action|platformer|pointer-puzzle|tactical-strategy|physics-builder|narrative-rpg|custom]
+ *     [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none] [--genre Arcade]
+ *     [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--json]
  */
 
 import fs from 'node:fs';
@@ -24,11 +22,14 @@ import {
   VISUAL_PRESETS,
   MUSIC_MOODS,
   GAME_MODES,
+  GENRE_PROFILES,
   QUALITY_BARS,
   TARGET_SCOPES,
   validateGameJson,
 } from './lib/game-schema.mjs';
 import { buildCatalog } from './catalog.mjs';
+
+const ARCHETYPES = Object.freeze(['action', 'pointer', 'blank']);
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.html', '.css', '.md', '.glsl', '.wgsl', '.svg']);
@@ -80,29 +81,43 @@ function buildDescription({ title, mode, genre, rawDescription }) {
   return `${title} is a fast-paced ${mode.toUpperCase()} ${genre.toLowerCase()} browser game featuring responsive universal controls, deterministic simulation, and procedural WebAudio.`;
 }
 
-function defaultGameJson({ slug, title, description, mode, preset, music, genre, quality, target, languages }) {
+function defaultGameJson({ slug, title, description, mode, preset, music, genre, genreProfile, quality, target, languages }) {
+  const pointerOnly = genreProfile === 'pointer-puzzle';
   return {
     id: slug,
     title,
     description,
     genre,
+    genreProfile,
     mode,
     preset,
     musicMood: music,
     stage: target === 'production' ? 'release' : 'demo',
     quality,
     target,
-    howToPlay: [
-      'Move smoothly through the arena to collect targets and dodge incoming hazards.',
-      'Chain quick pickups and maneuvers to build your score multiplier before time runs out.',
-      'Survive escalating waves to reach a new personal high score.',
-    ],
-    controls: [
-      { action: 'Move', keys: 'WASD / Arrow Keys / Left Stick / Touch Drag' },
-      { action: 'Primary Action', keys: 'Space / Left Click / Gamepad A' },
-      { action: 'Pause', keys: 'Escape / P / Start' },
-    ],
-    inputs: ['keyboard', 'mouse', 'gamepad', 'touch'],
+    howToPlay: pointerOnly
+      ? [
+          'Click or tap matching clusters or tiles on the board to score and clear objectives.',
+          'Plan moves ahead to trigger larger chains and complete each board before moves run out.',
+          'Clear successive boards to climb to higher levels and beat your best score.',
+        ]
+      : [
+          'Move smoothly through the playfield to achieve objectives and react to incoming threats.',
+          'Chain skilled actions and combos to build your score multiplier across escalating challenges.',
+          'Master each stage and beat your personal high score.',
+        ],
+    controls: pointerOnly
+      ? [
+          { action: 'Select / Interact', keys: 'Left Click / Tap / Space / Enter' },
+          { action: 'Move Cursor', keys: 'Mouse / Arrow Keys / WASD' },
+          { action: 'Pause', keys: 'Escape / P' },
+        ]
+      : [
+          { action: 'Move', keys: 'WASD / Arrow Keys / Left Stick / Touch Drag' },
+          { action: 'Primary Action', keys: 'Space / Left Click / Gamepad A' },
+          { action: 'Pause', keys: 'Escape / P / Start' },
+        ],
+    inputs: pointerOnly ? ['mouse', 'touch', 'keyboard'] : ['keyboard', 'mouse', 'gamepad', 'touch'],
     languages,
     dev: {
       playQuery: 'dev=1&auto=1&bot=1',
@@ -154,72 +169,66 @@ function buildDesignMd({ slug, title, description, mode, preset, music, genre, q
 `;
 }
 
+function fail(code, message, suggestedFix = '') {
+  const err = new Error(message);
+  err.code = code;
+  if (suggestedFix) err.suggestedFix = suggestedFix;
+  throw err;
+}
+
 export function scaffoldNewGame(opts) {
   const slug = String(opts.slug ?? '').trim().toLowerCase();
   if (!SLUG_RE.test(slug)) {
-    const err = new Error(`Invalid slug "${opts.slug}". Use lowercase kebab-case (e.g. "neon-drift").`);
-    err.code = 'INVALID_SLUG';
-    err.suggestedFix = 'Pass a lowercase hyphenated slug matching ^[a-z0-9]+(?:-[a-z0-9]+)*$.';
-    throw err;
+    fail('INVALID_SLUG', `Invalid slug "${opts.slug}". Use lowercase kebab-case (e.g. "neon-drift").`, 'Pass a lowercase hyphenated slug matching ^[a-z0-9]+(?:-[a-z0-9]+)*$.');
   }
 
-  const mode = String(opts.mode || '2d').toLowerCase();
-  if (!GAME_MODES.includes(mode)) {
-    const err = new Error(`Invalid --mode "${mode}". Allowed: ${GAME_MODES.join(', ')}.`);
-    err.code = 'INVALID_MODE';
-    throw err;
+  const archetype = opts.archetype ? String(opts.archetype).toLowerCase() : '';
+  if (archetype && !ARCHETYPES.includes(archetype)) {
+    fail('INVALID_ARCHETYPE', `Invalid --archetype "${archetype}". Allowed: ${ARCHETYPES.join(', ')}.`);
   }
 
-  const preset = String(opts.preset || 'neon-cyber');
-  if (!VISUAL_PRESETS.includes(preset)) {
-    const err = new Error(`Invalid --preset "${preset}". Allowed: ${VISUAL_PRESETS.join(', ')}.`);
-    err.code = 'INVALID_PRESET';
-    throw err;
-  }
+  const defaultMode = archetype === 'pointer' || archetype === 'blank' ? 'canvas2d' : '2d';
+  const mode = String(opts.mode || defaultMode).toLowerCase();
+  if (!GAME_MODES.includes(mode)) fail('INVALID_MODE', `Invalid --mode "${mode}". Allowed: ${GAME_MODES.join(', ')}.`);
 
-  const music = String(opts.music || 'arcade-drive');
-  if (!MUSIC_MOODS.includes(music)) {
-    const err = new Error(`Invalid --music "${music}". Allowed: ${MUSIC_MOODS.join(', ')}.`);
-    err.code = 'INVALID_MUSIC';
-    throw err;
-  }
+  const templateName = archetype === 'blank'
+    ? 'starter-blank'
+    : archetype === 'pointer' || mode === 'canvas2d' || mode === 'custom'
+      ? 'starter-canvas2d'
+      : mode === '3d' ? 'starter-3d' : 'starter-2d';
+
+  const isCustomTemplate = templateName === 'starter-canvas2d' || templateName === 'starter-blank';
+  const preset = String(opts.preset || (isCustomTemplate ? 'custom' : 'neon-cyber'));
+  if (!VISUAL_PRESETS.includes(preset)) fail('INVALID_PRESET', `Invalid --preset "${preset}". Allowed: ${VISUAL_PRESETS.join(', ')}.`);
+
+  const defaultMusic = templateName === 'starter-blank' ? 'none' : templateName === 'starter-canvas2d' ? 'cozy-chiptune' : 'arcade-drive';
+  const music = String(opts.music || defaultMusic);
+  if (!MUSIC_MOODS.includes(music)) fail('INVALID_MUSIC', `Invalid --music "${music}". Allowed: ${MUSIC_MOODS.join(', ')}.`);
+
+  const defaultProfile = templateName === 'starter-blank' ? 'custom' : templateName === 'starter-canvas2d' ? 'pointer-puzzle' : 'avatar-action';
+  const genreProfile = String(opts.profile || defaultProfile).toLowerCase();
+  if (!GENRE_PROFILES.includes(genreProfile)) fail('INVALID_PROFILE', `Invalid --profile "${genreProfile}". Allowed: ${GENRE_PROFILES.join(', ')}.`);
 
   const quality = String(opts.quality || 'polished').toLowerCase();
-  if (!QUALITY_BARS.includes(quality)) {
-    const err = new Error(`Invalid --quality "${quality}". Allowed: ${QUALITY_BARS.join(', ')}.`);
-    err.code = 'INVALID_QUALITY';
-    throw err;
-  }
+  if (!QUALITY_BARS.includes(quality)) fail('INVALID_QUALITY', `Invalid --quality "${quality}". Allowed: ${QUALITY_BARS.join(', ')}.`);
 
   const target = String(opts.target || 'demo').toLowerCase();
-  if (!TARGET_SCOPES.includes(target)) {
-    const err = new Error(`Invalid --target "${target}". Allowed: ${TARGET_SCOPES.join(', ')}.`);
-    err.code = 'INVALID_TARGET';
-    throw err;
-  }
+  if (!TARGET_SCOPES.includes(target)) fail('INVALID_TARGET', `Invalid --target "${target}". Allowed: ${TARGET_SCOPES.join(', ')}.`);
 
-  const genre = String(opts.genre || 'Arcade').trim();
+  const defaultGenre = templateName === 'starter-canvas2d' ? 'Puzzle' : templateName === 'starter-blank' ? 'Game' : 'Arcade';
+  const genre = String(opts.genre || defaultGenre).trim();
   const title = String(opts.title || slugToTitle(slug)).trim();
   const description = buildDescription({ title, mode, genre, rawDescription: opts.description });
-  const languages = String(opts.i18n || 'en')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const languages = String(opts.i18n || 'en').split(',').map((s) => s.trim()).filter(Boolean);
 
-  const templateDir = path.join(TEMPLATES_DIR, `starter-${mode}`);
+  const templateDir = path.join(TEMPLATES_DIR, templateName);
   if (!fs.existsSync(templateDir)) {
-    const err = new Error(`Starter template directory not found: ${templateDir}`);
-    err.code = 'TEMPLATE_NOT_FOUND';
-    err.suggestedFix = `Ensure templates/starter-${mode} exists before running new-game.mjs.`;
-    throw err;
+    fail('TEMPLATE_NOT_FOUND', `Starter template directory not found: ${templateDir}`, `Ensure templates/${templateName} exists before running new-game.mjs.`);
   }
 
   const destDir = path.join(GAMES_DIR, slug);
   if (fs.existsSync(destDir) && !opts.force) {
-    const err = new Error(`Game directory already exists: games/${slug}`);
-    err.code = 'GAME_ALREADY_EXISTS';
-    err.suggestedFix = `Choose a different slug or edit games/${slug} directly.`;
-    throw err;
+    fail('GAME_ALREADY_EXISTS', `Game directory already exists: games/${slug}`, `Choose a different slug or edit games/${slug} directly.`);
   }
 
   const tokens = {
@@ -240,6 +249,8 @@ export function scaffoldNewGame(opts) {
     let cartSrc = fs.readFileSync(cartridgePath, 'utf8');
     const langLiteral = languages.map((l) => `'${escapeForExt('.ts', l)}'`).join(', ');
     cartSrc = cartSrc
+      .replace(/(mode:\s*')[^']*(')/, `$1${escapeForExt('.ts', mode)}$2`)
+      .replace(/(genreProfile:\s*')[^']*(')/, `$1${escapeForExt('.ts', genreProfile)}$2`)
       .replace(/(preset:\s*')[^']*(')/, `$1${escapeForExt('.ts', preset)}$2`)
       .replace(/(musicMood:\s*')[^']*(')/, `$1${escapeForExt('.ts', music)}$2`)
       .replace(/(quality:\s*')[^']*(')/, `$1${escapeForExt('.ts', quality)}$2`)
@@ -258,6 +269,7 @@ export function scaffoldNewGame(opts) {
     meta.id = slug;
     meta.title = title;
     meta.mode = mode;
+    meta.genreProfile = genreProfile;
     meta.preset = preset;
     meta.musicMood = music;
     meta.genre = genre;
@@ -270,11 +282,11 @@ export function scaffoldNewGame(opts) {
     if (target === 'production' && (!Array.isArray(meta.dev?.tour) || meta.dev.tour.length < 3)) {
       meta.dev = {
         ...(meta.dev ?? { playQuery: 'dev=1&auto=1&bot=1' }),
-        tour: defaultGameJson({ slug, title, description, mode, preset, music, genre, quality, target, languages }).dev.tour,
+        tour: defaultGameJson({ slug, title, description, mode, preset, music, genre, genreProfile, quality, target, languages }).dev.tour,
       };
     }
   } else {
-    meta = defaultGameJson({ slug, title, description, mode, preset, music, genre, quality, target, languages });
+    meta = defaultGameJson({ slug, title, description, mode, preset, music, genre, genreProfile, quality, target, languages });
   }
   fs.writeFileSync(gameJsonPath, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
 
@@ -307,6 +319,8 @@ export function scaffoldNewGame(opts) {
     title,
     description: meta.description,
     mode,
+    archetype: archetype || templateName.replace('starter-', ''),
+    genreProfile,
     preset,
     musicMood: music,
     genre,
@@ -325,7 +339,7 @@ function main() {
   if (!slug) {
     failResult(
       'MISSING_SLUG',
-      'Usage: node tools/new-game.mjs <slug> [--title "..."] [--mode 2d|3d] [--preset neon-cyber] [--music arcade-drive] [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--json]',
+      'Usage: node tools/new-game.mjs <slug> [--title "..."] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank] [--profile <GenreProfile>] [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none] [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."] [--i18n en,zh] [--json]',
       'Provide a lowercase kebab-case slug as the first positional argument.',
       {},
       isJson,
@@ -337,6 +351,8 @@ function main() {
       title: args.title,
       description: args.description,
       mode: args.mode,
+      archetype: args.archetype,
+      profile: args.profile,
       preset: args.preset,
       music: args.music,
       genre: args.genre,

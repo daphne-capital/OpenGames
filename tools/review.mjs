@@ -226,7 +226,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       await checkSteppedPlay(session, relDist, dir);
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'film-3min.png'))) {
-      try { await checkProgressionArc(session, relDist, { gameDir: dir }); } catch { /* captured when progression passes */ }
+      try { await checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: meta?.genreProfile || '' }); } catch { /* captured when progression passes */ }
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
       galleryReport = await captureGallery(canonical, { session });
@@ -269,6 +269,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       id: meta.id,
       title: meta.title,
       genre: meta.genre ?? null,
+      genreProfile: meta.genreProfile ?? null,
       mode: meta.mode ?? null,
       quality: meta.quality ?? 'polished',
       target: meta.target ?? 'demo',

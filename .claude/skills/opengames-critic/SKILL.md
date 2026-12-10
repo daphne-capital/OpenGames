@@ -40,57 +40,59 @@ Verify that `node tools/review.mjs <slug> --json` generated and passed all 20 me
 
 ---
 
-## 3. The 12-Point Automatic Rejection Rubric
+## 3. The 12-Point Automatic Rejection Rubric (Universal Craft Floor + Genre-Profile Adaptation)
+
+Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`) from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre-specific thresholds adapt cleanly to the game's medium and mechanics.
 
 Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 points makes the overall verdict `VERDICT: REJECT`.**
 
 ### 1. Primitive Geometric Actors (`REJECT` Immediately)
-- **Fail Condition**: Hero, enemies, bosses, or key props look like raw SDF circles, rectangles, triangles, capsules, or bare Three.js `Box`/`Sphere`/`Cylinder`/`Cone` mashups (`VisualMetrics.rawPrimitiveActors > 0`), or lack surface shading and ground contact shadows.
-- **Required Bar**: Sculpted/beveled `.glb.gz` models (`loadNormalizedGlb`), pre-rendered multi-angle lit 2D sprite sheets (`tools/blender.mjs`), or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` articulated rigs with directional shading, specular highlights, and contact shadows.
+- **Fail Condition**: Hero, enemies, bosses, tiles, cards, units, or key props look like raw unshaded SDF circles, rectangles, triangles, or bare Three.js `Box`/`Sphere`/`Cylinder`/`Cone` mashups (`VisualMetrics.rawPrimitiveActors > 0`), or lack surface shading, illustration detail, and contact shadows.
+- **Required Bar**: Sculpted/beveled `.glb.gz` models (`loadNormalizedGlb`), pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), multi-part (`>= 6–12` parts) lit `gouache`/`gloss` articulated rigs, or richly illustrated/textured `StageCanvas2D` / custom sprites, cards, tiles, and emblems with shading, bevels, and contact shadows.
 
 ### 2. Muddy HDR Bloom Washout (`> 6%` Near-White Pixels)
-- **Fail Condition**: Overblown glow turns actors, projectiles, or floor tiles into radioactive white blobs (`> 6%` of viewport pixels clipped near pure white, `bloomThreshold < 0.88`, or `bloomStrength > 0.26`).
-- **Required Bar**: Tight, selective HDR accents (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to thrusters, blade edges, laser cores, and energy pickups while preserving crisp dark/mid-tone material detail.
+- **Fail Condition**: Overblown glow turns actors, projectiles, or floor tiles into radioactive white blobs (`> 6%` of viewport pixels clipped near pure white, or when bloom is active: `bloomThreshold < 0.88` or `bloomStrength > 0.26`).
+- **Required Bar**: Either **tight, selective HDR accents** (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`) confined to energy cores/highlights, OR **intentional zero-bloom (`bloomStrength === 0`)** for crisp pixel-art, ink, watercolor, parchment, or matte tabletop styles—with zero washed-out white clipping in all cases.
 
-### 3. Tiny `< 48–64 px` Hero / Zoomed-Out Ant Void
-- **Fail Condition**: At `1280×720`, the hero's rendered silhouette measures `< 48 px` across (`< 64–96 px` for platformers, brawlers, and character-action games), leaving tiny specks swimming in vast empty space.
-- **Required Bar**: Hero commands unmistakable screen presence (`VisualMetrics.heroScreenSizePx >= 48`, or `>= 64–96` for character-focused genres) via tighter camera framing or denser arena proportions.
+### 3. Tiny Focal Subject / Zoomed-Out Ant Void
+- **Fail Condition**: At `1280×720`, the hero measures `< 48 px` (`< 64–96 px` for platformers/brawlers/character-action), OR for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`), the primary interactive focal subject (`focalSubjectSizePx` — tile, card, unit, contraption, or portrait) measures `< 36 px` and feels cramped or unreadable in vast dead space.
+- **Required Bar**: Unmistakable screen presence (`heroScreenSizePx >= 48` [or `>= 64–96` for character-focused genres], or `focalSubjectSizePx >= 36` for non-avatar genres) with balanced composition and zero wasted void.
 
 ### 4. Bare Wireframe Grid or Flat Solid-Color Void Backdrop
-- **Fail Condition**: Gameplay floats over a debug wireframe grid (`debugGridActive: true`), an untextured solid clear color, or fewer than 5 distinct depth planes (`depthLayers < 5`).
-- **Required Bar**: Rich 5-layer depth composition: (1) atmospheric sky/nebula/gradient backdrop, (2) mid-ground parallax architecture or horizon silhouettes, (3) baked/textured playfield (`art.mjs`, `bakeTerrain`, `bakeProceduralPbrMaterial`) with ground contact shadows, (4) lit foreground actors, and (5) crisp layered VFX.
+- **Fail Condition**: Gameplay floats over a debug wireframe grid (`debugGridActive: true`), a flat untextured solid clear color, or insufficient depth (`depthLayers < 5` for action/platformer/3D worlds; `depthLayers < 3` for board/card/puzzle/illustrated `genreProfile`s).
+- **Required Bar**: Layered depth suited to the genre: 5 layers for action/3D worlds (sky, mid-ground parallax, textured playfield + contact shadows, lit actors, crisp VFX), or `>= 3` tactile material layers for board/puzzle/card/narrative games (textured environment/table surface, recessed board/playmat with contact shadows, illustrated interactive pieces + crisp feedback FX).
 
 ### 5. Generic Cookie-Cutter Debug HUD Pills
 - **Fail Condition**: `bespokeHudMounted === false`, fallback `.og-chip` debug pills are visible, or `src/ui/hud.ts` renders plain unstyled text boxes that could belong to any generic template.
-- **Required Bar**: Bespoke world-themed `cartridge.mountHud` (`src/ui/hud.ts`) art-directed to the game's fiction (e.g., holographic cockpit MFD brackets, riveted brass/wood frames, tactical radar bezel, or illuminated parchment banners) with segmented health/shield meters and reactive combo/wave callouts.
+- **Required Bar**: Bespoke world-themed `cartridge.mountHud` (`src/ui/hud.ts`) art-directed to the game's fiction (cockpit MFD, riveted brass/wood frames, parchment banners, botanical bookplates, tabletop score rails) with crisp status meters and reactive feedback.
 
-### 6. Indistinct Enemy & Hazard Color / Silhouette Hierarchy
-- **Fail Condition**: Enemies, hostile projectiles, or lethal hazards blend into the background or share the same color/value family and silhouette class as the hero, friendly shots, or pickups.
-- **Required Bar**: Instant 0.5-second glance separation—hostile threats occupy a dedicated high-contrast warm/alert color family and distinct angular/spiked silhouette language separate from player and collectible hues.
+### 6. Indistinct Interactive & Threat Color / Silhouette Hierarchy
+- **Fail Condition**: Interactive pieces, enemies, hazards, or match/faction groups blend into the background or share confusingly similar colors and silhouettes.
+- **Required Bar**: Instant 0.5-second glance separation—hostile threats occupy a dedicated high-contrast color/silhouette family in action/strategy games, and distinct puzzle/card/unit types use both distinct hues AND distinct silhouettes/emblems (colorblind-safe readability).
 
 ### 7. Unreadable, Overlapping, or Clipped `< 14 px` Text at `1280×720`
-- **Fail Condition**: Any HUD readout, wave banner, control prompt, or localized `lang-<xx>.png` label renders below `14 px` logical height, lacks contrast backing over bright combat, obscures center-screen player dodging, or truncates/wraps brokenly in non-English locales.
+- **Fail Condition**: Any HUD readout, wave/level banner, control prompt, or localized `lang-<xx>.png` label renders below `14 px` logical height, lacks contrast backing, obscures the active playfield, or truncates/wraps brokenly in non-English locales.
 - **Required Bar**: Crisp `>= 14–16 px` body/HUD typography (`>= 36 px` display titles) with high-contrast framing, CJK-safe font fallbacks, `30%` horizontal expansion headroom, and clear center-playfield sightlines.
 
 ### 8. Static 3-Minute Film (`film-3min.png`) With Zero Progression Arc
-- **Fail Condition**: Snapshots from `15s`, `60s`, `120s`, and `180s` in `film-3min.png` look virtually identical—same single enemy type trickling into the same unchanging room with no escalation.
-- **Required Bar**: Visible 3-minute dramatic arc: escalating wave compositions, new enemy archetypes or elite/miniboss arrivals, evolving arena hazards/lighting shifts, and upgraded player firepower/combo states.
+- **Fail Condition**: Snapshots across `film-3min.png` look virtually identical—unchanging board/room, flat score, or zero new mechanics, levels, turns, or threats.
+- **Required Bar**: Visible gameplay progression arc appropriate to the genre: escalating wave/boss/biome pressure in action games, or advancing puzzles/levels/boards, evolving tactical states, new contraptions, or story/choice beats in non-avatar genres.
 
 ### 9. Missing Asset Gallery (`gallery.png`) or Broken 4-View Blender Proof
-- **Fail Condition**: `gallery.png` is missing, blank, overlaps models on top of each other, omits gameplay entities/props, or reveals broken normals, Z-fighting, untextured grey faces, or detached limbs in Blender 4-view sheets.
-- **Required Bar**: Clean studio pedestal grid in `?scene=gallery` labeling every hero, enemy, boss, prop, terrain swatch, and VFX emitter with clean proportions and cohesive lighting.
+- **Fail Condition**: `gallery.png` is missing, blank, overlaps items on top of each other, omits gameplay pieces/entities/props, or reveals broken normals, Z-fighting, untextured grey faces, or detached limbs in Blender 4-view sheets.
+- **Required Bar**: Clean studio showcase grid in `?scene=gallery` labeling every key hero/enemy/boss/tile/card/prop/swatch/VFX with clean proportions and cohesive lighting.
 
 ### 10. Mute, Clipping, or Monotonous Single-Beep Audio
-- **Fail Condition**: Audio tour/review telemetry reports silence (`RMS < 0.002`), digital clipping (`peak >= 0.99`), static music that ignores combat intensity, or un-throttled identical single-pitch beeps spamming on rapid fire.
-- **Required Bar**: Balanced WebAudio mix with pitch-varied, spatially panned, `rateLimitMs`-throttled SFX choreography (`onAudio`) and dynamic `audio.setMusic({ intensity })` responding to wave/boss pressure.
+- **Fail Condition**: Audio tour/review telemetry reports silence (`RMS < 0.002`), digital clipping (`peak >= 0.99`), or un-throttled identical single-pitch beeps spamming continuously.
+- **Required Bar**: Balanced WebAudio mix with pitch-varied, `rateLimitMs`-throttled SFX choreography (`onAudio`) matching the genre's mood, plus adaptive music (`audio.setMusic({ intensity })`) or intentional custom/ambient soundscape (`musicMood: 'custom' | 'none'` with rich tactile foley/chimes).
 
-### 11. Unfair Untelegraphed Instant-Hit Damage or F2P Dark Patterns
-- **Fail Condition**: Enemies spawn directly on top of the player, fire unavoidable instant-hitscan attacks without a `>= 0.5s` wind-up telegraph, punish near-misses with oversized player hurtboxes, or display F2P dark patterns (energy timers, fake currency shops, nag popups).
-- **Required Bar**: Every lethal lunge, beam, explosion, or volley displays a clear **`>= 0.5s` visual + audio telegraph** (aim laser, charging sigil, warning ring + `alarm` cue), player hurtboxes stay `0.75–0.85x` of visual silhouette, and zero predatory UI exists.
+### 11. Unfair Untelegraphed Instant-Hit Damage, Unclear Affordances, or F2P Dark Patterns
+- **Fail Condition**: Action enemies spawn on the player or deal instant-hitscan damage without a `>= 0.5s` wind-up telegraph; puzzle/strategy/builder rules hide consequences or punish inputs unpredictably; or any F2P dark patterns (energy timers, fake currency shops, nag popups) appear.
+- **Required Bar**: Every real-time lethal attack displays a **`>= 0.5s` visual + audio telegraph** with forgiving hurtboxes (`0.75–0.85x`); puzzle/strategy/narrative games show clear hover/selection/turn affordances and deterministic feedback; zero predatory UI exists.
 
 ### 12. Unfinished Title Screen or Broken 1-Input Start
 - **Fail Condition**: `title-1280x720.png` looks like a placeholder modal sitting over a dead black canvas, mismatches in-game art direction, or requires hunting through multiple sub-menus before playing.
-- **Required Bar**: `title-1280x720.png` showcases a live or art-staged 5-layer world vista behind cohesive title branding and launches straight into `playing` on a single click, key press, touch tap, or gamepad `A`/`Start`.
+- **Required Bar**: `title-1280x720.png` showcases a live or art-staged world/board vista behind cohesive title branding (`themeOverrides` matched to the game's palette) and launches straight into `playing` on a single click, key press, touch tap, or gamepad `A`/`Start`.
 
 ---
 

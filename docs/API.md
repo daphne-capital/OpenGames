@@ -11,7 +11,7 @@ This document is the authoritative TypeScript and CLI contract reference for Ope
 | Import Path | Target | Purpose |
 | :--- | :--- | :--- |
 | `@engine` | `./engine/index.ts` | `defineGame`, `startGame`, `normalizeSafe2D`, `normalizeSafe3D`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
-| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D` WebGL2 lit `gouache`/`gloss` + sprite atlas + `bakeTerrain` + tight HDR bloom 2D stage, `ParticleSystem2D`, `OverlayText2D`, 2D palettes |
+| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D` WebGL2 lit `gouache`/`gloss` + sprite atlas + `bakeTerrain` + `setPaletteOverrides`, `createStageCanvas2D` / `StageCanvas2D` HTML5 Canvas2D toolkit, `CameraRig2D`, `ParticleSystem2D`, `OverlayText2D`, 2D palettes |
 | `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `loadNormalizedGlb`, `bakeProceduralPbrMaterial`, tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
 | `@engine/*` | `./engine/*` | Submodule access when extending engine internals |
 
@@ -84,13 +84,27 @@ export type VisualPresetId =
   | 'sunny-stylized'
   | 'retro-crt'
   | 'tactical-clean'
-  | 'orbital-hdr';
+  | 'orbital-hdr'
+  | 'custom';
 
 export type MusicMoodId =
   | 'arcade-drive'
   | 'synthwave-pulse'
   | 'cozy-chiptune'
-  | 'tactical-ambient';
+  | 'tactical-ambient'
+  | 'custom'
+  | 'none';
+
+export type GenreProfile =
+  | 'avatar-action'
+  | 'platformer'
+  | 'pointer-puzzle'
+  | 'tactical-strategy'
+  | 'physics-builder'
+  | 'narrative-rpg'
+  | 'custom';
+
+export type GameRenderMode = '2d' | '3d' | 'canvas2d' | 'custom';
 
 export type SfxPresetId =
   | 'jump' | 'land' | 'shoot' | 'laser' | 'hit' | 'explosion' | 'coin'
@@ -116,9 +130,12 @@ export interface GameMeta {
   readonly subtitle?: string;
   readonly genre?: string;
   readonly description?: string;
-  readonly mode: '2d' | '3d';
+  readonly mode: GameRenderMode;
+  readonly genreProfile?: GenreProfile;
   readonly preset?: VisualPresetId;
+  readonly themeOverrides?: ShellThemeOverrides;
   readonly musicMood?: MusicMoodId;
+  readonly trackPlayerStuck?: boolean;
   readonly quality?: CraftBar;
   readonly target?: TargetScope;
   readonly tickRate?: 60 | 120;

@@ -23,9 +23,9 @@ If the user pasted an OpenGames repository URL outside the workspace:
 
 Extract every design choice already stated in the user's prompt across these 5 canonical slots:
 
-1. **`game`**: `title`, kebab-case `slug`, `mode` (`2d` | `3d`), and `genre`
-2. **`style`**: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`) + custom palette, material, and HUD theme notes
-3. **`gameplay`**: core verb, minute-1 hook, telegraphed enemies/hazards (`>= 0.5s` wind-up), 3-minute escalation arc, win/lose rules (recorded in `games/<slug>/DESIGN.md`)
+1. **`game`**: `title`, kebab-case `slug`, `mode` (`2d` | `3d` | `canvas2d` | `custom`), `genre`, and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
+2. **`style`**: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr` | `custom`) + `themeOverrides`, custom palette/material direction, and bloom intent (`0` allowed for pixel-art/ink/painterly/tabletop)
+3. **`gameplay`**: core verb, minute-1 hook, telegraphed enemies/hazards (`>= 0.5s` wind-up for action) or clear turn/puzzle affordances, progression arc, win/lose rules (recorded in `games/<slug>/DESIGN.md`)
 4. **`quality`** (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
 5. **`target`** (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
 
@@ -48,17 +48,17 @@ Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a`) or `defaults`:
 
 ### Full 5-Question Axis Options
 
-1. **Q1 — Dimension & Camera**: `2d` top-down arena | `2d` side-view platformer | `3d` isometric tactical | `3d` chase/flight
-2. **Q2 — Genre & Minute-1 Hook**: `Swarm Survivor / Action` | `Precision Platformer` | `Tower / Base Defense` | `Physics / Grid Puzzle` | `Flight / Space Combat`
-3. **Q3 — Visual Preset (`VisualPresetId`)**: `neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`
-4. **Q4 — Controls & Audio Mood**: `Universal KB+Mouse+Gamepad+Mobile Touch` | `Mouse/Tap One-Hand` | `KB+Gamepad Precision`; `MusicMoodId`: `arcade-drive` | `synthwave-pulse` | `cozy-chiptune` | `tactical-ambient`
-5. **Q5 — Scope, Quality & Language**: `demo` (3–10 min Escalating Slice) vs `production` (Multi-World + Boss Full Game, `polished` or `flagship`); `en` default vs `--i18n en,zh,...`
+1. **Q1 — Dimension & Renderer**: `2d` WebGL2 (`Stage2D`) | `canvas2d` / `custom` (illustrated, pixel art, board/card/puzzle, custom shaders) | `3d` isometric tactical | `3d` chase/flight/first-person
+2. **Q2 — Genre & Minute-1 Hook**: `Action / Survivor / Shooter` | `Precision Platformer` | `Puzzle / Card / Board` | `Strategy / Tower Defense` | `Physics / Builder / Narrative RPG / Custom`
+3. **Q3 — Visual Direction (`VisualPresetId`)**: `custom` (any art direction via `themeOverrides` + custom palette) | `neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`
+4. **Q4 — Controls & Audio Mood**: `Universal KB+Mouse+Gamepad+Touch` | `Pointer / Tap First` | `KB+Gamepad Precision`; `MusicMoodId`: `arcade-drive` | `synthwave-pulse` | `cozy-chiptune` | `tactical-ambient` | `custom` | `none`
+5. **Q5 — Scope, Quality & Language**: `demo` (3–10 min Escalating Slice) vs `production` (Multi-World/Campaign Full Game, `polished` or `flagship`); `en` default vs `--i18n en,zh,...`
 
 ## 4. Scaffold & Execute the 3-Wave Studio Pipeline (`quality` × `target`)
 
-1. **Scaffold the cartridge**:
+1. **Scaffold the cartridge** (choose `--archetype action | pointer | blank` and `--profile <GenreProfile>`):
    ```bash
-   node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d> --preset <style> --music <mood> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
+   node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d|canvas2d|custom> --archetype <action|pointer|blank> --profile <GenreProfile> --preset <style|custom> --music <mood|custom|none> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
    ```
    (Add `--i18n en,zh,...` when multi-language is requested.)
 2. **Author `games/<slug>/DESIGN.md`**: Lock down the minute-1 hook, hero screen scale (`>= 48 px`, or `>= 64–96 px` for action/platformers at `1280×720`), 5 depth layers, tight HDR bloom budget (`threshold >= 0.88`, `strength <= 0.26`), actor asset roster (`GalleryEntrySpec[]`), bespoke `mountHud` theme, `>= 0.5s` enemy telegraph table, 3-minute wave/biome progression arc, and 4-device `ActionBinding` controls.

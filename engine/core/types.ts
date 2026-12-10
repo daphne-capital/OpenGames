@@ -11,13 +11,44 @@ export type VisualPresetId =
   | 'sunny-stylized'
   | 'retro-crt'
   | 'tactical-clean'
-  | 'orbital-hdr';
+  | 'orbital-hdr'
+  | 'custom';
 
 export type MusicMoodId =
   | 'arcade-drive'
   | 'synthwave-pulse'
   | 'cozy-chiptune'
-  | 'tactical-ambient';
+  | 'tactical-ambient'
+  | 'custom'
+  | 'none';
+
+export type GenreProfile =
+  | 'avatar-action'
+  | 'platformer'
+  | 'pointer-puzzle'
+  | 'tactical-strategy'
+  | 'physics-builder'
+  | 'narrative-rpg'
+  | 'custom';
+
+export type GameRenderMode = '2d' | '3d' | 'canvas2d' | 'custom';
+
+export interface ShellThemeOverrides {
+  readonly accent?: string;
+  readonly accent2?: string;
+  readonly accentInk?: string;
+  readonly fg?: string;
+  readonly muted?: string;
+  readonly surface?: string;
+  readonly surfaceStrong?: string;
+  readonly btnBg?: string;
+  readonly border?: string;
+  readonly backdrop?: string;
+  readonly glow?: string;
+  readonly radius?: string;
+  readonly radiusSm?: string;
+  readonly font?: string;
+}
 
 export type SfxPresetId =
   | 'jump'
@@ -233,13 +264,16 @@ export interface GameMeta {
   readonly title: string;
   readonly subtitle?: string;
   readonly genre?: string;
+  readonly genreProfile?: GenreProfile;
   readonly description?: string;
-  readonly mode: '2d' | '3d';
+  readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;
+  readonly themeOverrides?: ShellThemeOverrides;
   readonly musicMood?: MusicMoodId;
   readonly quality?: CraftBar;
   readonly target?: TargetScope;
   readonly tickRate?: 60 | 120;
+  readonly trackPlayerStuck?: boolean;
   readonly viewport?: {
     readonly width: number;
     readonly height: number;
@@ -284,6 +318,7 @@ export interface VisualMetrics {
   readonly heroScreenWidthPx: number;
   readonly heroScreenHeightPx: number;
   readonly heroScreenSizePx: number;
+  readonly focalSubjectSizePx?: number;
   readonly boundTextures: number;
   readonly litMaterialsOrSubparts: number;
   readonly rawPrimitiveActors: number;

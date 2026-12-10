@@ -105,7 +105,7 @@ describe('createI18n', () => {
   });
 
   it('imports UI theme and headless bot input safely in Node', () => {
-    assert.equal(Object.keys(VISUAL_PRESET_THEMES).length, 5);
+    assert.equal(Object.keys(VISUAL_PRESET_THEMES).length, 6);
     const bot = createBotInputAdapter({ jump: { keys: ['Space'] }, left: { moveAxis: 'left' } });
     bot.beginTick();
     bot.tap('jump');

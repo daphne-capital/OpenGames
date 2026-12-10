@@ -112,11 +112,11 @@ export function createPostPipeline3D(
   function syncBloomUniforms(): void {
     renderer.toneMappingExposure = baseExposure;
     if (!bloomPass) return;
-    const factor = qualityBloomFactor(currentQuality);
-    bloomPass.strength = baseStrength * factor;
+    const activeStrength = baseStrength * qualityBloomFactor(currentQuality);
+    bloomPass.strength = activeStrength;
     bloomPass.radius = baseRadius;
     bloomPass.threshold = baseThreshold;
-    bloomPass.enabled = currentQuality !== 'low';
+    bloomPass.enabled = currentQuality !== 'low' && activeStrength > 0.001;
   }
 
   function applyPreset(preset: VisualPresetId): void {
@@ -178,7 +178,8 @@ export function createPostPipeline3D(
   }
 
   function isBloomActive(): boolean {
-    return !fallbackDirect && composer !== null && currentQuality !== 'low';
+    const activeStrength = baseStrength * qualityBloomFactor(currentQuality);
+    return !fallbackDirect && composer !== null && currentQuality !== 'low' && activeStrength > 0.001;
   }
 
   function render(dtSec = 1 / 60): void {

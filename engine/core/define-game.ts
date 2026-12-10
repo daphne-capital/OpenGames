@@ -66,7 +66,7 @@ function parseUrlFlags(search: string): ParsedUrlFlags {
     q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : null;
   const p = sp.get('preset');
   const preset: VisualPresetId | null =
-    p === 'neon-cyber' || p === 'sunny-stylized' || p === 'retro-crt' || p === 'tactical-clean' || p === 'orbital-hdr'
+    p === 'neon-cyber' || p === 'sunny-stylized' || p === 'retro-crt' || p === 'tactical-clean' || p === 'orbital-hdr' || p === 'custom'
       ? p
       : null;
   return {
@@ -157,6 +157,11 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
 
   let simRng = createRng(seed);
   let botRng = createRng((seed ^ 0x9e3779b9) >>> 0);
+  const trackStuck =
+    cartridge.meta.trackPlayerStuck ??
+    (cartridge.meta.genreProfile === undefined ||
+      cartridge.meta.genreProfile === 'avatar-action' ||
+      cartridge.meta.genreProfile === 'platformer');
   const events = new EventQueue<TEvent>();
   const recentEventRaw: TEvent[] = [];
   const stuckTracker = new PlayerStuckTracker();
@@ -264,7 +269,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     tick += 1;
     simTime = tick * fixedDt;
     const insp = cartridge.inspect(world);
-    stuckTracker.observe(insp.entities, mode === 'playing');
+    if (trackStuck) stuckTracker.observe(insp.entities, mode === 'playing');
     if (insp.outcome === 'gameover' || insp.outcome === 'victory') {
       mode = insp.outcome;
       audio.sfx(insp.outcome === 'victory' ? 'victory' : 'gameover');
@@ -401,11 +406,16 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       const estH = player ? ((player.h ?? (player.radius !== undefined ? player.radius * 2 : 0)) * fitScale) : 0;
       const heroW = fromCart.heroScreenWidthPx ?? fromStage.heroScreenWidthPx ?? estW;
       const heroH = fromCart.heroScreenHeightPx ?? fromStage.heroScreenHeightPx ?? estH;
+      const defaultBackend: '2d' | '3d' | 'custom' =
+        cartridge.meta.mode === '3d' ? '3d' : cartridge.meta.mode === '2d' ? '2d' : 'custom';
+      const focalPx = fromCart.focalSubjectSizePx ?? fromStage.focalSubjectSizePx;
+      const heroSize = Math.max(heroW, heroH, fromCart.heroScreenSizePx ?? fromStage.heroScreenSizePx ?? 0);
       return {
-        backend: fromCart.backend ?? fromStage.backend ?? cartridge.meta.mode,
+        backend: fromCart.backend ?? fromStage.backend ?? defaultBackend,
         heroScreenWidthPx: +heroW.toFixed(1),
         heroScreenHeightPx: +heroH.toFixed(1),
-        heroScreenSizePx: +Math.max(heroW, heroH, fromCart.heroScreenSizePx ?? fromStage.heroScreenSizePx ?? 0).toFixed(1),
+        heroScreenSizePx: +heroSize.toFixed(1),
+        ...(focalPx !== undefined ? { focalSubjectSizePx: +focalPx.toFixed(1) } : {}),
         boundTextures: fromCart.boundTextures ?? fromStage.boundTextures ?? 0,
         litMaterialsOrSubparts: fromCart.litMaterialsOrSubparts ?? fromStage.litMaterialsOrSubparts ?? 0,
         rawPrimitiveActors: fromCart.rawPrimitiveActors ?? fromStage.rawPrimitiveActors ?? 0,

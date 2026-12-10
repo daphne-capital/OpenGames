@@ -217,15 +217,21 @@ export async function checkGame(slug, opts = {}) {
       await runStage('stepped-play', () => checkSteppedPlay(session, relDist, dir));
       await runStage('realtime', () => checkRealtime(session, relDist, quick));
       await runStage('sound', () => checkSound(session.server, relDist, opts.gpu));
-      await runStage('gamepad', () => checkGamepad(session, relDist));
+      await runStage('gamepad', () => {
+        if (Array.isArray(meta?.inputs) && !meta.inputs.includes('gamepad')) {
+          return { skipped: true, reason: 'gamepad not declared in game.json inputs' };
+        }
+        return checkGamepad(session, relDist);
+      });
       await runStage('responsive', () => checkResponsive(session, relDist, playQuery));
       await runStage('fuzz', () => checkFuzz(session, relDist, canonical, meta?.id || canonical, quick));
       await runStage('i18n', () => checkI18n(session, relDist, meta?.languages || ['en']));
       if (runCraftGate) {
+        const gp = meta?.genreProfile || '';
         await runStage('gallery-proof', () => checkGalleryProof(session, canonical, relDist, dir));
-        await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre));
-        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery));
-        await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir }));
+        await runStage('hero-scale', () => checkHeroScale(session, relDist, playQuery, meta?.genre, gp));
+        await runStage('anti-placeholder-and-bloom', () => checkAntiPlaceholderAndBloom(session, relDist, playQuery, gp));
+        await runStage('progression-arc', () => checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: gp }));
       }
     } finally {
       if (ownSession) await session.close();

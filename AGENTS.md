@@ -7,18 +7,18 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
 
 - **Link Bootstrap**: If given an OpenGames repo URL outside the workspace, run `git clone <REPO_URL> opengames`, `cd opengames`, and `npm install` (`npm.cmd install` on Windows PowerShell if `.ps1` scripts are restricted), then follow this file.
 - **Parse the 5 Prompt Slots First**:
-  1. `game`: `title`, kebab-case `slug`, `mode` (`2d` | `3d`), and `genre`
-  2. `style`: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`) + palette/material direction
-  3. `gameplay`: core verb, minute-1 hook, telegraphed enemies/hazards, win/lose rules (`games/<slug>/DESIGN.md`)
+  1. `game`: `title`, kebab-case `slug`, `mode` (`2d` | `3d` | `canvas2d` | `custom`), `genre`, and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
+  2. `style`: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr` | `custom`) + custom `themeOverrides`/palette/material direction (`bloomStrength: 0` allowed for crisp pixel/ink/painterly/tabletop)
+  3. `gameplay`: core verb, minute-1 hook, fair telegraphed hazards/clues, win/lose rules (`games/<slug>/DESIGN.md`)
   4. `quality` (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
   5. `target` (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
 - **CRITICAL — Never Nag When Answered**: If the user already specified `game` + `style` + `gameplay` (or requested autonomous mode), **do NOT ask redundant multiple-choice questions** — fill defaults (`polished`, `demo`, `en`) for omitted minor slots and start building immediately!
 - **5-Question Multiple-Choice Blueprint (Only When Major Axes Are Blank)**: Ask **at most 5 unresolved questions in ONE batch** via your native question tool (`ask_question`, `AskUserQuestion`, `request_user_input`, `AskQuestion`, `ask_followup_question`) or the 4-line Quick Blueprint Card (`1a 2c 3a 4a` / `defaults`) in plain-text terminals (`.agents/skills/opengames-kickoff/SKILL.md`):
-  - **Q1 Dimension & Camera**: `2d` top-down arena | `2d` side-view platformer | `3d` isometric tactical | `3d` chase/flight
-  - **Q2 Genre & Minute-1 Hook**: `Swarm Survivor / Action` | `Precision Platformer` | `Tower / Base Defense` | `Physics / Grid Puzzle` | `Flight / Space Combat`
-  - **Q3 Visual Preset**: `neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`
-  - **Q4 Controls & Audio Mood**: `Universal KB+Mouse+Gamepad+Mobile Touch` | `Mouse/Tap One-Hand` | `KB+Gamepad Precision`; `MusicMoodId`: `arcade-drive` | `synthwave-pulse` | `cozy-chiptune` | `tactical-ambient`
-  - **Q5 Scope & Language**: `demo` (3–10 min Escalating Slice) vs `production` (Multi-World + Boss Full Game); `en` default vs `--i18n en,zh,...`
+  - **Q1 Dimension & Renderer**: `2d` WebGL2 (`Stage2D`) | `canvas2d` / `custom` (illustrated, pixel art, board/card/puzzle, custom shaders) | `3d` isometric tactical (`Stage3D`) | `3d` chase/flight/first-person
+  - **Q2 Genre & Minute-1 Hook**: `Action / Survivor / Shooter` | `Precision Platformer` | `Puzzle / Card / Board` | `Strategy / Tower Defense` | `Physics / Builder / RPG / Custom`
+  - **Q3 Visual Direction**: `custom` (any art direction: hand-painted, ink, watercolor, gothic, pixel, tabletop, anime) | `neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr`
+  - **Q4 Controls & Audio Mood**: `Universal KB+Mouse+Gamepad+Touch` | `Pointer / Tap First` | `KB+Gamepad Precision`; `MusicMoodId`: `arcade-drive` | `synthwave-pulse` | `cozy-chiptune` | `tactical-ambient` | `custom` | `none`
+  - **Q5 Scope & Language**: `demo` (3–10 min Escalating Slice) vs `production` (Multi-World/Campaign Full Game); `en` default vs `--i18n en,zh,...`
 
 ## 2. The 5 Non-Negotiable Anti-Rubbish Studio Mandates (`polished` & `flagship`)
 
@@ -26,10 +26,10 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
    Never ship raw SDF circles/boxes/polygons on a wireframe grid or primitive Three.js `Box`/`Sphere`/`Cylinder`/`Cone` actor mashups. Build real beveled/sculpted 3D `.glb.gz` models (`loadNormalizedGlb`) & pre-rendered 2D lit sprite sheets via `node tools/blender.mjs` (`tools/blender/og_blender_kit.py`), textured backdrops/PBR maps via `node tools/art.mjs`, `bakeTerrain`, and `bakeProceduralPbrMaterial`, or multi-part (`>= 6–12` parts) per-pixel-lit `gouache`/`gloss` articulated rigs with ground contact shadows. (`prototype` is the *only* tier permitted to use greybox primitives.)
 2. **Mandate 2 — Asset Gallery Proof First (`node tools/gallery.mjs <slug>`)**:
    Declare `cartridge.gallery` and implement `?scene=gallery` showcasing every hero, enemy, boss, prop, tile, and VFX isolated on studio pedestals. Run `node tools/gallery.mjs <slug> --json` and **open `games/<slug>/.shots/gallery.png` with `Read` BEFORE assembling gameplay**. Reject and rebuild any flat, untextured, or poorly proportioned asset immediately.
-3. **Mandate 3 — Framing, 5-Layer Depth, Tight HDR & Bespoke Identity (`1280×720`)**:
-   - **Hero Scale**: Hero screen size MUST be **`>= 48 px`** (`>= 64–96 px` for platformers/brawlers/action) — move camera closer or tighten arena bounds; never draw `16px` ants in an empty void.
-   - **5 Depth Layers & Tight HDR**: Render (1) atmospheric sky/backdrop, (2) mid-ground parallax scenery, (3) textured playfield + ground contact shadows, (4) lit actors with an unmistakable hostile color family, and (5) crisp VFX with **tight HDR bloom (`threshold >= 0.88`, `strength <= 0.26`)** — zero muddy white blowout!
-   - **Bespoke `mountHud`**: Every `polished`/`flagship` game MUST mount its own art-directed, world-themed `src/ui/hud.ts` via `cartridge.mountHud(ctx)` (cockpit MFD, brass/wood frames, parchment banners). Generic fallback debug chips fail `audit.mjs` and `check.mjs`!
+3. **Mandate 3 — Framing, Depth, Intentional Lighting & Bespoke Identity (`1280×720`)**:
+   - **Focal Scale**: Hero screen size MUST be **`>= 48 px`** (`>= 64–96 px` for platformers/brawlers/action), or primary focal subject (`focalSubjectSizePx`, e.g. tile/card/unit) **`>= 36 px`** for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`) — never draw tiny specks in an empty void.
+   - **Depth & Lighting**: Render **`>= 5` depth layers** for action/platformer/3D worlds (`>= 3` layered surface/material/FX planes for board/card/puzzle/tabletop `genreProfile`s). When HDR bloom is used, keep it **tight (`threshold >= 0.88`, `strength <= 0.26`)** — or set `bloomStrength: 0` for crisp pixel-art, ink, painterly, or matte tabletop games.
+   - **Bespoke `mountHud`**: Every `polished`/`flagship` game MUST mount its own art-directed, world-themed `src/ui/hud.ts` via `cartridge.mountHud(ctx)` (cockpit MFD, brass/wood frames, parchment banners, storybook ribbons). Generic fallback debug chips fail `audit.mjs` and `check.mjs`!
 4. **Mandate 4 — Multi-Wave Studio Architecture (`900` LOC Module Cap, Never 1-Shot Toy Rush)**:
    - Domain modules (`actors`, `terrain`, `shaders`, `levels`, `hud`, `audio`) may scale cleanly up to **`900` lines** per `.ts` file so craft is never choked (strict TS, zero `any`, zero `@ts-ignore`).
    - Build in three deliberate studio waves (fan out via subagents / `node tools/branch.mjs` when available):
@@ -42,7 +42,7 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
 
 ## 3. Scaffold, `quality` × `target` Matrix & Hard Engine Invariants
 
-- **Scaffold**: `node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d> --preset <id> --music <mood> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json`
+- **Scaffold**: `node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d|canvas2d|custom> [--archetype action|pointer|blank] [--profile <GenreProfile>] --preset <id|custom> --music <mood|custom|none> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json`
 - **`quality` × `target` Execution**:
   - `prototype`: Fast greybox mechanics test (primitives allowed), procedural audio, bot + `sim.mjs` + `check.mjs --quick`.
   - `polished` *(default)*: Full Mandates 1–5 (Blender/atlas sprites or `>= 6–12`-part lit `gouache`/`gloss` rigs, baked terrain/PBR textures, `gallery.mjs` proof, 5-layer depth, tight bloom, bespoke `mountHud`, 20-stage `review.mjs`, blind `opengames-critic` `APPROVE`).

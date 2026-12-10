@@ -14,11 +14,13 @@ interface MoodConfig {
   readonly hatMask: number;
 }
 
-export const MUSIC_MOOD_IDS: readonly MusicMoodId[] = [
+type BuiltInMoodId = 'arcade-drive' | 'synthwave-pulse' | 'cozy-chiptune' | 'tactical-ambient';
+
+export const MUSIC_MOOD_IDS: readonly BuiltInMoodId[] = [
   'arcade-drive', 'synthwave-pulse', 'cozy-chiptune', 'tactical-ambient',
 ] as const;
 
-const MOODS: Readonly<Record<MusicMoodId, MoodConfig>> = {
+const MOODS: Readonly<Record<BuiltInMoodId, MoodConfig>> = {
   'arcade-drive': {
     bpm: 130, rootsMidi: [45, 41, 48, 43], chordOffsets: [0, 3, 7, 12],
     bassWave: 'sawtooth', arpWave: 'square', padWave: 'triangle',
@@ -76,7 +78,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     hatData[i] = (((seed >>> 0) / 0x80000000) - 1) * Math.pow(1 - i / hatLen, 2.2);
   }
 
-  let mood: MusicMoodId = 'arcade-drive';
+  let mood: BuiltInMoodId = 'arcade-drive';
   let bpm = MOODS[mood].bpm;
   let intensity = 0.5;
   let active = false;
@@ -227,6 +229,10 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
 
   return {
     update(state: MusicState): void {
+      if (state.mood === 'none' || state.mood === 'custom') {
+        stop();
+        return;
+      }
       if (state.mood !== undefined) {
         mood = state.mood;
         if (state.bpm === undefined) bpm = MOODS[mood].bpm;

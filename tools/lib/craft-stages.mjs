@@ -9,13 +9,28 @@ import { ROOT } from './cli.mjs';
 import { openPage, sleep, tileContactSheet } from './browser-harness.mjs';
 import { captureGallery, sha256File } from '../gallery.mjs';
 
-export function minHeroPxForGenre(genre) {
+const NON_AVATAR_PROFILES = new Set([
+  'pointer-puzzle',
+  'tactical-strategy',
+  'physics-builder',
+  'narrative-rpg',
+  'custom',
+]);
+
+export function isNonAvatarProfile(genreProfile) {
+  return NON_AVATAR_PROFILES.has(String(genreProfile || '').toLowerCase());
+}
+
+export function minHeroPxForGenre(genre, genreProfile = '') {
+  const gp = String(genreProfile || '').toLowerCase();
+  if (gp === 'platformer') return 64;
+  if (isNonAvatarProfile(gp)) return 36;
   return /(?:platformer|brawler)/i.test(String(genre || '')) ? 64 : 48;
 }
 
-/** Pure evaluator for Stage 18 (`hero-scale`): hero screen size + empty-void background bucket check. */
-export function evaluateHeroScale(visualMetrics, frameStats, genre = '') {
-  const minHeroPx = minHeroPxForGenre(genre);
+/** Pure evaluator for Stage 18 (`hero-scale`): hero/focal subject screen size + empty-void background bucket check. */
+export function evaluateHeroScale(visualMetrics, frameStats, genre = '', genreProfile = '') {
+  const minHeroPx = minHeroPxForGenre(genre, genreProfile);
   /** @type {{ code: string, stage: string, message: string }[]} */
   const violations = [];
 
@@ -28,12 +43,15 @@ export function evaluateHeroScale(visualMetrics, frameStats, genre = '') {
     return { ok: false, minHeroPx, violations };
   }
 
-  const heroPx = Number(visualMetrics.heroScreenSizePx ?? 0);
+  const heroPx = Math.max(
+    Number(visualMetrics.heroScreenSizePx ?? 0),
+    Number(visualMetrics.focalSubjectSizePx ?? 0),
+  );
   if (!(heroPx >= minHeroPx)) {
     violations.push({
       code: 'HERO_TOO_SMALL',
       stage: 'hero-scale',
-      message: `Hero screen size ${heroPx}px is below minimum ${minHeroPx}px required for genre "${genre || 'default'}".`,
+      message: `Focal/hero screen size ${heroPx}px is below minimum ${minHeroPx}px required for genre "${genre || genreProfile || 'default'}".`,
     });
   }
 
@@ -49,8 +67,8 @@ export function evaluateHeroScale(visualMetrics, frameStats, genre = '') {
   return { ok: violations.length === 0, minHeroPx, violations };
 }
 
-/** Pure evaluator for Stage 19 (`anti-placeholder-and-bloom`): actor craft, HUD, textures, and bloom blowout. */
-export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
+/** Pure evaluator for Stage 19 (`anti-placeholder-and-bloom`): actor craft, HUD, textures, depth, and bloom blowout. */
+export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats, opts = {}) {
   /** @type {{ code: string, stage: string, message: string }[]} */
   const violations = [];
 
@@ -67,7 +85,7 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
     violations.push({
       code: 'RAW_PRIMITIVE_ACTORS',
       stage: 'anti-placeholder-and-bloom',
-      message: `rawPrimitiveActors is ${visualMetrics.rawPrimitiveActors} (must be 0; replace raw primitive meshes with normalized GLBs or multi-part PBR rigs).`,
+      message: `rawPrimitiveActors is ${visualMetrics.rawPrimitiveActors} (must be 0; replace raw primitive meshes with normalized GLBs or multi-part crafted art).`,
     });
   }
 
@@ -109,7 +127,7 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
   }
 
   const bloomThreshold = Number(visualMetrics.bloomThreshold ?? 1);
-  if (bloomThreshold < 0.88) {
+  if (bloomStrength > 0.001 && bloomThreshold < 0.88) {
     violations.push({
       code: 'BLOOM_THRESHOLD_TOO_LOW',
       stage: 'anti-placeholder-and-bloom',
@@ -117,11 +135,12 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
     });
   }
 
-  if (visualMetrics.depthLayers !== undefined && Number(visualMetrics.depthLayers) < 5) {
+  const minDepthLayers = isNonAvatarProfile(opts?.genreProfile) ? 3 : 5;
+  if (visualMetrics.depthLayers !== undefined && Number(visualMetrics.depthLayers) < minDepthLayers) {
     violations.push({
       code: 'INSUFFICIENT_DEPTH_LAYERS',
       stage: 'anti-placeholder-and-bloom',
-      message: `depthLayers is ${visualMetrics.depthLayers} (minimum allowed is 5 for sky, parallax, playfield, actors, and VFX).`,
+      message: `depthLayers is ${visualMetrics.depthLayers} (minimum allowed is ${minDepthLayers} for profile "${opts?.genreProfile || 'avatar-action'}").`,
     });
   }
 
@@ -139,8 +158,8 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats) {
 
 /** Combined pure craft & pixel-histogram evaluator for Stages 18 & 19 and negative unit tests. */
 export function evaluateCraftMetrics(visualMetrics, frameStats, opts = {}) {
-  const hero = evaluateHeroScale(visualMetrics, frameStats, opts.genre);
-  const craft = evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats);
+  const hero = evaluateHeroScale(visualMetrics, frameStats, opts.genre, opts.genreProfile);
+  const craft = evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats, opts);
   const violations = [...hero.violations, ...craft.violations];
   return {
     ok: violations.length === 0,
@@ -212,8 +231,8 @@ export async function checkGalleryProof(session, slug, relDist, gameDir) {
   }
 }
 
-/** Stage 18: Hero scale (`>= 64px` platformer/brawler, `>= 48px` others) & `<= 82%` dominant background bucket. */
-export async function checkHeroScale(session, relDist, playQuery, genre) {
+/** Stage 18: Hero / focal subject scale & `<= 82%` dominant background bucket. */
+export async function checkHeroScale(session, relDist, playQuery, genre, genreProfile = '') {
   const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
   const d = await openPage(session, relDist, { width: 1280, height: 720, query });
   try {
@@ -225,12 +244,12 @@ export async function checkHeroScale(session, relDist, playQuery, genre) {
     const stats = await d.frameStats();
     checkNonBlank(stats, 'hero-scale');
     const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
-    const res = evaluateHeroScale(metrics, stats, genre);
+    const res = evaluateHeroScale(metrics, stats, genre, genreProfile);
     if (!res.ok) {
       throw new Error(`hero-scale: ${res.violations.map((v) => v.message).join(' | ')}`);
     }
     return {
-      heroScreenSizePx: metrics.heroScreenSizePx,
+      heroScreenSizePx: Math.max(Number(metrics.heroScreenSizePx ?? 0), Number(metrics.focalSubjectSizePx ?? 0)),
       minHeroPx: res.minHeroPx,
       dominantBucketPct: stats.dominantBucketPct,
     };
@@ -239,8 +258,8 @@ export async function checkHeroScale(session, relDist, playQuery, genre) {
   }
 }
 
-/** Stage 19: Anti-placeholder actor craft, bespoke HUD, texture/material richness, and bloom blowout gate. */
-export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery) {
+/** Stage 19: Anti-placeholder craft, bespoke HUD, texture/material richness, depth, and bloom gate. */
+export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '') {
   const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
   const d = await openPage(session, relDist, { width: 1280, height: 720, query });
   try {
@@ -252,7 +271,7 @@ export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery) 
     const stats = await d.frameStats();
     checkNonBlank(stats, 'anti-placeholder-and-bloom');
     const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
-    const res = evaluateAntiPlaceholderAndBloom(metrics, stats);
+    const res = evaluateAntiPlaceholderAndBloom(metrics, stats, { genreProfile });
     if (!res.ok) {
       throw new Error(`anti-placeholder-and-bloom: ${res.violations.map((v) => v.message).join(' | ')}`);
     }
@@ -321,9 +340,10 @@ export async function checkProgressionArc(session, relDist, opts = {}) {
     }
 
     checkZeroErrors(d, 'progression-arc');
-    if (signatures.size < 3) {
+    const minSigs = isNonAvatarProfile(opts?.genreProfile) ? 2 : 3;
+    if (signatures.size < minSigs) {
       throw new Error(
-        `progression-arc: Expected >= 3 distinct frame signatures across 180s bot play, got ${signatures.size}.`,
+        `progression-arc: Expected >= ${minSigs} distinct frame signatures across 180s bot play, got ${signatures.size}.`,
       );
     }
     if (progStates.size < 2) {

@@ -83,6 +83,11 @@ export function createHeadlessRunner<TWorld, TAction extends string, TEvent, TRe
   const vpH = cartridge.meta.viewport?.height ?? 540;
   const input = new HeadlessInputDriver<TAction>(cartridge.actions, vpW, vpH);
   const stuckTracker = new PlayerStuckTracker();
+  const trackStuck =
+    cartridge.meta.trackPlayerStuck ??
+    (cartridge.meta.genreProfile === undefined ||
+      cartridge.meta.genreProfile === 'avatar-action' ||
+      cartridge.meta.genreProfile === 'platformer');
 
   const world = cartridge.createWorld({
     seed,
@@ -129,7 +134,7 @@ export function createHeadlessRunner<TWorld, TAction extends string, TEvent, TRe
 
       const inspected = cartridge.inspect(world);
       const playing = (inspected.outcome ?? 'playing') === 'playing';
-      if (stuckTracker.observe(inspected.entities, playing) >= 180) {
+      if (trackStuck && stuckTracker.observe(inspected.entities, playing) >= 180) {
         observedWarnings.add('PLAYER_STUCK_180_TICKS');
       }
     }

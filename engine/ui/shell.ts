@@ -122,8 +122,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   };
 
   const shellEl = mk('div', 'og-shell');
-  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot);
-  applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber');
+  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot, meta.themeOverrides);
+  applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', meta.themeOverrides);
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 
@@ -337,7 +337,10 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
       if (mode === 'gameover' || mode === 'victory') renderResults();
       syncVis(mode !== 'playing');
     },
-    setPreset: (p: VisualPresetId): void => { applyVisualPreset(uiRoot, p); applyVisualPreset(shellEl, p); },
+    setPreset: (p: VisualPresetId): void => {
+      applyVisualPreset(uiRoot, p, meta.themeOverrides);
+      applyVisualPreset(shellEl, p, meta.themeOverrides);
+    },
     setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
     openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },
     closePause(): void { if (mode === 'paused') { audio.sfx('uiClick'); mode = 'playing'; settingsOpen = false; syncVis(false); opts.onResume?.(); } },

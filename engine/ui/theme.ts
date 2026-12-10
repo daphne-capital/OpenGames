@@ -1,4 +1,4 @@
-import type { VisualPresetId } from '../core/types.ts';
+import type { ShellThemeOverrides, VisualPresetId } from '../core/types.ts';
 
 export interface PresetThemeTokens {
   readonly accent: string;
@@ -99,6 +99,22 @@ export const VISUAL_PRESET_THEMES: Readonly<Record<VisualPresetId, PresetThemeTo
     glow: 'rgba(125, 211, 252, 0.32)',
     radius: '16px',
     radiusSm: '10px',
+    font: SANS_FONT,
+  },
+  custom: {
+    accent: '#38bdf8',
+    accent2: '#f59e0b',
+    accentInk: '#0b1120',
+    fg: '#f8fafc',
+    muted: '#cbd5e1',
+    surface: 'rgba(15, 23, 42, 0.84)',
+    surfaceStrong: 'rgba(15, 23, 42, 0.94)',
+    btnBg: 'rgba(30, 41, 59, 0.94)',
+    border: 'rgba(148, 163, 184, 0.36)',
+    backdrop: 'rgba(9, 13, 24, 0.62)',
+    glow: 'rgba(56, 189, 248, 0.25)',
+    radius: '14px',
+    radiusSm: '8px',
     font: SANS_FONT,
   },
 };
@@ -236,8 +252,13 @@ const SHELL_CSS = `
 }
 `;
 
-export function applyVisualPreset(target: HTMLElement, preset: VisualPresetId = 'neon-cyber'): void {
-  const t = VISUAL_PRESET_THEMES[preset] ?? VISUAL_PRESET_THEMES['neon-cyber'];
+export function applyVisualPreset(
+  target: HTMLElement,
+  preset: VisualPresetId = 'neon-cyber',
+  overrides?: ShellThemeOverrides,
+): void {
+  const base = VISUAL_PRESET_THEMES[preset] ?? VISUAL_PRESET_THEMES['custom'];
+  const t = overrides ? { ...base, ...overrides } : base;
   target.dataset['ogPreset'] = preset;
   const s = target.style;
   s.setProperty('--og-accent', t.accent);
@@ -256,7 +277,11 @@ export function applyVisualPreset(target: HTMLElement, preset: VisualPresetId = 
   s.setProperty('--og-font', t.font);
 }
 
-export function injectShellTheme(preset: VisualPresetId = 'neon-cyber', targetRoot?: HTMLElement): void {
+export function injectShellTheme(
+  preset: VisualPresetId = 'neon-cyber',
+  targetRoot?: HTMLElement,
+  overrides?: ShellThemeOverrides,
+): void {
   if (typeof document === 'undefined') return;
   if (!document.getElementById(STYLE_ID)) {
     const styleEl = document.createElement('style');
@@ -265,5 +290,5 @@ export function injectShellTheme(preset: VisualPresetId = 'neon-cyber', targetRo
     document.head.appendChild(styleEl);
   }
   const root = targetRoot ?? document.documentElement;
-  applyVisualPreset(root, preset);
+  applyVisualPreset(root, preset, overrides);
 }

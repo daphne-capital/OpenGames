@@ -43,7 +43,7 @@ export const cartridge = defineGame({
   ],
   createWorld: createStarterWorld3D,
   stepWorld: stepStarterWorld3D,
-  botInput: (world, out) => runStarterBot3D(world, out),
+  botInput: (world, out, ctx) => runStarterBot3D(world, out, ctx.skill),
   inspect: inspectStarterWorld3D,
   setupRenderer: setupStarterRenderer3D,
   render: renderStarter3D,

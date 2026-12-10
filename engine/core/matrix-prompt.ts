@@ -1,5 +1,5 @@
 /**
- * Deterministic Natural-Language Prompt → 14-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
+ * Deterministic Natural-Language Prompt → 16-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
  * Matches plain-English game concepts (e.g. "dark gothic turn-based hex card roguelike")
  * into structured `GameMatrixInput` fields without external APIs or randomness.
  */
@@ -18,7 +18,7 @@ import type {
   WorldGenId,
 } from './matrix-axes.ts';
 import type { GameMatrixInput } from './matrix.ts';
-import type { GameRenderMode } from './types.ts';
+import type { GameRenderMode, LightingMoodId, MetaProgressionId } from './types.ts';
 
 type Rule<T extends string> = readonly [RegExp, T];
 
@@ -30,39 +30,68 @@ function matchFirst<T extends string>(text: string, rules: readonly Rule<T>[]): 
 }
 
 const ART_RULES: readonly Rule<ArtStyleId>[] = [
+  [/\b(?:1[- ]?bit|monochrome[- ]?1bit|obra dinn|playdate|macintosh dither)\b/i, 'monochrome-1bit'],
+  [/\b(?:game ?boy|gb[- ]?4[- ]?shade|4[- ]?shade|dmg green)\b/i, 'retro-gb-4shade'],
+  [/\b(?:ps1|psx|low[- ]?poly ps1|32[- ]?bit retro|affine texture)\b/i, 'lowpoly-ps1'],
   [/\b(?:8[- ]?bit|nes)\b/i, 'pixel-8bit'],
   [/\b(?:16[- ]?bit|snes|pixel(?:[- ]?art)?)\b/i, 'pixel-16bit'],
+  [/\b(?:rubberhose|1930s|cuphead|fleischer|vintage cartoon|inkblot cartoon)\b/i, 'rubberhose-1930s'],
+  [/\b(?:comic[- ]?book|comic[- ]?halftone|halftone|ben[- ]?day|pop[- ]?art|graphic novel)\b/i, 'comic-halftone'],
+  [/\b(?:sumi[- ]?e|ink[- ]?wash|calligraphy|brush[- ]?wash|rice paper)\b/i, 'sumi-e-wash'],
   [/\b(?:ukiyo|woodblock|japanese print|washi)\b/i, 'ukiyo-woodblock'],
-  [/\b(?:origami|papercraft|cut[- ]?paper|folded paper)\b/i, 'papercraft-origami'],
+  [/\b(?:art[- ]?deco|gatsby|gilded|roaring 20s)\b/i, 'art-deco-gilded'],
+  [/\b(?:blueprint|schematic|cyanotype|cad drawing|drafting)\b/i, 'blueprint-schematic'],
+  [/\b(?:chalkboard|blackboard|chalk sketch|slate drawing)\b/i, 'chalkboard-sketch'],
+  [/\b(?:bioluminescen(?:t|ce)|abyssal glow|deep[- ]?sea glow)\b/i, 'bioluminescent-abyss'],
+  [/\b(?:botanical|herbarium|pressed flower|field guide|flora plate)\b/i, 'botanical-herbarium'],
+  [/\b(?:embroider(?:ed|y)|stitched|quilt(?:ed)?|yarn|crochet|felt craft|textile)\b/i, 'embroidered-textile'],
   [/\b(?:stained[- ]?glass|mosaic glass|cathedral glass)\b/i, 'stained-glass'],
+  [/\b(?:byzantine|tesserae|ceramic mosaic|azulejo|mosaic)\b/i, 'mosaic-byzantine'],
+  [/\b(?:steampunk brass|riveted brass|clockwork brass|copper gears|brasscraft)\b/i, 'steampunk-brass'],
+  [/\b(?:vhs|analog horror|camcorder|found footage|tape static)\b/i, 'analog-vhs'],
+  [/\b(?:origami|papercraft|cut[- ]?paper|folded paper)\b/i, 'papercraft-origami'],
   [/\b(?:(?:parchment|scroll)(?!\s+(?:hud|ui|banner|ribbon))|vellum|hand[- ]?painted|illuminated)\b/i, 'hand-painted-parchment'],
   [/\b(?:watercolor|storybook|gouache|picture[- ]?book)\b/i, 'watercolor-storybook'],
-  [/\b(?:ink|cel[- ]?shaded?|manga|anime|sumi)\b/i, 'ink-cel-manga'],
+  [/\b(?:ink[- ]?cel|cel[- ]?shaded?|manga|anime|inked)\b/i, 'ink-cel-manga'],
   [/\b(?:gothic|cathedral|vampire|grimdark)\b/i, 'dark-gothic'],
   [/\b(?:pastel|cozy|kawaii|cute|wholesome)\b/i, 'cozy-pastel'],
-  [/\b(?:tabletop|wood(?:en)?|felt|mahogany|baize)\b/i, 'tabletop-wood'],
-  [/\b(?:noir|monochrome|black[- ]?and[- ]?white|detective)\b/i, 'noir-monochrome'],
+  [/\b(?:tabletop|wood[- ]?grain|wooden board|felt table|mahogany|walnut|baize)\b/i, 'tabletop-wood'],
+  [/\b(?:noir|monochrome|black[- ]?and[- ]?white|chiaroscuro)\b/i, 'noir-monochrome'],
   [/\b(?:synthwave|vaporwave|outrun|retrowave)\b/i, 'synthwave-vapor'],
   [/\b(?:voxel|blocky|minecraft)\b/i, 'voxel-blocky'],
   [/\b(?:low[- ]?poly|clay|terracotta|diorama clay)\b/i, 'lowpoly-clay'],
   [/\b(?:industrial|dieselpunk|brushed[- ]?steel|mech bay)\b/i, 'sci-fi-industrial'],
   [/\b(?:diorama|miniature|tilt[- ]?shift)\b/i, 'isometric-diorama'],
   [/\b(?:bauhaus|minimalist|swiss|monolith)\b/i, 'minimalist-bauhaus'],
-  [/\b(?:crt|scanline|phosphor|terminal|retro)\b/i, 'retro-crt'],
+  [/\b(?:crt|scanline|phosphor|retro)\b/i, 'retro-crt'],
   [/\b(?:neon|cyberpunk|cyber|hologram)\b/i, 'neon-cyber'],
   [/\b(?:orbital|deep[- ]?space|starfield|hdr)\b/i, 'orbital-hdr'],
-  [/\b(?:tactical|blueprint|military|radar)\b/i, 'tactical-clean'],
+  [/\b(?:tactical|military|radar)\b/i, 'tactical-clean'],
   [/\b(?:sunny|cartoon|stylized|bright)\b/i, 'sunny-stylized'],
 ];
 
 const GENRE_RULES: readonly Rule<GenreId>[] = [
+  [/\b(?:factory|automation|conveyor|factorio|logistics belt)\b/i, 'factory-automation'],
+  [/\b(?:farming|farm sim|stardew|harvest moon|life sim|crop growing)\b/i, 'farming-life-sim'],
+  [/\b(?:cooking|overcooked|kitchen sim|diner dash|time management|restaurant sim)\b/i, 'cooking-time-mgmt'],
+  [/\b(?:creature collector|monster tamer|pokemon|pet battler|monster catching)\b/i, 'creature-collector'],
+  [/\b(?:escape[- ]?room|point[- ]?and[- ]?click|locked room|puzzle box)\b/i, 'escape-room-adventure'],
+  [/\b(?:first[- ]?person dungeon|grid[- ]?crawler|blobber|wizardry|grimrock|fp dungeon)\b/i, 'dungeon-crawler-fp'],
+  [/\b(?:rail[- ]?shooter|on[- ]?rails|star fox|light[- ]?gun|gallery shooter)\b/i, 'rail-shooter'],
+  [/\b(?:soulslike|souls[- ]?like|action rpg|arpg|parry boss)\b/i, 'action-rpg-soulslike'],
+  [/\b(?:mech(?:a)? combat|armored core|tank battle|vehicular combat|mech arena)\b/i, 'mech-vehicular-combat'],
+  [/\b(?:party[- ]?game|minigame|warioware|microgame|mario party)\b/i, 'party-minigame'],
+  [/\b(?:fishing|foraging|angling|catch fish|mushroom picking)\b/i, 'fishing-foraging-cozy'],
+  [/\b(?:dice roguelike|balatro|casino|poker roguelike|blackjack|slot machine|yahtzee)\b/i, 'casino-dice-roguelike'],
+  [/\b(?:jrpg|party rpg|turn[- ]?based rpg|final fantasy|dragon quest)\b/i, 'turn-based-jrpg'],
+  [/\b(?:artillery|worms|scorched earth|ballistic trajectory|mortar duel)\b/i, 'artillery-trajectory'],
   [/\b(?:auto[- ]?battler|autobattler|auto[- ]?chess|tft|warship workshop)\b/i, 'auto-battler'],
   [/\b(?:survival[- ]?craft(?:ing)?|crafting survival|gather and craft|base survival)\b/i, 'survival-crafting'],
   [/\b(?:detective|mystery|whodunit|deduction|clue board|investigation)\b/i, 'mystery-detective'],
   [/\b(?:pinball|brick[- ]?breaker|arkanoid|breakout|pachinko)\b/i, 'arcade-pinball-breaker'],
   [/\b(?:deckbuilder|deck[- ]?building|card[- ]?battler|cards?|solitaire)\b/i, 'card-deckbuilder'],
   [/\b(?:bullet[- ]?hell|shmup|danmaku|shoot[- ]?em[- ]?up)\b/i, 'shmup-bullet-hell'],
-  [/\b(?:tower[- ]?defense|\btd\b)\b/i, 'tower-defense'],
+  [/\b(?:tower[- ]?defense|td)\b/i, 'tower-defense'],
   [/\b(?:srpg|tactical[- ]?rpg|tactics|turn[- ]?based strategy)\b/i, 'tactical-srpg'],
   [/\b(?:4x|rts|real[- ]?time strategy|grand strategy)\b/i, 'rts-4x'],
   [/\b(?:board[- ]?game|chess|checkers|tabletop|mahjong)\b/i, 'board-tabletop'],
@@ -88,6 +117,11 @@ const GENRE_RULES: readonly Rule<GenreId>[] = [
 ];
 
 const PLAY_RULES: readonly Rule<PlayStyleId>[] = [
+  [/\b(?:grid[- ]?step|step[- ]?turn|blobber|grid[- ]?crawler|tile[- ]?step|first[- ]?person dungeon)\b/i, 'grid-step-turn'],
+  [/\b(?:one[- ]?button|single[- ]?button|tap[- ]?timing)\b/i, 'one-button-timing'],
+  [/\b(?:reticle[- ]?rail|on[- ]?rails|light[- ]?gun)\b/i, 'reticle-rail'],
+  [/\b(?:fighting[- ]?command|quarter[- ]?circle|combo inputs|motion inputs)\b/i, 'fighting-command'],
+  [/\b(?:typing|text[- ]?parser|type words|keyboard typing)\b/i, 'typing-text'],
   [/\b(?:turn[- ]?based|turns)\b/i, 'turn-based'],
   [/\b(?:drag[- ]?and[- ]?drop|drag)\b/i, 'drag-and-drop'],
   [/\b(?:real[- ]?time with pause|rtwp|tactical pause)\b/i, 'realtime-with-pause'],
@@ -99,8 +133,13 @@ const PLAY_RULES: readonly Rule<PlayStyleId>[] = [
 ];
 
 const CAMERA_RULES: readonly Rule<CameraStyleId>[] = [
+  [/\b(?:first[- ]?person[- ]?grid|grid[- ]?crawler|blobber|first[- ]?person dungeon|wizardry|grimrock)\b/i, 'first-person-grid'],
+  [/\b(?:third[- ]?person[- ]?orbit|orbit camera|souls camera)\b/i, 'third-person-orbit'],
+  [/\b(?:rail[- ]?spline|on[- ]?rails|spline cam)\b/i, 'rail-spline'],
+  [/\b(?:horizontal[- ]?scroll|horizontal shmup|side[- ]?scroller)\b/i, 'horizontal-scroll'],
+  [/\b(?:split[- ]?screen[- ]?dual|dual[- ]?viewport|split[- ]?screen cam)\b/i, 'split-screen-dual'],
   [/\b(?:isometric|iso)\b/i, 'isometric'],
-  [/\b(?:first[- ]?person|\bfps\b)\b/i, 'first-person'],
+  [/\b(?:first[- ]?person|fps)\b/i, 'first-person'],
   [/\b(?:third[- ]?person|chase cam)\b/i, 'third-person-chase'],
   [/\b(?:side[- ]?view|side[- ]?scrolling|2d side)\b/i, 'side-view'],
   [/\b(?:top[- ]?down|overhead)\b/i, 'top-down'],
@@ -111,6 +150,12 @@ const CAMERA_RULES: readonly Rule<CameraStyleId>[] = [
 ];
 
 const SETTING_RULES: readonly Rule<SettingId>[] = [
+  [/\b(?:pirate|maritime|galleon|buccaneer|high seas|corsair)\b/i, 'pirate-maritime'],
+  [/\b(?:1940s|hard[- ]?boiled|noir detective|speakeasy|private eye)\b/i, 'noir-detective-1940s'],
+  [/\b(?:solarpunk|greenhouse city|eco[- ]?utopia|botanical city)\b/i, 'solarpunk-botanical'],
+  [/\b(?:prehistoric|dinosaur|caveman|stone age|primal|jurassic)\b/i, 'prehistoric-primal'],
+  [/\b(?:arctic|polar|antarctic|tundra|glacier|ice expedition)\b/i, 'arctic-expedition'],
+  [/\b(?:dreamcore|liminal|backrooms|surreal dream|fever dream)\b/i, 'dreamcore-surreal'],
   [/\b(?:eldritch|lovecraft|cthulhu|occult|haunted)\b/i, 'horror-eldritch'],
   [/\b(?:steampunk|clockwork|brass|airship|victorian)\b/i, 'steampunk-clockwork'],
   [/\b(?:underwater|ocean|abyss|submarine|coral|deep sea)\b/i, 'underwater-abyss'],
@@ -129,6 +174,11 @@ const SETTING_RULES: readonly Rule<SettingId>[] = [
 ];
 
 const LOOP_RULES: readonly Rule<LoopStyleId>[] = [
+  [/\b(?:boss[- ]?rush|boss gauntlet)\b/i, 'boss-rush'],
+  [/\b(?:extraction|extract loot|tarkov|deep dive extract)\b/i, 'extraction-expedition'],
+  [/\b(?:calendar|seasons?|seasonal cycle|day[- ]?by[- ]?day)\b/i, 'calendar-life-cycle'],
+  [/\b(?:tournament|bracket|cup finals|championship)\b/i, 'tournament-bracket'],
+  [/\b(?:time[- ]?attack|speedrun|time[- ]?trial|ghost race)\b/i, 'time-attack-trial'],
   [/\b(?:roguelike|roguelite|run[- ]?based)\b/i, 'roguelike-run'],
   [/\b(?:wave[- ]?survival|horde|waves)\b/i, 'wave-survival'],
   [/\b(?:endless|infinite|high[- ]?score)\b/i, 'endless-score-chase'],
@@ -136,38 +186,55 @@ const LOOP_RULES: readonly Rule<LoopStyleId>[] = [
   [/\b(?:prestige|idle|incremental)\b/i, 'idle-prestige'],
   [/\b(?:sandbox|freebuild)\b/i, 'open-sandbox'],
   [/\b(?:chapters?|visual novel|story)\b/i, 'narrative-chapters'],
-  [/\b(?:versus|duel|1v1|match)\b/i, 'match-versus'],
-  [/\b(?:puzzle[- ]?pack|levels?)\b/i, 'puzzle-pack'],
+  [/\b(?:versus|duel|1v1|vs[- ]?match|match[- ]?duel)\b/i, 'match-versus'],
+  [/\b(?:puzzle[- ]?pack|puzzle[- ]?levels?|brain[- ]?teasers?)\b/i, 'puzzle-pack'],
   [/\b(?:campaign|stages?)\b/i, 'stage-campaign'],
 ];
 
 const AUDIO_RULES: readonly Rule<AudioStyleId>[] = [
+  [/\b(?:16[- ]?bit fm|fm synth|genesis sound|megadrive audio)\b/i, 'chiptune-16bit-fm'],
+  [/\b(?:jazz|swing|noir jazz|saxophone)\b/i, 'jazz-noir'],
+  [/\b(?:baroque|harpsichord|classical chamber)\b/i, 'baroque-harpsichord'],
+  [/\b(?:folk|sea shanty|celtic|acoustic guitar|banjo)\b/i, 'folk-acoustic'],
+  [/\b(?:pentatonic|koto|shakuhachi|guzheng|eastern music)\b/i, 'eastern-pentatonic'],
+  [/\b(?:tribal|war drums|taiko|percussive drums)\b/i, 'tribal-percussive'],
   [/\b(?:chiptune|8[- ]?bit music|nes sound)\b/i, 'chiptune-8bit'],
   [/\b(?:lo[- ]?fi|chill|cozy music)\b/i, 'lofi-cozy'],
   [/\b(?:orchestral|symphonic|epic score)\b/i, 'orchestral-epic'],
   [/\b(?:dark ambient|eerie|horror sound)\b/i, 'dark-ambient'],
   [/\b(?:synthwave|retrowave)\b/i, 'synthwave-retro'],
-  [/\b(?:acoustic|wood|tabletop audio)\b/i, 'acoustic-tabletop'],
-  [/\b(?:industrial|heavy metal|mechanical)\b/i, 'industrial-percussive'],
+  [/\b(?:acoustic|tabletop audio)\b/i, 'acoustic-tabletop'],
+  [/\b(?:industrial|heavy metal|mechanical audio)\b/i, 'industrial-percussive'],
   [/\b(?:silent|no music|foley only)\b/i, 'silent-tactile'],
 ];
 
 const PHYSICS_RULES: readonly Rule<PhysicsModelId>[] = [
+  [/\b(?:frame[- ]?data|fighting hitboxes|cancel frames)\b/i, 'fighting-frame-data'],
+  [/\b(?:pinball|flippers?|bumper physics)\b/i, 'pinball-elastic'],
+  [/\b(?:ballistic|trajectory|wind arc|parabolic)\b/i, 'ballistic-trajectory'],
+  [/\b(?:conveyor|belt flow|logistics graph|pipes?)\b/i, 'belt-graph-flow'],
+  [/\b(?:buoyancy|water current|line tension|floating physics)\b/i, 'fluid-buoyancy'],
+  [/\b(?:falling[- ]?sand|cellular automata|pixel simulation|noita)\b/i, 'cellular-automata'],
   [/\b(?:hex|hexagonal)\b/i, 'hex-tactical'],
   [/\b(?:grid|tile[- ]?based)\b/i, 'grid-discrete'],
   [/\b(?:drift|traction|car physics)\b/i, 'vehicle-drift'],
   [/\b(?:6dof|flight physics)\b/i, 'flight-6dof'],
-  [/\b(?:bounce|pinball|slingshot|rigid)\b/i, 'rigid-bounce'],
+  [/\b(?:bounce|slingshot|rigid)\b/i, 'rigid-bounce'],
 ];
 
 const PLAYER_RULES: readonly Rule<PlayerModeId>[] = [
+  [/\b(?:split[- ]?screen)\b/i, 'local-split-screen'],
+  [/\b(?:couch versus|party versus|4[- ]?player|local versus)\b/i, 'local-versus-couch'],
+  [/\b(?:ai squad|party squad|companion ai)\b/i, 'party-squad-ai'],
   [/\b(?:hotseat|pass[- ]?and[- ]?play)\b/i, 'local-hotseat'],
-  [/\b(?:co[- ]?op|2[- ]?player|local multiplayer|split[- ]?screen)\b/i, 'local-coop-split'],
+  [/\b(?:co[- ]?op|2[- ]?player|local multiplayer)\b/i, 'local-coop-split'],
   [/\b(?:1v1|vs ai|duel)\b/i, 'vs-ai-duel'],
   [/\b(?:ghost|leaderboard|time[- ]?trial)\b/i, 'async-leaderboard'],
 ];
 
 const DIFFICULTY_RULES: readonly Rule<DifficultyCurveId>[] = [
+  [/\b(?:ascension|heat levels?|pact of punishment)\b/i, 'ascension-tiered'],
+  [/\b(?:par moves?|puzzle par|fair puzzle)\b/i, 'fair-puzzle-par'],
   [/\b(?:cozy|relaxed|chill|casual|zen)\b/i, 'relaxed-cozy'],
   [/\b(?:hardcore|brutal|souls|punishing|precision|kaizo)\b/i, 'punishing-precision'],
   [/\b(?:adaptive|dynamic difficulty)\b/i, 'adaptive-dynamic'],
@@ -176,6 +243,9 @@ const DIFFICULTY_RULES: readonly Rule<DifficultyCurveId>[] = [
 ];
 
 const WORLDGEN_RULES: readonly Rule<WorldGenId>[] = [
+  [/\b(?:interconnected map|metroidvania map|ability[- ]?gated map)\b/i, 'metroidvania-interconnected'],
+  [/\b(?:overworld|world map encounters)\b/i, 'overworld-plus-encounters'],
+  [/\b(?:track spline|procedural track|procedural circuit|rail corridor)\b/i, 'procedural-track-spline'],
   [/\b(?:procedural dungeon|procedural rooms|roguelike rooms)\b/i, 'procedural-rooms'],
   [/\b(?:procedural endless|infinite terrain|endless)\b/i, 'procedural-endless'],
   [/\b(?:open[- ]?world|chunked|exploration)\b/i, 'open-chunked'],
@@ -184,6 +254,11 @@ const WORLDGEN_RULES: readonly Rule<WorldGenId>[] = [
 ];
 
 const HUD_RULES: readonly Rule<HudStyleId>[] = [
+  [/\b(?:typewriter|dossier hud|case file ui)\b/i, 'typewriter-dossier'],
+  [/\b(?:comic hud|speech bubble|comic panel ui)\b/i, 'comic-speech'],
+  [/\b(?:spellbook hud|rpg bar|party portraits ui)\b/i, 'rpg-spellbook'],
+  [/\b(?:broadcast hud|scoreboard|scorebug|sports ticker)\b/i, 'broadcast-scoreboard'],
+  [/\b(?:crt terminal|terminal hud|phosphor ui)\b/i, 'crt-terminal'],
   [/\b(?:diegetic|no hud|in[- ]?world ui)\b/i, 'diegetic-world'],
   [/\b(?:cockpit|mfd|flight hud)\b/i, 'cockpit-mfd'],
   [/\b(?:parchment hud|scroll banner|ribbon hud)\b/i, 'parchment-ribbon'],
@@ -191,6 +266,9 @@ const HUD_RULES: readonly Rule<HudStyleId>[] = [
 ];
 
 const TONE_RULES: readonly Rule<ToneId>[] = [
+  [/\b(?:satirical|absurd|parody|deadpan comedy)\b/i, 'satirical-absurd'],
+  [/\b(?:cerebral|clinical|analytical|cold logic)\b/i, 'cerebral-clinical'],
+  [/\b(?:campy|pulp|b[- ]?movie|flamboyant)\b/i, 'campy-pulp'],
   [/\b(?:melancholic|poetic|bittersweet|somber)\b/i, 'melancholic-poetic'],
   [/\b(?:whimsical|quirky|playful|silly)\b/i, 'whimsical-playful'],
   [/\b(?:cozy|wholesome|relaxing|heartwarming)\b/i, 'cozy-wholesome'],
@@ -199,7 +277,32 @@ const TONE_RULES: readonly Rule<ToneId>[] = [
   [/\b(?:heroic|epic|legendary|grand)\b/i, 'heroic-epic'],
 ];
 
-/** Deterministically infer matching 14-axis matrix inputs from a free-text prompt. */
+const LIGHTING_MOOD_RULES: readonly Rule<LightingMoodId>[] = [
+  [/\b(?:golden[- ]?hour|sunset glow|warm sunset)\b/i, 'golden-hour'],
+  [/\b(?:chiaroscuro|noir lighting|high[- ]?contrast shadow)\b/i, 'noir-chiaroscuro'],
+  [/\b(?:overcast|foggy|misty|diffused light)\b/i, 'overcast-mist'],
+  [/\b(?:neon[- ]?night|midnight neon|rainy night)\b/i, 'neon-night'],
+  [/\b(?:candlelit|torchlit|hearthlight|lantern light)\b/i, 'candlelit-warm'],
+  [/\b(?:harsh desert|scorching sun|blazing sun)\b/i, 'harsh-desert'],
+  [/\b(?:abyssal biolum|underwater glow|deep glow)\b/i, 'abyssal-biolum'],
+  [/\b(?:moonlit|moonlight|silver night)\b/i, 'moonlit-silver'],
+  [/\b(?:electric storm|lightning storm|thunderstorm)\b/i, 'storm-electric'],
+  [/\b(?:dawn pastel|soft sunrise|morning pastel)\b/i, 'dawn-pastel'],
+  [/\b(?:studio flat|flat lighting|unlit studio)\b/i, 'studio-flat'],
+];
+
+const META_PROGRESSION_RULES: readonly Rule<MetaProgressionId>[] = [
+  [/\b(?:skill[- ]?tree|talent tree|xp leveling|level up)\b/i, 'skill-tree-rpg'],
+  [/\b(?:ability[- ]?gate|key relics|unlock abilities|metroidvania upgrades)\b/i, 'ability-gate-keys'],
+  [/\b(?:branching endings|multiple endings|story routes)\b/i, 'branching-endings'],
+  [/\b(?:prestige reset|rebirth|ascend reset)\b/i, 'prestige-reset'],
+  [/\b(?:codex|bestiary|compendium|collection log)\b/i, 'unlock-codex'],
+  [/\b(?:star[- ]?rating|3[- ]?star|gold medals?|par rating)\b/i, 'star-rating-mastery'],
+  [/\b(?:meta[- ]?shop|upgrade shop|meta currency|permanent upgrades)\b/i, 'meta-currency-shop'],
+  [/\b(?:score[- ]?only|pure arcade|no meta)\b/i, 'score-only'],
+];
+
+/** Deterministically infer matching 16-axis matrix inputs from a free-text prompt. */
 export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const text = String(prompt || '').trim();
   if (!text) return {};
@@ -223,6 +326,7 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
     physics?: PhysicsModelId; players?: PlayerModeId;
     difficulty?: DifficultyCurveId; worldGen?: WorldGenId;
     hudStyle?: HudStyleId; tone?: ToneId;
+    lightingMood?: LightingMoodId; metaProgression?: MetaProgressionId;
   } = {};
 
   const art = matchFirst(text, ART_RULES); if (art) out.art = art;
@@ -240,5 +344,7 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const worldGen = matchFirst(text, WORLDGEN_RULES); if (worldGen) out.worldGen = worldGen;
   const hudStyle = matchFirst(text, HUD_RULES); if (hudStyle) out.hudStyle = hudStyle;
   const tone = matchFirst(text, TONE_RULES); if (tone) out.tone = tone;
+  const lightingMood = matchFirst(text, LIGHTING_MOOD_RULES); if (lightingMood) out.lightingMood = lightingMood;
+  const metaProgression = matchFirst(text, META_PROGRESSION_RULES); if (metaProgression) out.metaProgression = metaProgression;
   return out;
 }

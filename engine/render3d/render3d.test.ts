@@ -10,8 +10,8 @@ import {
 import type { VisualPresetId } from '../core/types.ts';
 import { loadNormalizedGlb } from './gltf3d.ts';
 import { createTrailRibbon3D } from './kit3d.ts';
-import { bakeProceduralPbrMaterial, clearProceduralPbrCache } from './materials3d.ts';
-import { applyPreset3D, getPreset3DConfig } from './presets3d.ts';
+import { PROCEDURAL_PBR_KINDS, bakeProceduralPbrMaterial, clearProceduralPbrCache } from './materials3d.ts';
+import { applyArtStyle3D, applyPreset3D, getPreset3DConfig, getPreset3DConfigForArtStyle } from './presets3d.ts';
 import { computeSceneVisualMetrics3D } from './stage3d.ts';
 
 function buildMinimalTestGlb(): Uint8Array {
@@ -96,21 +96,11 @@ function createSingleScriptDoc(id: string, base64Payload: string): DocumentLike 
 }
 
 describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & VisualMetrics', () => {
-  it('bakes procedural PBR materials with SRGBColorSpace on .map and linear NoColorSpace on .normalMap/.roughnessMap', () => {
+  it('bakes all 14 procedural PBR materials with SRGBColorSpace on .map, linear NoColorSpace on normal/ORM, and nearestFilter support', () => {
     clearProceduralPbrCache();
-    const kinds = [
-      'panel-armor',
-      'weathered-basalt',
-      'verdant-terrain',
-      'brushed-alloy',
-      'energy-shield',
-      'wood-planks',
-      'stone-masonry',
-      'snow-ice',
-      'volcanic-rock',
-    ] as const;
+    assert.equal(PROCEDURAL_PBR_KINDS.length, 14);
 
-    for (const kind of kinds) {
+    for (const kind of PROCEDURAL_PBR_KINDS) {
       const mat = bakeProceduralPbrMaterial(kind, { resolution: 128, repeat: 2, seed: 42 });
       assert.ok(mat instanceof THREE.MeshStandardMaterial);
       assert.ok(mat.map instanceof THREE.DataTexture, `expected DataTexture .map for ${kind}`);
@@ -136,9 +126,37 @@ describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & Visual
       assert.ok(nonFlatPixels > 200, `expected non-flat micro-normal relief for ${kind}`);
     }
 
+    const nearest = bakeProceduralPbrMaterial('riveted-brass', { resolution: 64, nearestFilter: true });
+    assert.equal(nearest.map?.minFilter, THREE.NearestFilter);
+    assert.equal(nearest.map?.magFilter, THREE.NearestFilter);
+    assert.equal(nearest.map?.generateMipmaps, false);
+
     const shield = bakeProceduralPbrMaterial('energy-shield', { resolution: 64 });
     assert.equal(shield.transparent, true);
     assert.equal(typeof shield.onBeforeCompile, 'function');
+  });
+
+  it('honors lightingMood and pixelArt nearestFilter in getPreset3DConfigForArtStyle and applyArtStyle3D', () => {
+    const base = getPreset3DConfigForArtStyle('steampunk-brass');
+    const noir = getPreset3DConfigForArtStyle('steampunk-brass', 'noir-chiaroscuro');
+    assert.ok(noir.bloomStrength <= 0.26 && noir.bloomThreshold >= 0.88);
+    assert.ok(noir.fogDensity > base.fogDensity);
+    assert.ok(noir.exposure < base.exposure);
+
+    const pxCfg = getPreset3DConfigForArtStyle('pixel-16bit', 'golden-hour');
+    assert.equal(pxCfg.nearestFilter, true);
+    assert.ok(pxCfg.bloomStrength <= 0.26 && pxCfg.bloomThreshold >= 0.88);
+
+    const scene = new THREE.Scene();
+    const applied = applyArtStyle3D(scene, 'pixel-8bit', {
+      lightingMood: 'neon-night',
+      sky: false,
+      horizon: false,
+      overrides: { bloomStrength: 0.99, bloomThreshold: 0.1 },
+    });
+    assert.equal(applied.nearestFilter, true);
+    assert.ok(applied.bloomStrength <= 0.26);
+    assert.ok(applied.bloomThreshold >= 0.88);
   });
 
   it('decompresses and normalizes .glb.gz streams via GLTFLoader.parse with independent hit-flash instances', async () => {

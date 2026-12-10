@@ -1,3 +1,4 @@
+import { drawRoundRect2D } from './canvas2d-kit.ts';
 import { hexToCss } from './palettes.ts';
 
 export const FONT_SANS_2D = 'system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
@@ -50,21 +51,6 @@ export type WorldProjector2D = (wx: number, wy: number, out?: { x: number; y: nu
 
 function toCss(color: number | string | undefined, fallback: string): string {
   return color === undefined ? fallback : typeof color === 'number' ? hexToCss(color) : color;
-}
-
-function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  const cr = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
-  ctx.beginPath();
-  if (cr <= 0.1) {
-    ctx.rect(x, y, w, h);
-    return;
-  }
-  ctx.moveTo(x + cr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, cr);
-  ctx.arcTo(x + w, y + h, x, y + h, cr);
-  ctx.arcTo(x, y + h, x, y, cr);
-  ctx.arcTo(x, y, x + w, y, cr);
-  ctx.closePath();
 }
 
 export class OverlayText2D {
@@ -173,15 +159,15 @@ export class OverlayText2D {
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, opts?.alpha ?? 1));
-    roundRectPath(ctx, sx, sy, w, h, rad);
+    drawRoundRect2D(ctx, sx, sy, w, h, rad);
     ctx.fillStyle = toCss(opts?.bgColor, 'rgba(8,14,28,0.78)');
     ctx.fill();
     if (clamped > 0.002) {
-      roundRectPath(ctx, sx, sy, Math.min(w, Math.max(rad * 1.2, w * clamped)), h, rad);
+      drawRoundRect2D(ctx, sx, sy, Math.min(w, Math.max(rad * 1.2, w * clamped)), h, rad);
       ctx.fillStyle = toCss(color, '#38bdf8');
       ctx.fill();
     }
-    roundRectPath(ctx, sx, sy, w, h, rad);
+    drawRoundRect2D(ctx, sx, sy, w, h, rad);
     ctx.strokeStyle = toCss(opts?.borderColor, 'rgba(255,255,255,0.28)');
     ctx.lineWidth = 1.25;
     ctx.stroke();

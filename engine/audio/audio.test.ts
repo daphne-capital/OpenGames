@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES } from '../core/matrix-axes.ts';
-import type { SfxPresetId } from '../core/types.ts';
+import type { MusicTimbreId, SfxPresetId } from '../core/types.ts';
 import { createAudioDirector } from './audio-director.ts';
 import { MUSIC_MOOD_IDS, MUSIC_TIMBRE_VOICES, resolveSequencerNoteHz } from './music-sequencer.ts';
 import { SFX_PRESET_IDS, synthesizeSfxBuffer } from './sfx-presets.ts';
@@ -101,15 +101,33 @@ describe('createAudioDirector in Node', () => {
     audio.stopMusic();
     audio.dispose();
 
-    // Every AudioStyleId harmonic scale resolves to audible finite frequencies
+    // Every AudioStyleId harmonic scale resolves to audible finite frequencies and a valid MusicTimbreId
     for (const id of AUDIO_STYLE_IDS) {
-      const scale = AUDIO_STYLE_RECIPES[id].scaleHz;
+      const recipe = AUDIO_STYLE_RECIPES[id];
+      const scale = recipe.scaleHz;
       for (let i = 0; i < 4; i++) {
         const hz = resolveSequencerNoteHz(scale, i, 1, 69);
         assert.ok(Number.isFinite(hz) && hz >= 36 && hz <= 12000, `${id} scaleHz[${i}] out of range: ${hz}`);
       }
+      assert.ok(recipe.timbre in MUSIC_TIMBRE_VOICES, `${id} timbre "${recipe.timbre}" missing from MUSIC_TIMBRE_VOICES`);
     }
     assert.equal(Math.round(resolveSequencerNoteHz(null, 0, 1, 69)), 440);
-    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 5);
+    const expectedTimbres: readonly MusicTimbreId[] = [
+      'synth',
+      'lofi-keys',
+      'acoustic-pluck',
+      'dark-drone',
+      'industrial',
+      'jazz-brush',
+      'harpsichord',
+      'tribal-drums',
+      'fm-16bit',
+    ];
+    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 9);
+    for (const timbre of expectedTimbres) {
+      const voice = MUSIC_TIMBRE_VOICES[timbre];
+      assert.ok(voice, `Missing timbre voice for ${timbre}`);
+      assert.ok(voice.cutoffScale > 0 && voice.arpDecay > 0);
+    }
   });
 });

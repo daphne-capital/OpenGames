@@ -63,7 +63,7 @@ export function analyzeRgbaBuffer(d, width, height) {
 /** Analyze an already-captured PNG Buffer without taking a second screenshot. */
 export async function analyzePngBuffer(browser, pngBuffer) {
   const util = await getUtilPage(browser);
-  return util.evaluate(async (b64) => {
+  return util.evaluate(async ([b64, analyzeSrc]) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
     await img.decode();
@@ -75,45 +75,13 @@ export async function analyzePngBuffer(browser, pngBuffer) {
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, W, H);
     const d = ctx.getImageData(0, 0, W, H).data;
-    const seen = new Set();
-    const buckets4Bit = new Uint32Array(4096);
-    let whiteBlowout = 0;
-    let maxBucket = 0;
-    let sum = 0;
-    let sum2 = 0;
-    const n = W * H;
-    const cells = new Float64Array(16);
-    const counts = new Uint32Array(16);
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4;
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        seen.add(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
-        const b4 = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
-        const bc = ++buckets4Bit[b4];
-        if (bc > maxBucket) maxBucket = bc;
-        if (r >= 246 && g >= 246 && b >= 246) whiteBlowout++;
-        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        sum += l;
-        sum2 += l * l;
-        const ci = Math.min(3, Math.floor((y * 4) / H)) * 4 + Math.min(3, Math.floor((x * 4) / W));
-        cells[ci] += l;
-        counts[ci]++;
-      }
-    }
-    const mean = sum / n;
-    const sig = Array.from(cells, (v, idx) => Math.round(v / Math.max(1, counts[idx])).toString(16).padStart(2, '0')).join('');
+    const analyze = new Function(`return (${analyzeSrc});`)();
     return {
       width: img.naturalWidth,
       height: img.naturalHeight,
-      uniqueColors: seen.size,
-      stdev: +Math.sqrt(Math.max(0, sum2 / n - mean * mean)).toFixed(2),
-      meanLuma: +mean.toFixed(1),
-      whiteBlowoutPct: +((whiteBlowout * 100) / n).toFixed(2),
-      dominantBucketPct: +((maxBucket * 100) / n).toFixed(2),
-      signature: sig,
+      ...analyze(d, W, H),
     };
-  }, Buffer.from(pngBuffer).toString('base64'));
+  }, [Buffer.from(pngBuffer).toString('base64'), analyzeRgbaBuffer.toString()]);
 }
 
 /** Capture PNG buffer from `page` and compute `{ width, height, uniqueColors, stdev, meanLuma, whiteBlowoutPct, dominantBucketPct, signature }`. */

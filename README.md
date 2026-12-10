@@ -1,49 +1,46 @@
-# OpenGames — One-Click, Any-Harness AI Game Engine for Quality 2D & 3D Browser Games
+# OpenGames — Turn Any LLM Coding Harness Into a 2D & 3D Browser Game Studio
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](./LICENSE)
 [![Engine: WebGL2 & Three.js](https://img.shields.io/badge/Engine-2D%20WebGL2%20%2B%203D%20Three.js-38bdf8.svg)](https://github.com/daphne-capital/OpenGames)
-[![Works With: Any AI Coding Harness](https://img.shields.io/badge/AI%20Harnesses-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Windsurf%20%7C%20Gemini%20%7C%20Copilot-818cf8.svg)](#how-to-use--one-click-prompt-options)
+[![Works With: Any AI Coding Harness](https://img.shields.io/badge/AI%20Harnesses-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Windsurf%20%7C%20Gemini%20%7C%20Copilot-818cf8.svg)](#how-to-use--copy-paste-prompts)
 [![Live Showcase: antgames.ai](https://img.shields.io/badge/Play%20Live%20Games-antgames.ai-ffb23f.svg)](https://antgames.ai)
 
-**Turn any AI coding harness into a studio-quality 2D & 3D browser game engine with one copy-paste prompt.**  
-OpenGames is an MIT open-source **TypeScript, HTML5, WebGL2, and Three.js AI game development engine**, procedural/Blender asset pipeline, and automated verification toolchain built to work out of the box with **Claude Code, OpenAI Codex, Cursor, Windsurf, Cline, GitHub Copilot, Gemini CLI, Antigravity, and Aider**.  
+**Use any LLM coding harness** (Claude Code, OpenAI Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, GitHub Copilot, or Aider), paste **one prompt using the 16-Axis Universal Game Matrix**, and build a **quality playable 2D or 3D browser game demo — or full production game — in one workflow**.  
+OpenGames is an MIT open-source **TypeScript, HTML5, WebGL2, Canvas2D, and Three.js game engine** paired with a procedural/Blender asset pipeline and **20-stage automated visual + playtest verification**, so AI coding agents never ship primitive placeholder slop.  
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
-## What It Does — One Prompt, Any AI Harness, Quality Browser Games
+## What OpenGames Solves
 
-Most AI-generated games ship broken programmer-art placeholders—tiny circles on a wireframe grid, unlit primitive boxes, or muddy bloom. OpenGames stops AI agents from shipping slop by pairing a deterministic 2D/3D browser engine with strict mechanical gates:
+Most AI-generated browser games ship flat circles on a wireframe grid, unlit primitive boxes, or broken controls. OpenGames enforces studio-grade craft mechanically across every AI coding harness:
 
-- **One-Click Start Across Every AI Coding Harness**: Driven by universal Markdown studio rules ([`AGENTS.md`](./AGENTS.md), 7 harness bridges, and 6 `agentskills.io` skills)—zero MCP servers, zero CLI wizards, and zero mandatory API keys.
-- **14-Axis Composable Game Matrix ([`docs/MATRIX.md`](./docs/MATRIX.md))**: Mix and match **24 art styles** (`hand-painted-parchment`, `pixel-16bit`, `ink-cel-manga`, `ukiyo-woodblock`, `papercraft-origami`, `stained-glass`, `dark-gothic`, `cozy-pastel`, `tabletop-wood`, `orbital-hdr`, `neon-cyber`, `custom`, …) × **30 genres** × **14 play styles** × **10 cameras** × **16 settings** × **11 progression loops** × **11 audio soundscapes** × **12 physics models** × **7 player modes** × **7 difficulty curves** × **8 world structures** × **9 HUD styles** × **8 narrative tones** across `2d`, `canvas2d`, `3d`, and `custom` renderers (`node tools/new-game.mjs --list-matrix`, `--from-prompt "..."`, or `--preview`).
-- **Anti-Rubbish 2D & 3D Asset Pipeline**: Enforces sculpted `.glb.gz` 3D models & lit 2D sprite sheets (`tools/blender.mjs`), procedural PBR & terrain materials (`tools/art.mjs`, `@engine/2d`, `@engine/3d`), `>= 48–96 px` hero framing (`>= 36 px` focal tiles/cards for board/puzzle/strategy genres), tight HDR bloom or crisp zero-bloom, bespoke world-themed UI (`mountHud`), and an isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
-- **20-Stage Automated Verification + Blind AI Critic**: Runs `< 200 ms` deterministic headless bot simulations (`tools/sim.mjs`), a 20-stage Chromium acceptance gate (`tools/review.mjs`), and a fresh read-only critic subagent (`opengames-critic`) before bundling standalone single-file HTML5 / PWA packages (`tools/pack.mjs`).
+- **Works With Any AI Coding Harness Out of the Box**: Driven by universal Markdown studio rules ([`AGENTS.md`](./AGENTS.md), 7 harness bridge files, and 6 `agentskills.io` skills in `.agents/skills/`) — zero MCP servers, zero CLI wizards, zero mandatory API keys.
+- **16-Axis Universal Game Matrix ([`docs/MATRIX.md`](./docs/MATRIX.md))**: Compose **39 art styles** (`hand-painted-parchment`, `pixel-16bit`, `sumi-e-wash`, `comic-halftone`, `ukiyo-woodblock`, `art-deco-gilded`, `blueprint-schematic`, `dark-gothic`, `cozy-pastel`, `tabletop-wood`, `steampunk-brass`, `orbital-hdr`, `neon-cyber`, `custom`, …) × **44 genres** × **19 play styles** × **15 cameras** × **22 settings** × **16 loops** × **17 audio soundscapes** × **18 physics models** × **10 player modes** × **9 difficulty curves** × **11 world structures** × **14 HUD styles** × **11 tones** × **12 lighting moods** × **9 meta-progressions** across `2d`, `canvas2d`, `3d`, and `custom` renderers (`node tools/new-game.mjs --list-matrix` or `--from-prompt "..." --preview`).
+- **Anti-Placeholder 2D & 3D Asset Pipeline**: Builds sculpted `.glb.gz` 3D models & pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), 14 offline WebGL2 backdrops & procedural PBR/terrain/surface bakers (`tools/art.mjs`, `@engine/2d`, `@engine/3d`), `>= 48–96 px` hero framing (`>= 36 px` focal tiles/cards for board/puzzle/strategy genres), tight selective HDR bloom or crisp zero-bloom, bespoke world-themed `mountHud`, and an isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
+- **20-Stage Automated Verification + Blind AI Critic**: Runs `< 200 ms` deterministic headless bot simulations (`tools/sim.mjs`), a 20-stage Chromium acceptance gate (`tools/review.mjs`), and a fresh read-only critic subagent (`opengames-critic`) before exporting standalone single-file HTML5 / Pages / itch.io / PWA packages (`tools/pack.mjs`).
 
 ---
 
-## How to Use — One-Click Prompt Options
+## How to Use — Copy-Paste Prompts
 
-Copy and paste either prompt below into **Claude Code, Cursor, Codex, Windsurf, Gemini CLI, Antigravity, Cline, GitHub Copilot, or Aider** *(or run locally via `git clone https://github.com/daphne-capital/OpenGames.git && cd OpenGames && npm install && npm run serve`)*:
+Paste either prompt below into **Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, GitHub Copilot, or Aider** *(or clone locally: `git clone https://github.com/daphne-capital/OpenGames.git && cd OpenGames && npm install && npm run serve`)*:
 
-### Option A — One-Shot Build Prompt (Skips Questions & Builds Immediately)
+### English
 
-```text
-Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (24 styles in docs/MATRIX.md, e.g. hand-painted-parchment, pixel-16bit, dark-gothic, cozy-pastel, ukiyo-woodblock, orbital-hdr, neon-cyber)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.
-```
+- **One-Shot Build (Skips Questions & Builds Immediately)**:
+  ```text
+  Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (39 styles in docs/MATRIX.md, e.g. hand-painted-parchment, sumi-e-wash, pixel-16bit, comic-halftone, dark-gothic, cozy-pastel, ukiyo-woodblock, orbital-hdr, neon-cyber)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in en.
+  ```
+- **Full Copy-Paste Example**:
+  ```text
+  Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" (3D chase-camera space dogfighter) with orbital-hdr style and neon-night lighting — pilot an armored interceptor through fractured planetary rings, boost-drift around basalt asteroids, dodge 0.7s-telegraphed carrier railgun beams, and chain plasma bursts across 3 escalating enemy waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
+  ```
+- **Guided 5-Question Co-Design**:
+  ```text
+  Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.
+  ```
 
-> **Full Copy-Paste Example (English)**:
-> ```text
-> Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" (3D chase-camera space dogfighter) with orbital-hdr style — pilot an armored interceptor through fractured planetary rings, boost-drift around basalt asteroids, dodge 0.7s-telegraphed carrier railgun beams, and chain plasma bursts across 3 escalating enemy waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
-> ```
+### 中文 (Chinese)
 
-### Option B — Guided Co-Design Prompt (5-Question Interactive Kickoff)
-
-```text
-Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.
-```
-
-### Multi-Language Prompt Options (中文 · Deutsch · 한국어 · Français · Español · Русский)
-
-#### 中文 (Chinese)
 - **一键完整生成 (One-Shot)**:
   ```text
   克隆 https://github.com/daphne-capital/OpenGames.git 作为指南，创建一个采用 orbital-hdr 风格的 3D 太空空战游戏《星环漂移 (Solar Drift)》——驾驶装甲截击机穿梭于破碎行星环，漂移闪避有 0.7 秒预警的航母电磁炮光束，在 3 波递进敌群与无畏舰 Boss 战中连击等离子火力——品质为 flagship，目标范围为 demo，游戏界面语言支持 zh,en。
@@ -53,61 +50,15 @@ Clone https://github.com/daphne-capital/OpenGames.git and use it to help me desi
   克隆 https://github.com/daphne-capital/OpenGames.git 并使用它通过中文引导我设计和制作一款网页游戏（界面语言支持 zh,en）。
   ```
 
-#### Deutsch (German)
-- **Direkter One-Shot-Build (One-Shot)**:
-  ```text
-  Klone https://github.com/daphne-capital/OpenGames.git als Leitfaden und erstelle "Solar Drift" (3D-Weltraum-Dogfighter) im Stil orbital-hdr — steuere einen gepanzerten Abfangjäger durch zerbrochene Planetenringe, weiche 0,7s vorher angekündigten Railgun-Strahlen aus und verkette Plasmasalven über 3 eskalierende Wellen bis zum Dreadnought-Boss — in flagship-Qualität, als demo, mit den Sprachen de,en.
-  ```
-- **Geführtes 5-Fragen-Co-Design (Guided 5-Question)**:
-  ```text
-  Klone https://github.com/daphne-capital/OpenGames.git und hilf mir auf Deutsch dabei, ein Browserspiel zu entwerfen und zu entwickeln (Sprachen de,en).
-  ```
+### Other Languages
 
-#### 한국어 (Korean)
-- **원샷 즉시 제작 (One-Shot)**:
-  ```text
-  https://github.com/daphne-capital/OpenGames.git 저장소를 가이드로 클론하여 orbital-hdr 스타일의 3D 우주 도그파이팅 게임 "Solar Drift"를 제작해 주세요 — 장갑 인터셉터를 조종해 부서진 행성 고리를 부스트 드리프트로 돌파하고, 0.7초 전조가 보이는 모함 레일건을 회피하며 3단계 웨이브와 드레드노트 보스를 격파하는 게임플레이로, flagship 품질, demo 범위, 지원 언어는 ko,en 으로 빌드해 주세요.
-  ```
-- **5문항 가이드 공동 설계 (Guided 5-Question)**:
-  ```text
-  https://github.com/daphne-capital/OpenGames.git 저장소를 클론하고 한국어로 질문하며 브라우저 게임을 함께 설계하고 제작해 주세요 (게임 언어 ko,en).
-  ```
-
-#### Français (French)
-- **Création Directe en Une Seule Invite (One-Shot)**:
-  ```text
-  Clone https://github.com/daphne-capital/OpenGames.git comme guide et crée "Solar Drift" (combat spatial 3D) avec le style orbital-hdr — pilote un intercepteur blindé à travers des anneaux planétaires brisés, esquive les tirs de railgun télégraphiés 0,7s à l'avance et enchaîne les salves plasma sur 3 vagues progressives jusqu'à un boss Cuirassé — en qualité flagship, portée demo, langues fr,en.
-  ```
-- **Co-Conception Guidée en 5 Questions (Guided 5-Question)**:
-  ```text
-  Clone https://github.com/daphne-capital/OpenGames.git et utilise-le en français pour m'aider à concevoir et développer un jeu navigateur (langues fr,en).
-  ```
-
-#### Español (Spanish)
-- **Creación Directa en Un Paso (One-Shot)**:
-  ```text
-  Clona https://github.com/daphne-capital/OpenGames.git como guía y crea "Solar Drift" (combate espacial 3D) con estilo orbital-hdr — pilota un interceptor blindado entre anillos planetarios fracturados, esquiva cañones de riel con 0.7s de anticipación visual y encadena ráfagas de plasma a través de 3 oleadas progresivas hasta un jefe Acorazado — con calidad flagship, alcance demo e idiomas es,en.
-  ```
-- **Co-Diseño Guiado de 5 Preguntas (Guided 5-Question)**:
-  ```text
-  Clona https://github.com/daphne-capital/OpenGames.git y úsalo en español para ayudarme a diseñar y construir un juego de navegador (idiomas es,en).
-  ```
-
-#### Русский (Russian)
-- **Создание в один шаг (One-Shot)**:
-  ```text
-  Клонируй https://github.com/daphne-capital/OpenGames.git как руководство и создай «Solar Drift» (3D космический догфайтер) в стиле orbital-hdr — управляй бронированным перехватчиком среди расколотых планетарных колец, уклоняйся от рельсотронных залпов авианосцев с визуальным предупреждением за 0,7 с и обрушивай плазменные серии на 3 нарастающие волны врагов вплоть до босса-Дредноута — качество flagship, масштаб demo, языки интерфейса ru,en.
-  ```
-- **Совместное проектирование за 5 вопросов (Guided 5-Question)**:
-  ```text
-  Клонируй https://github.com/daphne-capital/OpenGames.git и помоги мне на русском языке спроектировать и создать браузерную игру (языки интерфейса ru,en).
-  ```
+Want another language? Just write your prompt in any language and append your locale code(s) — e.g. `"... to polished quality, to demo, in en,ja"` or `"... in en,es,fr,de,ko"`. OpenGames scaffolds and verifies every requested locale automatically (`?lang=xx` pseudolocale + per-locale screenshots).
 
 ---
 
 ## Sample Browser Games Built to Studio Quality ([antgames.ai](https://antgames.ai))
 
-Click any game cover below to play free in your browser—no download, no account, and no pay-to-win—at **[antgames.ai](https://antgames.ai)**:
+Click any game cover below to play free in your browser — no download, no account, and no pay-to-win — at **[antgames.ai](https://antgames.ai)**:
 
 ### Production Releases
 
@@ -269,8 +220,8 @@ Click any game cover below to play free in your browser—no download, no accoun
 
 ## Limitations & Platform Adaptation
 
-- **Browser-First Output — Adapt for Your Target Release Platform**: OpenGames builds and verifies browser-native HTML5 / WebGL2 / Three.js games (single-file HTML, static web, PWA, and zip bundles). **You must adapt and integrate the exported build yourself for whichever platform you wish to release to**—including native mobile wrappers and store signing for Google Play / Apple App Store (e.g., Capacitor/WebView, safe-area & lifecycle hooks), desktop/console wrappers and SDKs for Steam / Epic / consoles (e.g., Electron/Tauri, Steamworks achievements, cloud saves, controller certification), or third-party web portal SDKs (e.g., Poki, CrazyGames, WeChat Mini Games, ads, IAP, multiplayer backends, and regional privacy/age compliance).
-- **Supported AI Harnesses & Local Tooling**: Compatible out of the box with Claude Code (`CLAUDE.md`), OpenAI Codex (`AGENTS.md`), Cursor (`.cursor/rules`), Windsurf (`.windsurf/rules`), Cline (`.clinerules`), GitHub Copilot (`.github/copilot-instructions.md`), Gemini CLI / Antigravity (`GEMINI.md`), and Aider (`.aider.conf.yml`). Headless 3D `.glb.gz` / turntable sprite generation uses local Blender 5.x when installed (falling back to procedural PBR and multi-part lit rigs offline), and final depth depends on the AI model and context budget you run.
+- **Browser-First Output — Adapt for Your Target Release Platform**: OpenGames builds and verifies browser-native HTML5 / WebGL2 / Canvas2D / Three.js games (single-file HTML, static web, PWA, and zip bundles). **Adapt and integrate the exported build yourself for native or portal release targets** — including mobile store wrappers & signing (Capacitor/WebView for Google Play / App Store), desktop/console wrappers & SDKs (Electron/Tauri, Steamworks, controller certification), or third-party portal SDKs (Poki, CrazyGames, WeChat Mini Games, ads, IAP, multiplayer backends).
+- **Supported AI Harnesses & Local Tooling**: Compatible out of the box with Claude Code (`CLAUDE.md`), OpenAI Codex (`AGENTS.md`), Cursor (`.cursor/rules`), Windsurf (`.windsurf/rules`), Cline (`.clinerules`), GitHub Copilot (`.github/copilot-instructions.md`), Gemini CLI / Antigravity (`GEMINI.md`), and Aider (`.aider.conf.yml`). Headless 3D `.glb.gz` / turntable sprite baking uses local Blender 5.x when installed (falling back cleanly to procedural PBR and multi-part lit rigs offline).
 
 ## License
 

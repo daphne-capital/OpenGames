@@ -3,8 +3,8 @@
 Opt-in craft guide for slingshot puzzles, bridge/vehicle builders, marble runs, and creative toy sandboxes.
 
 ## Recommended Stack
-- **Scaffold**: `--genre-id physics-contraption | sandbox-creative --play drag-and-drop | physics-sandbox --physics rigid-bounce`
-- **Engine Primitives**: `createStageCanvas2D` / `createStage3D`, `overlapCircleCircle2D`, `overlapCircleAABB2D`, `sweepAABB2D`, `createSaveStore`, `createJuice`
+- **Scaffold**: `--genre-id physics-contraption | sandbox-creative --art lowpoly-clay | blueprint-schematic --play drag-and-drop | physics-sandbox --physics rigid-bounce`
+- **Engine Primitives**: `createStageCanvas2D` / `createStage3D`, `overlapCircle2D`, `resolveCircleCircleBounce2D`, `overlapCircleAABB2D`, `resolveCircleAABBBounce2D`, `sweepAABB2D`, `createHistoryStack`, `createSaveStore`, `createJuice`
 
 ## Construction UX & Deterministic Physics
 - **Instant Build ↔ Test Loop**: Make placing, dragging (`pointerDown` / `pointerReleased` / `dragStartX/Y`), rotating (`wheelDelta` / `R`), and deleting (`secondaryPressed` right-click) frictionless, with a 1-click **Test / Reset** toggle that restores the player's exact blueprint without erasing their work.

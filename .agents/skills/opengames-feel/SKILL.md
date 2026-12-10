@@ -18,7 +18,7 @@ A studio-grade browser game reads instantaneously at `1280×720`, feels crisp wi
   4. **Layer 4 — Lit Articulated / Sculpted Actors**: Blender `.glb.gz` meshes, pre-rendered lit sprite sheets, or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` rigs with clear rim/key lighting.
   5. **Layer 5 — Crisp Foreground VFX & Selective HDR Accents**: Muzzle flashes, slash arcs, thruster plumes, and telegraph sigils.
   *(Non-avatar board/card/puzzle/narrative `genreProfile`s may use **`>= 3`** distinct material/subject/FX layers.)*
-- **Intentional Lighting & Tight HDR Bloom (`bloomStrength: 0` or `threshold >= 0.88`, `strength <= 0.26`)**: Set **`bloomStrength: 0`** for crisp pixel-art, ink, painterly, watercolor, pastel, Bauhaus, or matte tabletop aesthetics (`docs/MATRIX.md`). When HDR bloom is enabled, keep `bloomThreshold >= 0.88` and `bloomStrength <= 0.26` so fewer than `6%` of pixels clip near white, reserving emissive values (`> 0.9`) strictly for small high-energy accents!
+- **Intentional Lighting, `lightingMood` & Tight HDR Bloom (`bloomStrength: 0` or `threshold >= 0.88`, `strength <= 0.26`)**: Pair `meta.artStyle` (39 styles) with `meta.lightingMood` (12 moods via `--lighting` / `getLightingMoodRecipe`). Set **`bloomStrength: 0`** for crisp pixel-art, ink, comic-halftone, sumi-e, watercolor, pastel, blueprint, botanical, embroidered, Bauhaus, or matte tabletop aesthetics (`docs/MATRIX.md`, with light-paper zero-bloom styles allowing up to `45%` bright paper pixels). When HDR bloom is enabled, keep `bloomThreshold >= 0.88` and `bloomStrength <= 0.26` so fewer than `6%` of pixels clip near white, reserving emissive values (`> 0.9`) strictly for small high-energy accents!
 
 ## 2. Bespoke World-Themed `mountHud` (`src/ui/hud.ts`)
 

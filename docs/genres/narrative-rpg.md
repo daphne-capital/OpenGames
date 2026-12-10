@@ -3,8 +3,8 @@
 Opt-in craft guide for story-driven adventures, visual novels, cozy sims, and top-down RPGs.
 
 ## Recommended Stack
-- **Scaffold**: `--mode canvas2d --archetype blank --profile narrative-rpg --preset custom --music custom`
-- **Engine Primitives**: `createFsm`, `createTurnQueue`, `createDeck`, `createSaveStore`, `bakeProceduralSurface` (`parchment`, `linen`, `wood`), `playTone` / `playChord`, `sfx('pageTurn' | 'chime' | 'footstep')`
+- **Scaffold**: `--genre-id visual-novel-narrative | topdown-rpg-roguelike | mystery-detective | turn-based-jrpg --art watercolor-storybook | pixel-16bit | noir-monochrome`
+- **Engine Primitives**: `createDialogueRunner`, `createInventory`, `createFsm`, `createTurnQueue`, `createDeck`, `createTweenManager`, `createMetaSaveStore`, `bakeProceduralSurface` (`parchment`, `linen`, `wood`), `playTone` / `playChord`, `sfx('pageTurn' | 'chime' | 'footstep')`
 - **Unboxed UI**: Use `cartridge.mountHud` for journal/inventory/status bars and `cartridge.mountScreen` for chapter titles, save-slot continue, and epilogues.
 
 ## Pacing, Typography & Atmosphere

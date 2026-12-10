@@ -1,3 +1,4 @@
+import { clamp } from '../core/math.ts';
 import type { SfxOptions, SfxPresetId } from '../core/types.ts';
 
 export const SFX_PRESET_IDS: readonly SfxPresetId[] = [
@@ -196,8 +197,6 @@ const PRESETS: Readonly<Record<SfxPresetId, PresetSpec>> = {
     ],
   },
 };
-
-const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
 
 function sampleOsc(wave: Exclude<WaveKind, 'noise'>, phase: number, modPhase: number, fmIndex: number): number {
   const rad = phase * Math.PI * 2;

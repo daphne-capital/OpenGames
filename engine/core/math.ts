@@ -29,6 +29,14 @@ export function clamp(value: number, min: number, max: number): number {
   return value;
 }
 
+export function clamp01(v: number): number {
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+export function clampByte(v: number): number {
+  return Math.max(0, Math.min(255, Math.round(v)));
+}
+
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }

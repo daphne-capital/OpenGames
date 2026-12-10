@@ -3,8 +3,8 @@
 Opt-in craft guide for precision, action, and metroidvania 2D/3D platformers.
 
 ## Recommended Stack
-- **Scaffold**: `--mode 2d --profile platformer` (`Stage2D` or `StageCanvas2D` with `pixelArt: true`)
-- **Engine Primitives**: `Tilemap2D`, `CharacterMover2D`, `CameraRig2D`, `createFsm`, `springStep`
+- **Scaffold**: `--genre-id platformer-metroidvania | endless-runner --art pixel-16bit | sunny-stylized` (`Stage2D` or `StageCanvas2D` with `pixelArt: true`)
+- **Engine Primitives**: `Tilemap2D`, `CharacterMover2D`, `CameraRig2D`, `createActionBuffer`, `createTweenManager`, `createFsm`, `springStep`
 
 ## Non-Negotiable Feel Numbers
 - **Hero Screen Scale**: **`>= 64–96 px`** tall at `1280×720` so foot placement and jump arcs read effortlessly.

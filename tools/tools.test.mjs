@@ -17,6 +17,10 @@ import {
   parseArgs,
   listGames,
   resolveGame,
+  codedError,
+  toRelPath,
+  countLines,
+  walkFiles,
   failResult,
 } from './lib/cli.mjs';
 import {
@@ -30,7 +34,7 @@ import {
 } from './audit.mjs';
 import { inspectGlbBuffer } from './asset-norm.mjs';
 import { writeZipArchive } from './pack.mjs';
-import { validateSkillFrontmatter } from './sync-rules.mjs';
+import { validateSkillFrontmatter, syncAndVerifyRules } from './sync-rules.mjs';
 import { runGameSim } from './sim.mjs';
 
 function makeValidGameMeta(overrides = {}) {
@@ -78,10 +82,25 @@ test('cli.mjs: exports canonical workspace paths and parses CLI flags accurately
   assert.equal(parsed.help, true);
 
   // Boolean flag before positional argument must not swallow the positional slug
-  const boolFirst = parseArgs(['--json', '--bot', 'star-runner']);
+  const boolFirst = parseArgs(['--json', '--bot', '--preview', '--list-matrix', '--no-build', '--skip-tsc', 'star-runner']);
   assert.deepEqual(boolFirst._, ['star-runner']);
   assert.equal(boolFirst.json, true);
   assert.equal(boolFirst.bot, true);
+  assert.equal(boolFirst.preview, true);
+  assert.equal(boolFirst['list-matrix'], true);
+  assert.equal(boolFirst['no-build'], true);
+  assert.equal(boolFirst['skip-tsc'], true);
+
+  // Shared utilities: codedError, toRelPath, countLines, walkFiles
+  const err = codedError('E_TEST', 'boom', 'fix it', { x: 1 });
+  assert.equal(err.code, 'E_TEST');
+  assert.equal(err.suggestedFix, 'fix it');
+  assert.deepEqual(err.details, { x: 1 });
+  assert.equal(toRelPath(path.join(ROOT, 'tools', 'sim.mjs')), 'tools/sim.mjs');
+  assert.equal(countLines('a\nb\n'), 2);
+  assert.equal(countLines('a\nb'), 2);
+  assert.equal(countLines(''), 0);
+  assert.ok(walkFiles(path.join(ROOT, 'tools', 'lib'), (_p, n) => n === 'cli.mjs').length === 1);
 });
 
 test('cli.mjs: listGames and case-insensitive resolveGame work on temporary directory', () => {
@@ -244,10 +263,14 @@ test('asset-norm.mjs, pack.mjs & sync-rules.mjs: GLB parser, pure-Node ZIP, and 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 
-  // agentskills.io frontmatter validator
+  // agentskills.io frontmatter validator + single-source .agents/skills/ consolidation
   const goodSkill = '---\nname: opengames-engine\ndescription: Core 2D and 3D cartridge runtime guide.\n---\n# Body\n';
   assert.equal(validateSkillFrontmatter(goodSkill, 'opengames-engine').valid, true);
   assert.equal(validateSkillFrontmatter(goodSkill, 'wrong-folder').valid, false);
+  const rulesRes = syncAndVerifyRules({ verify: true });
+  assert.equal(rulesRes.ok, true, rulesRes.errors.join('; '));
+  assert.ok(rulesRes.skillsCount >= 6, 'Expected consolidated skills under .agents/skills/');
+  assert.equal(fs.existsSync(path.join(ROOT, '.claude', 'skills')), false, '.claude/skills/ must stay consolidated into .agents/skills/');
 });
 
 test('sim.mjs: bundles @engine path aliases via esbuild, verifies determinism, and emits 24x12 asciiMinimap', async () => {

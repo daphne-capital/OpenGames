@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildControlsAndHowTo } from './matrix.mjs';
+import { blueprintToMatrixMeta, buildControlsAndHowTo } from './matrix.mjs';
 
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.html', '.css', '.md', '.glsl', '.wgsl', '.svg']);
 
@@ -60,20 +60,7 @@ export function defaultGameJson({ slug, title, description, blueprint, quality, 
     title,
     description,
     genre: blueprint.genreLabel,
-    genreId: blueprint.genre,
-    genreProfile: blueprint.genreProfile,
-    artStyle: blueprint.art,
-    playStyle: blueprint.play,
-    cameraStyle: blueprint.camera,
-    setting: blueprint.setting,
-    loopStyle: blueprint.loop,
-    audioStyle: blueprint.audio,
-    physicsModel: blueprint.physics,
-    playerMode: blueprint.players,
-    difficultyCurve: blueprint.difficulty,
-    worldGen: blueprint.worldGen,
-    hudStyle: blueprint.hudStyle,
-    tone: blueprint.tone,
+    ...blueprintToMatrixMeta(blueprint),
     mode: blueprint.mode,
     preset: blueprint.preset,
     musicMood: blueprint.musicMood,
@@ -92,7 +79,10 @@ export function defaultGameJson({ slug, title, description, blueprint, quality, 
   };
 }
 
-export function patchCartridgeSource(cartSrc, { blueprint, quality, target, languages, customDescription, includeViewport }) {
+export function patchCartridgeSource(
+  cartSrc,
+  { blueprint, quality, target, languages, customDescription, includeViewport, patchCopy = false },
+) {
   const esc = (v) => escapeForExt('.ts', v);
   const langLiteral = languages.map((l) => `'${esc(l)}'`).join(', ');
   let out = cartSrc
@@ -103,20 +93,12 @@ export function patchCartridgeSource(cartSrc, { blueprint, quality, target, lang
     .replace(/(quality:\s*')[^']*(')/, `$1${esc(quality)}$2`)
     .replace(/(target:\s*')[^']*(')/, `$1${esc(target)}$2`)
     .replace(/languages:\s*\[[^\]]*\]/, `languages: [${langLiteral}]`);
+
+  const matrixMeta = blueprintToMatrixMeta(blueprint);
   const injectMetaFields = [
-    ['artStyle', `'${esc(blueprint.art)}'`],
-    ['genreId', `'${esc(blueprint.genre)}'`],
-    ['playStyle', `'${esc(blueprint.play)}'`],
-    ['cameraStyle', `'${esc(blueprint.camera)}'`],
-    ['setting', `'${esc(blueprint.setting)}'`],
-    ['loopStyle', `'${esc(blueprint.loop)}'`],
-    ['audioStyle', `'${esc(blueprint.audio)}'`],
-    ['physicsModel', `'${esc(blueprint.physics)}'`],
-    ['playerMode', `'${esc(blueprint.players)}'`],
-    ['difficultyCurve', `'${esc(blueprint.difficulty)}'`],
-    ['worldGen', `'${esc(blueprint.worldGen)}'`],
-    ['hudStyle', `'${esc(blueprint.hudStyle)}'`],
-    ['tone', `'${esc(blueprint.tone)}'`],
+    ...Object.entries(matrixMeta)
+      .filter(([k]) => k !== 'genreProfile')
+      .map(([k, v]) => [k, `'${esc(v)}'`]),
     ['touchLayout', `'${esc(blueprint.touchLayout)}'`],
     ...(blueprint.pointerLock ? [['pointerLock', 'true']] : []),
     ...(blueprint.tickRate !== 60 ? [['tickRate', String(blueprint.tickRate)]] : []),
@@ -132,10 +114,21 @@ export function patchCartridgeSource(cartSrc, { blueprint, quality, target, lang
   }
   if (includeViewport) {
     const vp = blueprint.viewport;
-    out = out.replace(/viewport:\s*\{[^}]*\}/, `viewport: { width: ${vp.width}, height: ${vp.height}, orientation: '${esc(vp.orientation)}' }`);
+    out = out.replace(
+      /viewport:\s*\{[^}]*\}/,
+      `viewport: { width: ${vp.width}, height: ${vp.height}, orientation: '${esc(vp.orientation)}' }`,
+    );
   }
   if (customDescription) {
     out = out.replace(/(description:\s*')[^']*(')/, `$1${esc(customDescription)}$2`);
+  }
+  if (patchCopy) {
+    const { howToPlay, controls } = buildControlsAndHowTo(blueprint);
+    const htpBlock = `howToPlay: [\n${howToPlay.map((s) => `      '${esc(s)}',`).join('\n')}\n    ]`;
+    const ctrlBlock = `controlsHint: [\n${controls.map((c) => `      { action: '${esc(c.action)}', keys: '${esc(c.keys)}' },`).join('\n')}\n    ]`;
+    out = out
+      .replace(/howToPlay:\s*\[[\s\S]*?\]/, htpBlock)
+      .replace(/controlsHint:\s*\[[\s\S]*?\]/, ctrlBlock);
   }
   return out;
 }

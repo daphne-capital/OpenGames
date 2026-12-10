@@ -1,5 +1,5 @@
 import { getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
-import { bakeProceduralSurface, createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
+import { bakeProceduralSurface, createStageCanvas2D, hexToCss, type StageCanvas2D } from '@engine/2d';
 import { STAGE_H, STAGE_W, type BlankEvent, type BlankWorld } from '../sim/world.ts';
 
 export interface BlankRenderer {
@@ -10,8 +10,6 @@ export interface BlankRenderer {
   readonly surfaceTile: HTMLCanvasElement | null;
 }
 
-const hexCss = (hex: number): string => `#${(hex & 0xffffff).toString(16).padStart(6, '0')}`;
-
 export function setupBlankRenderer(
   canvas: HTMLCanvasElement,
   overlay: HTMLCanvasElement,
@@ -19,9 +17,9 @@ export function setupBlankRenderer(
 ): BlankRenderer | null {
   const art = getArtStyleRecipe(meta.artStyle);
   const useArt = Boolean(meta.artStyle && meta.artStyle !== 'custom');
-  const bgTopCss = useArt ? hexCss(art.palette2d.bgTop) : '#1e293b';
-  const bgBottomCss = useArt ? hexCss(art.palette2d.bgBottom) : '#0f172a';
-  const accentCss = useArt ? hexCss(art.palette2d.player) : '#38bdf8';
+  const bgTopCss = useArt ? hexToCss(art.palette2d.bgTop) : '#1e293b';
+  const bgBottomCss = useArt ? hexToCss(art.palette2d.bgBottom) : '#0f172a';
+  const accentCss = useArt ? hexToCss(art.palette2d.player) : '#38bdf8';
   const stage = createStageCanvas2D(canvas, overlay, meta, {
     viewWidth: STAGE_W,
     viewHeight: STAGE_H,

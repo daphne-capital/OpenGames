@@ -1,3 +1,4 @@
+import { clamp } from '../core/math.ts';
 import type { ActionBinding, ActiveDevice, InputSnapshot, MutableBotInput } from '../core/types.ts';
 
 export interface InputManagerOptions<TAction extends string> {
@@ -26,7 +27,6 @@ export interface BotInputAdapter<TAction extends string> extends MutableBotInput
 
 const DEADZONE = 0.18;
 const MOVE_NAMES = new Set(['left', 'right', 'up', 'down', 'moveleft', 'moveright', 'moveup', 'movedown']);
-const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
 const normVec = (x: number, y: number): readonly [number, number] => {
   const m = Math.hypot(x, y);
   return m > 1 ? [x / m, y / m] : [x, y];

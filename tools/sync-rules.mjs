@@ -1,12 +1,12 @@
-// Verifies `AGENTS.md` (<140 lines), validates `.agents/skills/*/SKILL.md` against the strict
-// `agentskills.io` YAML frontmatter specification, syncs/verifies `.claude/skills/*/SKILL.md`,
-// and verifies all 7 AI coding harness bridge files exist.
-// Usage: node tools/sync-rules.mjs [--verify] [--json]
+// Verifies `AGENTS.md` (<140 lines), validates single-source `.agents/skills/*/SKILL.md` against the
+// `agentskills.io` YAML frontmatter specification, and verifies all 7 AI coding harness bridge files exist.
+// Usage: node tools/sync-rules.mjs [--verify] [--sync] [--json]
 
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   ROOT,
+  countLines,
   parseArgs,
   emitResult,
   failResult,
@@ -92,11 +92,6 @@ export function validateSkillFrontmatter(content, expectedDirName) {
   return { valid: errors.length === 0, frontmatter: fields, errors };
 }
 
-function countLines(text) {
-  const lines = text.split(/\r?\n/);
-  return lines.length > 1 && lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
-}
-
 export function syncAndVerifyRules(opts = {}) {
   const rootDir = opts.rootDir ?? ROOT;
   const verifyOnly = Boolean(opts.verify);
@@ -114,9 +109,8 @@ export function syncAndVerifyRules(opts = {}) {
     }
   }
 
-  // 2. Verify / sync .agents/skills/*/SKILL.md -> .claude/skills/*/SKILL.md
+  // 2. Validate single-source .agents/skills/*/SKILL.md frontmatter
   const srcSkillsRoot = path.join(rootDir, '.agents', 'skills');
-  const dstSkillsRoot = path.join(rootDir, '.claude', 'skills');
   const skillsChecked = [];
 
   if (!fs.existsSync(srcSkillsRoot)) {
@@ -130,7 +124,6 @@ export function syncAndVerifyRules(opts = {}) {
 
     for (const skillDir of dirs) {
       const srcSkillMd = path.join(srcSkillsRoot, skillDir, 'SKILL.md');
-      const dstSkillMd = path.join(dstSkillsRoot, skillDir, 'SKILL.md');
       if (!fs.existsSync(srcSkillMd)) {
         errors.push(`Missing SKILL.md in .agents/skills/${skillDir}/`);
         continue;
@@ -140,40 +133,7 @@ export function syncAndVerifyRules(opts = {}) {
       if (!fm.valid) {
         for (const e of fm.errors) errors.push(`.agents/skills/${skillDir}/SKILL.md: ${e}`);
       }
-
-      let synced = false;
-      if (verifyOnly) {
-        if (!fs.existsSync(dstSkillMd)) {
-          errors.push(`Missing mirrored skill .claude/skills/${skillDir}/SKILL.md (run 'node tools/sync-rules.mjs' to sync).`);
-        } else {
-          const dstContent = fs.readFileSync(dstSkillMd, 'utf8');
-          if (srcContent.replace(/\r\n/g, '\n') !== dstContent.replace(/\r\n/g, '\n')) {
-            errors.push(`Drift detected between .agents/skills/${skillDir}/SKILL.md and .claude/skills/${skillDir}/SKILL.md.`);
-          } else {
-            synced = true;
-          }
-        }
-      } else {
-        fs.mkdirSync(path.dirname(dstSkillMd), { recursive: true });
-        fs.writeFileSync(dstSkillMd, srcContent, 'utf8');
-        synced = true;
-      }
-
-      skillsChecked.push({ name: skillDir, validFrontmatter: fm.valid, synced });
-    }
-
-    if (fs.existsSync(dstSkillsRoot)) {
-      const srcSet = new Set(dirs);
-      for (const dstEntry of fs.readdirSync(dstSkillsRoot, { withFileTypes: true })) {
-        if (!dstEntry.isDirectory() || dstEntry.name.startsWith('.')) continue;
-        if (!srcSet.has(dstEntry.name)) {
-          if (verifyOnly) {
-            errors.push(`Orphaned skill directory .claude/skills/${dstEntry.name} not present in .agents/skills/.`);
-          } else {
-            fs.rmSync(path.join(dstSkillsRoot, dstEntry.name), { recursive: true, force: true });
-          }
-        }
-      }
+      skillsChecked.push({ name: skillDir, validFrontmatter: fm.valid });
     }
   }
 
@@ -204,12 +164,12 @@ export function syncAndVerifyRules(opts = {}) {
 function main() {
   const args = parseArgs();
   const isJson = Boolean(args.json);
-  const res = syncAndVerifyRules({ verify: Boolean(args.verify) });
+  const res = syncAndVerifyRules({ verify: Boolean(args.verify) && !args.sync });
   if (!res.ok) {
     failResult(
       'RULES_SYNC_FAILED',
       `Rule verification failed (${res.errors.length} error(s)): ${res.errors[0]}`,
-      'Run `node tools/sync-rules.mjs` to re-sync .claude/skills and fix any frontmatter or bridge errors.',
+      'Fix AGENTS.md line count, .agents/skills/*/SKILL.md frontmatter, or missing harness bridge files.',
       res,
       isJson,
     );

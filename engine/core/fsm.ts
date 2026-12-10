@@ -3,6 +3,9 @@
  * Safe inside `src/sim/` for boss phases, turn pipelines, card flights, cutscenes, and UI polish.
  */
 
+import { clamp01 } from './math.ts';
+import { EASINGS } from './tween.ts';
+
 export interface FsmStateHooks<TState extends string, TCtx> {
   readonly onEnter?: (ctx: TCtx, prev: TState | null) => void;
   readonly onStep?: (ctx: TCtx, dt: number, stateTime: number) => TState | void;
@@ -64,32 +67,27 @@ export function createFsm<TState extends string, TCtx = void>(
   };
 }
 
-const clamp01 = (t: number): number => (t < 0 ? 0 : t > 1 ? 1 : t);
-
 export function easeInQuad(t: number): number {
-  const u = clamp01(t);
-  return u * u;
+  return EASINGS.quadIn(clamp01(t));
 }
 
 export function easeOutQuad(t: number): number {
-  const u = clamp01(t);
-  return 1 - (1 - u) * (1 - u);
+  return EASINGS.quadOut(clamp01(t));
 }
 
 export function easeInOutCubic(t: number): number {
-  const u = clamp01(t);
-  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  return EASINGS.cubicInOut(clamp01(t));
 }
 
 export function easeOutBack(t: number, overshoot = 1.70158): number {
-  const u = clamp01(t) - 1;
+  const c = clamp01(t);
+  if (overshoot === 1.70158) return EASINGS.backOut(c);
+  const u = c - 1;
   return 1 + (overshoot + 1) * u * u * u + overshoot * u * u;
 }
 
 export function easeOutElastic(t: number): number {
-  const u = clamp01(t);
-  if (u === 0 || u === 1) return u;
-  return Math.pow(2, -10 * u) * Math.sin((u * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
+  return EASINGS.elasticOut(clamp01(t));
 }
 
 export interface SpringState {

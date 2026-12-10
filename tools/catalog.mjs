@@ -13,6 +13,7 @@ import {
   isMainModule,
 } from './lib/cli.mjs';
 import { validateGameJson } from './lib/game-schema.mjs';
+import { pickMatrixMeta } from './lib/matrix.mjs';
 
 export const CATALOG_PATH = path.join(ROOT, 'catalog.js');
 
@@ -64,13 +65,7 @@ export function buildCatalog(opts = {}) {
     const hasThumb = fs.existsSync(thumbFile);
     const hasContactSheet = fs.existsSync(sheetFile);
 
-    const matrixFields = {};
-    for (const k of [
-      'genreId', 'genreProfile', 'artStyle', 'playStyle', 'cameraStyle', 'setting', 'loopStyle',
-      'audioStyle', 'physicsModel', 'playerMode', 'difficultyCurve', 'worldGen', 'hudStyle', 'tone', 'viewport',
-    ]) {
-      if (raw[k] !== undefined) matrixFields[k] = raw[k];
-    }
+    const matrixFields = pickMatrixMeta(raw);
 
     entries.push({
       id: raw.id,

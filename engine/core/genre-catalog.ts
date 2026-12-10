@@ -1,6 +1,6 @@
 /**
  * Comprehensive Universal Genre, Play Style, Camera, and Viewport Catalog.
- * Covers 30 game genres, 14 play styles, 10 camera perspectives, and 3 viewport orientations.
+ * Covers 44 game genres, 19 play styles, 15 camera perspectives, and 3 viewport orientations.
  * Pure TypeScript data — zero DOM or renderer dependencies.
  */
 
@@ -37,6 +37,20 @@ export const GENRE_IDS = [
   'survival-crafting',
   'mystery-detective',
   'arcade-pinball-breaker',
+  'factory-automation',
+  'farming-life-sim',
+  'cooking-time-mgmt',
+  'creature-collector',
+  'escape-room-adventure',
+  'dungeon-crawler-fp',
+  'rail-shooter',
+  'action-rpg-soulslike',
+  'mech-vehicular-combat',
+  'party-minigame',
+  'fishing-foraging-cozy',
+  'casino-dice-roguelike',
+  'turn-based-jrpg',
+  'artillery-trajectory',
   'custom',
 ] as const;
 
@@ -56,6 +70,11 @@ export const PLAY_STYLE_IDS = [
   'idle-incremental',
   'narrative-choice',
   'physics-sandbox',
+  'one-button-timing',
+  'grid-step-turn',
+  'reticle-rail',
+  'fighting-command',
+  'typing-text',
   'custom',
 ] as const;
 
@@ -71,6 +90,11 @@ export const CAMERA_STYLE_IDS = [
   'orbital-3d',
   'fixed-board',
   'vertical-scroll',
+  'first-person-grid',
+  'third-person-orbit',
+  'rail-spline',
+  'horizontal-scroll',
+  'split-screen-dual',
   'custom',
 ] as const;
 
@@ -184,6 +208,31 @@ export const PLAY_STYLE_RECIPES: Readonly<Record<PlayStyleId, PlayStyleRecipe>> 
     touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: true, defaultTickRate: 60,
     extraPrimitives: ['SpatialHash2D'],
   },
+  'one-button-timing': {
+    id: 'one-button-timing', label: 'One-Button Timing', inputs: ['keyboard', 'mouse', 'touch', 'gamepad'],
+    touchLayout: 'tap-only', pointerLock: false, pointerFirst: false, pauseFriendly: false, defaultTickRate: 60,
+    extraPrimitives: ['createJuice', 'createFsm'],
+  },
+  'grid-step-turn': {
+    id: 'grid-step-turn', label: 'Grid-Step Turn Crawler', inputs: ['keyboard', 'gamepad', 'mouse', 'touch'],
+    touchLayout: 'stick-buttons', pointerLock: false, pointerFirst: false, pauseFriendly: true, defaultTickRate: 60,
+    extraPrimitives: ['findPathGrid', 'createTurnQueue'],
+  },
+  'reticle-rail': {
+    id: 'reticle-rail', label: 'On-Rails Reticle Aim', inputs: ['mouse', 'touch', 'gamepad', 'keyboard'],
+    touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: false, defaultTickRate: 60,
+    extraPrimitives: ['Pool', 'createJuice'],
+  },
+  'fighting-command': {
+    id: 'fighting-command', label: 'Command Fighter Inputs', inputs: ['keyboard', 'gamepad', 'touch'],
+    touchLayout: 'stick-buttons', pointerLock: false, pointerFirst: false, pauseFriendly: false, defaultTickRate: 60,
+    extraPrimitives: ['createFsm', 'createJuice'],
+  },
+  'typing-text': {
+    id: 'typing-text', label: 'Typing & Text Parser', inputs: ['keyboard', 'touch'],
+    touchLayout: 'none', pointerLock: false, pointerFirst: false, pauseFriendly: true, defaultTickRate: 60,
+    extraPrimitives: ['createRegistry', 'createSaveStore'],
+  },
   custom: {
     id: 'custom', label: 'Custom Play Style', inputs: ['keyboard', 'mouse', 'gamepad', 'touch'],
     touchLayout: 'stick-buttons', pointerLock: false, pointerFirst: false, pauseFriendly: false, defaultTickRate: 60,
@@ -201,6 +250,11 @@ export const CAMERA_STYLE_RECIPES: Readonly<Record<CameraStyleId, CameraStyleRec
   'orbital-3d': { id: 'orbital-3d', label: 'Orbital 3D', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d'] },
   'fixed-board': { id: 'fixed-board', label: 'Fixed Board / Tabletop', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['canvas2d', '2d', '3d'] },
   'vertical-scroll': { id: 'vertical-scroll', label: 'Vertical Scroll', requires3D: false, preferPortrait: true, worldPlane: 'xy', recommendedModes: ['2d', 'canvas2d', '3d'] },
+  'first-person-grid': { id: 'first-person-grid', label: 'First-Person Grid Step', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d', 'canvas2d', '2d'] },
+  'third-person-orbit': { id: 'third-person-orbit', label: 'Third-Person Orbit', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d'] },
+  'rail-spline': { id: 'rail-spline', label: 'On-Rails Spline Camera', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d', '2d'] },
+  'horizontal-scroll': { id: 'horizontal-scroll', label: 'Horizontal Scroll', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['2d', 'canvas2d', '3d'] },
+  'split-screen-dual': { id: 'split-screen-dual', label: 'Split-Screen Dual Viewport', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['2d', '3d', 'canvas2d'] },
   custom: { id: 'custom', label: 'Custom Camera', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['canvas2d', '2d', '3d', 'custom'] },
 };
 
@@ -222,7 +276,7 @@ const RAW_GENRES: Readonly<Record<GenreId, GRow>> = {
   'tower-defense': ['Tower Defense', 'tactical-strategy', 'realtime-with-pause', 'isometric', '3d', 'tactical-clean', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['findPathGrid', 'SpatialHash2D', 'createRegistry', 'Pool']],
   'tactical-srpg': ['Tactical SRPG', 'tactical-strategy', 'turn-based', 'isometric', '2d', 'isometric-diorama', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['findPathGrid', 'findPathHex', 'bfsReachable', 'createTurnQueue']],
   'rts-4x': ['Strategy / 4X', 'tactical-strategy', 'realtime-with-pause', 'isometric', '2d', 'tactical-clean', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['findPathGrid', 'findPathHex', 'createRegistry', 'SpatialHash2D']],
-  'physics-contraption': ['Physics Builder', 'physics-builder', 'drag-and-drop', 'side-view', 'canvas2d', 'lowpoly-clay', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/physics-sandbox.md', ['createStageCanvas2D', 'overlapCircleCircle2D', 'overlapCircleAABB2D', 'createJuice']],
+  'physics-contraption': ['Physics Builder', 'physics-builder', 'drag-and-drop', 'side-view', 'canvas2d', 'lowpoly-clay', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/physics-sandbox.md', ['createStageCanvas2D', 'overlapCircle2D', 'overlapCircleAABB2D', 'createJuice']],
   'city-base-builder': ['City Builder', 'physics-builder', 'realtime-with-pause', 'isometric', '3d', 'isometric-diorama', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['findPathGrid', 'createRegistry', 'createSaveStore', 'createInstancedGlbBatch']],
   'tycoon-idle': ['Tycoon / Idle', 'physics-builder', 'idle-incremental', 'fixed-board', 'canvas2d', 'cozy-pastel', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/tycoon-idle.md', ['createRegistry', 'createSaveStore', 'createStageCanvas2D', 'createJuice']],
   'topdown-rpg-roguelike': ['Top-Down RPG', 'narrative-rpg', 'realtime-action', '2.5d-oblique', '2d', 'pixel-16bit', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/narrative-rpg.md', ['findPathGrid', 'createFsm', 'createRegistry', 'createSaveStore']],
@@ -231,14 +285,28 @@ const RAW_GENRES: Readonly<Record<GenreId, GRow>> = {
   'flight-space-sim': ['Space Flight', 'avatar-action', 'vehicle-steering', 'third-person-chase', '3d', 'orbital-hdr', 'synthwave-pulse', 'landscape', 48, 5, true, 'docs/genres/3d-action-flight.md', ['createStage3D', 'loadNormalizedGlb', 'TacticalOverlay3D', 'createTrailRibbon3D']],
   'fps-tps-shooter': ['3D Shooter', 'avatar-action', 'first-person-look', 'first-person', '3d', 'sci-fi-industrial', 'arcade-drive', 'landscape', 48, 5, true, 'docs/genres/3d-action-flight.md', ['createStage3D', 'loadNormalizedGlb', 'raycastAABB3D', 'createBurstParticles3D']],
   'rhythm-music': ['Rhythm Action', 'avatar-action', 'rhythm-timing', 'vertical-scroll', '2d', 'neon-cyber', 'synthwave-pulse', 'landscape', 48, 5, false, 'docs/genres/rhythm-music.md', ['createAudioDirector', 'createJuice', 'Pool', 'ParticleSystem2D']],
-  'sports-arcade': ['Arcade Sports', 'avatar-action', 'realtime-action', 'top-down', '2d', 'sunny-stylized', 'arcade-drive', 'landscape', 48, 5, true, 'docs/genres/action-shooter.md', ['overlapCircleCircle2D', 'overlapCircleAABB2D', 'createFsm', 'createJuice']],
+  'sports-arcade': ['Arcade Sports', 'avatar-action', 'realtime-action', 'top-down', '2d', 'sunny-stylized', 'arcade-drive', 'landscape', 48, 5, true, 'docs/genres/action-shooter.md', ['overlapCircle2D', 'overlapCircleAABB2D', 'createFsm', 'createJuice']],
   'sandbox-creative': ['Creative Sandbox', 'physics-builder', 'physics-sandbox', 'orbital-3d', '3d', 'voxel-blocky', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/physics-sandbox.md', ['createStage3D', 'createInstancedGlbBatch', 'createSaveStore', 'createRegistry']],
   'horror-stealth': ['Stealth Horror', 'avatar-action', 'realtime-action', 'top-down', '2d', 'dark-gothic', 'tactical-ambient', 'landscape', 48, 5, true, 'docs/genres/stealth-horror.md', ['Tilemap2D', 'findPathGrid', 'createFsm', 'createJuice']],
   'fighting-duel': ['Fighting Duel', 'avatar-action', 'realtime-action', 'side-view', '2d', 'ink-cel-manga', 'arcade-drive', 'landscape', 64, 5, true, 'docs/genres/brawler-fighting.md', ['createFsm', 'createJuice', 'overlapAABB2D', 'ParticleSystem2D']],
   'auto-battler': ['Auto-Battler', 'tactical-strategy', 'drag-and-drop', 'isometric', '3d', 'tactical-clean', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['createRegistry', 'createTurnQueue', 'SpatialHash2D', 'createFsm']],
   'survival-crafting': ['Survival Crafting', 'avatar-action', 'realtime-action', 'top-down', '2d', 'pixel-16bit', 'tactical-ambient', 'landscape', 48, 5, true, 'docs/genres/narrative-rpg.md', ['SpatialHash2D', 'createRegistry', 'createSaveStore', 'Tilemap2D']],
   'mystery-detective': ['Mystery Detective', 'narrative-rpg', 'narrative-choice', 'fixed-board', 'canvas2d', 'noir-monochrome', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/narrative-rpg.md', ['createFsm', 'createSaveStore', 'createStageCanvas2D', 'bakeProceduralSurface']],
-  'arcade-pinball-breaker': ['Pinball & Breaker', 'avatar-action', 'realtime-action', 'vertical-scroll', '2d', 'retro-crt', 'arcade-drive', 'portrait', 48, 5, false, 'docs/genres/physics-sandbox.md', ['overlapCircleCircle2D', 'overlapCircleAABB2D', 'createJuice', 'ParticleSystem2D']],
+  'arcade-pinball-breaker': ['Pinball & Breaker', 'avatar-action', 'realtime-action', 'vertical-scroll', '2d', 'retro-crt', 'arcade-drive', 'portrait', 48, 5, false, 'docs/genres/physics-sandbox.md', ['overlapCircle2D', 'overlapCircleAABB2D', 'createJuice', 'ParticleSystem2D']],
+  'factory-automation': ['Factory Automation', 'physics-builder', 'realtime-with-pause', 'isometric', '2d', 'blueprint-schematic', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/tactics-td.md', ['findPathGrid', 'createRegistry', 'createSaveStore', 'SpatialHash2D']],
+  'farming-life-sim': ['Farming & Life Sim', 'narrative-rpg', 'realtime-action', '2.5d-oblique', '2d', 'botanical-herbarium', 'cozy-chiptune', 'landscape', 48, 5, false, 'docs/genres/tycoon-idle.md', ['Tilemap2D', 'createRegistry', 'createSaveStore', 'createFsm']],
+  'cooking-time-mgmt': ['Cooking & Time Mgmt', 'pointer-puzzle', 'drag-and-drop', 'top-down', 'canvas2d', 'cozy-pastel', 'arcade-drive', 'landscape', 36, 3, false, 'docs/genres/tycoon-idle.md', ['createStageCanvas2D', 'createFsm', 'createJuice', 'createRegistry']],
+  'creature-collector': ['Creature Collector', 'narrative-rpg', 'turn-based', '2.5d-oblique', '2d', 'pixel-16bit', 'cozy-chiptune', 'landscape', 48, 5, false, 'docs/genres/narrative-rpg.md', ['createTurnQueue', 'createRegistry', 'createSaveStore', 'createFsm']],
+  'escape-room-adventure': ['Escape Room Adventure', 'pointer-puzzle', 'pointer-tactile', 'fixed-board', 'canvas2d', 'hand-painted-parchment', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/puzzle-board.md', ['createStageCanvas2D', 'createFsm', 'createSaveStore', 'bakeProceduralSurface']],
+  'dungeon-crawler-fp': ['First-Person Dungeon Crawler', 'narrative-rpg', 'grid-step-turn', 'first-person-grid', '3d', 'dark-gothic', 'tactical-ambient', 'landscape', 48, 5, false, 'docs/genres/narrative-rpg.md', ['createStage3D', 'findPathGrid', 'createTurnQueue', 'createSaveStore']],
+  'rail-shooter': ['Rail Shooter', 'avatar-action', 'reticle-rail', 'rail-spline', '3d', 'orbital-hdr', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/3d-action-flight.md', ['createStage3D', 'Pool', 'createBurstParticles3D', 'createJuice']],
+  'action-rpg-soulslike': ['Action RPG / Soulslike', 'avatar-action', 'realtime-action', 'third-person-orbit', '3d', 'dark-gothic', 'tactical-ambient', 'landscape', 64, 5, true, 'docs/genres/brawler-fighting.md', ['createStage3D', 'createFsm', 'createJuice', 'createSaveStore']],
+  'mech-vehicular-combat': ['Mech & Vehicular Combat', 'avatar-action', 'twin-stick-aim', 'third-person-chase', '3d', 'sci-fi-industrial', 'arcade-drive', 'landscape', 48, 5, true, 'docs/genres/3d-action-flight.md', ['createStage3D', 'loadNormalizedGlb', 'createTrailRibbon3D', 'createBurstParticles3D']],
+  'party-minigame': ['Party Minigame Collection', 'avatar-action', 'one-button-timing', 'fixed-board', '2d', 'sunny-stylized', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/action-shooter.md', ['createFsm', 'createJuice', 'createRng', 'Pool']],
+  'fishing-foraging-cozy': ['Cozy Fishing & Foraging', 'narrative-rpg', 'one-button-timing', 'side-view', 'canvas2d', 'watercolor-storybook', 'cozy-chiptune', 'landscape', 48, 3, false, 'docs/genres/tycoon-idle.md', ['createStageCanvas2D', 'createRegistry', 'createSaveStore', 'createJuice']],
+  'casino-dice-roguelike': ['Casino & Dice Roguelike', 'pointer-puzzle', 'turn-based', 'fixed-board', 'canvas2d', 'art-deco-gilded', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/card-deckbuilder.md', ['createDeck', 'draftWeightedUnique', 'createRng', 'createJuice']],
+  'turn-based-jrpg': ['Turn-Based JRPG', 'narrative-rpg', 'turn-based', 'side-view', '2d', 'pixel-16bit', 'tactical-ambient', 'landscape', 48, 5, false, 'docs/genres/narrative-rpg.md', ['createTurnQueue', 'createFsm', 'createRegistry', 'createSaveStore']],
+  'artillery-trajectory': ['Artillery & Trajectory', 'tactical-strategy', 'turn-based', 'horizontal-scroll', 'canvas2d', 'lowpoly-clay', 'arcade-drive', 'landscape', 36, 3, false, 'docs/genres/physics-sandbox.md', ['createStageCanvas2D', 'overlapCircle2D', 'createTurnQueue', 'createJuice']],
   custom: ['Custom Game', 'custom', 'custom', 'custom', 'canvas2d', 'custom', 'none', 'landscape', 36, 3, false, 'docs/API.md', ['defineGame', 'createRng', 'createJuice', 'createSaveStore']],
 };
 
@@ -267,10 +335,10 @@ export const GENRE_RECIPES: Readonly<Record<GenreId, GenreRecipe>> = Object.from
   }),
 ) as Record<GenreId, GenreRecipe>;
 
-const GENRE_SET: ReadonlySet<string> = new Set(GENRE_IDS);
-const PLAY_SET: ReadonlySet<string> = new Set(PLAY_STYLE_IDS);
-const CAM_SET: ReadonlySet<string> = new Set(CAMERA_STYLE_IDS);
-const ORIENT_SET: ReadonlySet<string> = new Set(VIEWPORT_ORIENTATIONS);
+const GENRE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(GENRE_IDS);
+const PLAY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(PLAY_STYLE_IDS);
+const CAM_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(CAMERA_STYLE_IDS);
+const ORIENT_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(VIEWPORT_ORIENTATIONS);
 
 export function isGenreId(v: string | undefined | null): v is GenreId { return typeof v === 'string' && GENRE_SET.has(v); }
 export function isPlayStyleId(v: string | undefined | null): v is PlayStyleId { return typeof v === 'string' && PLAY_SET.has(v); }

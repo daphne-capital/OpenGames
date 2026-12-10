@@ -184,3 +184,95 @@ export class SaveStore<T> {
 export function createSaveStore<T>(options: SaveStoreOptions<T>): SaveStore<T> {
   return new SaveStore<T>(options);
 }
+
+export type MetaProgressionSchemaId =
+  | 'score-only'
+  | 'star-rating-mastery'
+  | 'meta-currency-shop'
+  | 'unlock-codex'
+  | 'skill-tree-rpg'
+  | 'ability-gate-keys'
+  | 'branching-endings'
+  | 'prestige-reset'
+  | 'custom';
+
+export interface MetaSaveBase {
+  readonly schema: MetaProgressionSchemaId;
+  readonly bestScore: number;
+  readonly runsPlayed: number;
+  readonly stageStars?: Record<string, number>;
+  readonly currency?: number;
+  readonly upgrades?: Record<string, number>;
+  readonly unlockedIds?: string[];
+  readonly xp?: number;
+  readonly level?: number;
+  readonly skills?: Record<string, number>;
+  readonly abilities?: string[];
+  readonly keys?: string[];
+  readonly endingsSeen?: string[];
+  readonly flags?: Record<string, boolean>;
+  readonly prestigeLevel?: number;
+  readonly prestigeMultiplier?: number;
+  readonly lifetimeEarned?: number;
+}
+
+export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
+  [TExtra[keyof TExtra]] extends [never] ? MetaSaveBase : MetaSaveBase & TExtra;
+
+export interface MetaSaveStoreOptions {
+  readonly version?: number;
+  readonly devMode?: boolean;
+  readonly storage?: StorageLike;
+}
+
+function buildMetaDefaults(metaProgression: string): MetaSaveBase {
+  const base = { bestScore: 0, runsPlayed: 0 };
+  switch (metaProgression) {
+    case 'score-only':
+      return { schema: 'score-only', ...base };
+    case 'star-rating-mastery':
+      return { schema: 'star-rating-mastery', ...base, stageStars: {} };
+    case 'meta-currency-shop':
+      return { schema: 'meta-currency-shop', ...base, currency: 0, upgrades: {} };
+    case 'unlock-codex':
+      return { schema: 'unlock-codex', ...base, unlockedIds: [] };
+    case 'skill-tree-rpg':
+      return { schema: 'skill-tree-rpg', ...base, xp: 0, level: 1, skills: {} };
+    case 'ability-gate-keys':
+      return { schema: 'ability-gate-keys', ...base, abilities: [], keys: [] };
+    case 'branching-endings':
+      return { schema: 'branching-endings', ...base, endingsSeen: [], flags: {} };
+    case 'prestige-reset':
+      return {
+        schema: 'prestige-reset',
+        ...base,
+        currency: 0,
+        prestigeLevel: 0,
+        prestigeMultiplier: 1,
+        lifetimeEarned: 0,
+      };
+    default:
+      return { schema: 'custom', ...base };
+  }
+}
+
+export function createMetaSaveStore<
+  TExtra extends Record<string, unknown> = Record<string, never>,
+>(
+  gameId: string,
+  metaProgression: string,
+  extraDefaults?: TExtra,
+  opts?: MetaSaveStoreOptions,
+): SaveStore<MetaSaveData<TExtra>> {
+  const schemaDefaults = buildMetaDefaults(metaProgression);
+  const defaults = (
+    extraDefaults ? { ...schemaDefaults, ...extraDefaults } : schemaDefaults
+  ) as MetaSaveData<TExtra>;
+  return createSaveStore<MetaSaveData<TExtra>>({
+    gameId,
+    version: opts?.version ?? 1,
+    defaults,
+    ...(opts?.devMode !== undefined ? { devMode: opts.devMode } : {}),
+    ...(opts?.storage !== undefined ? { storage: opts.storage } : {}),
+  });
+}

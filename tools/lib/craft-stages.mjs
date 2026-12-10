@@ -5,27 +5,26 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './cli.mjs';
+import { toRelPath } from './cli.mjs';
+import { ART_STYLE_RECIPES } from './matrix.mjs';
 import { openPage, sleep, tileContactSheet } from './browser-harness.mjs';
+import { assertNonBlank, assertZeroPageErrors } from './check-stages.mjs';
 import { captureGallery, sha256File } from '../gallery.mjs';
 
 const NON_AVATAR_PROFILES = new Set([
-  'pointer-puzzle',
-  'tactical-strategy',
-  'physics-builder',
-  'narrative-rpg',
-  'custom',
+  'pointer-puzzle', 'tactical-strategy', 'physics-builder', 'narrative-rpg', 'custom',
 ]);
 
-const LIGHT_PAPER_ART_STYLES = new Set([
-  'ink-cel-manga',
-  'watercolor-storybook',
-  'hand-painted-parchment',
-  'cozy-pastel',
-  'minimalist-bauhaus',
-  'ukiyo-woodblock',
-  'papercraft-origami',
-]);
+function hexLuminance(hex) {
+  return 0.2126 * ((hex >> 16) & 0xff) + 0.7152 * ((hex >> 8) & 0xff) + 0.0722 * (hex & 0xff);
+}
+
+/** Derived dynamically from `ART_STYLE_RECIPES`: zero-bloom styles with bright light-paper canvas backgrounds. */
+export const LIGHT_PAPER_ART_STYLES = new Set(
+  Object.values(ART_STYLE_RECIPES)
+    .filter((r) => r.bloomStrength === 0 && hexLuminance(r.palette2d.bgTop) > 150)
+    .map((r) => r.id),
+);
 
 export function isNonAvatarProfile(genreProfile) {
   return NON_AVATAR_PROFILES.has(String(genreProfile || '').toLowerCase());
@@ -82,89 +81,45 @@ export function evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats, opts 
   /** @type {{ code: string, stage: string, message: string }[]} */
   const violations = [];
 
+  const add = (code, message) => violations.push({ code, stage: 'anti-placeholder-and-bloom', message });
   if (!visualMetrics || typeof visualMetrics !== 'object') {
-    violations.push({
-      code: 'MISSING_VISUAL_METRICS',
-      stage: 'anti-placeholder-and-bloom',
-      message: 'window.__GAME__.visualMetrics() returned null or non-object.',
-    });
+    add('MISSING_VISUAL_METRICS', 'window.__GAME__.visualMetrics() returned null or non-object.');
     return { ok: false, violations };
   }
-
   if (Number(visualMetrics.rawPrimitiveActors ?? 0) > 0) {
-    violations.push({
-      code: 'RAW_PRIMITIVE_ACTORS',
-      stage: 'anti-placeholder-and-bloom',
-      message: `rawPrimitiveActors is ${visualMetrics.rawPrimitiveActors} (must be 0; replace raw primitive meshes with normalized GLBs or multi-part crafted art).`,
-    });
+    add('RAW_PRIMITIVE_ACTORS', `rawPrimitiveActors is ${visualMetrics.rawPrimitiveActors} (must be 0; replace raw primitive meshes with normalized GLBs or multi-part crafted art).`);
   }
-
   if (visualMetrics.debugGridActive === true) {
-    violations.push({
-      code: 'DEBUG_GRID_ACTIVE',
-      stage: 'anti-placeholder-and-bloom',
-      message: 'debugGridActive is true during normal gameplay (disable debug/wireframe grids).',
-    });
+    add('DEBUG_GRID_ACTIVE', 'debugGridActive is true during normal gameplay (disable debug/wireframe grids).');
   }
-
-  if (visualMetrics.bespokeHudMounted === false || !visualMetrics.bespokeHudMounted) {
-    violations.push({
-      code: 'MISSING_BESPOKE_HUD',
-      stage: 'anti-placeholder-and-bloom',
-      message: 'bespokeHudMounted is false (polished/flagship games must mount a custom themed HUD via mountHud).',
-    });
+  if (!visualMetrics.bespokeHudMounted) {
+    add('MISSING_BESPOKE_HUD', 'bespokeHudMounted is false (polished/flagship games must mount a custom themed HUD via mountHud).');
   }
-
   if (
     visualMetrics.backend === '2d' &&
     Number(visualMetrics.boundTextures ?? 0) === 0 &&
     Number(visualMetrics.litMaterialsOrSubparts ?? 0) < 6
   ) {
-    violations.push({
-      code: 'FLAT_2D_PRIMITIVES',
-      stage: 'anti-placeholder-and-bloom',
-      message: `2D renderer has boundTextures=0 and litMaterialsOrSubparts=${visualMetrics.litMaterialsOrSubparts ?? 0} (requires bound textures or >= 6 layered subparts).`,
-    });
+    add('FLAT_2D_PRIMITIVES', `2D renderer has boundTextures=0 and litMaterialsOrSubparts=${visualMetrics.litMaterialsOrSubparts ?? 0} (requires bound textures or >= 6 layered subparts).`);
   }
-
   const bloomStrength = Number(visualMetrics.bloomStrength ?? 0);
   if (bloomStrength > 0.26) {
-    violations.push({
-      code: 'BLOOM_STRENGTH_TOO_HIGH',
-      stage: 'anti-placeholder-and-bloom',
-      message: `bloomStrength is ${bloomStrength} (maximum allowed is 0.26 to prevent muddy glow washout).`,
-    });
+    add('BLOOM_STRENGTH_TOO_HIGH', `bloomStrength is ${bloomStrength} (maximum allowed is 0.26 to prevent muddy glow washout).`);
   }
-
   const bloomThreshold = Number(visualMetrics.bloomThreshold ?? 1);
   if (bloomStrength > 0.001 && bloomThreshold < 0.88) {
-    violations.push({
-      code: 'BLOOM_THRESHOLD_TOO_LOW',
-      stage: 'anti-placeholder-and-bloom',
-      message: `bloomThreshold is ${bloomThreshold} (minimum allowed is 0.88 so only emissive highlights bloom).`,
-    });
+    add('BLOOM_THRESHOLD_TOO_LOW', `bloomThreshold is ${bloomThreshold} (minimum allowed is 0.88 so only emissive highlights bloom).`);
   }
-
   const minDepthLayers = isNonAvatarProfile(opts?.genreProfile) ? 3 : 5;
   if (visualMetrics.depthLayers !== undefined && Number(visualMetrics.depthLayers) < minDepthLayers) {
-    violations.push({
-      code: 'INSUFFICIENT_DEPTH_LAYERS',
-      stage: 'anti-placeholder-and-bloom',
-      message: `depthLayers is ${visualMetrics.depthLayers} (minimum allowed is ${minDepthLayers} for profile "${opts?.genreProfile || 'avatar-action'}").`,
-    });
+    add('INSUFFICIENT_DEPTH_LAYERS', `depthLayers is ${visualMetrics.depthLayers} (minimum allowed is ${minDepthLayers} for profile "${opts?.genreProfile || 'avatar-action'}").`);
   }
-
   const whitePct = Number(frameStats?.whiteBlowoutPct ?? 0);
   const isLightPaperZeroBloom = bloomStrength <= 0.001 && LIGHT_PAPER_ART_STYLES.has(String(opts?.artStyle || '').toLowerCase());
   const maxWhitePct = isLightPaperZeroBloom ? 45.0 : 6.0;
   if (whitePct > maxWhitePct) {
-    violations.push({
-      code: 'WHITE_BLOWOUT_WASHOUT',
-      stage: 'anti-placeholder-and-bloom',
-      message: `Blown-out pure-white pixels (R,G,B >= 246) cover ${whitePct}% of the frame (maximum allowed is ${maxWhitePct.toFixed(1)}%).`,
-    });
+    add('WHITE_BLOWOUT_WASHOUT', `Blown-out pure-white pixels (R,G,B >= 246) cover ${whitePct}% of the frame (maximum allowed is ${maxWhitePct.toFixed(1)}%).`);
   }
-
   return { ok: violations.length === 0, violations };
 }
 
@@ -173,22 +128,24 @@ export function evaluateCraftMetrics(visualMetrics, frameStats, opts = {}) {
   const hero = evaluateHeroScale(visualMetrics, frameStats, opts.genre, opts.genreProfile);
   const craft = evaluateAntiPlaceholderAndBloom(visualMetrics, frameStats, opts);
   const violations = [...hero.violations, ...craft.violations];
-  return {
-    ok: violations.length === 0,
-    minHeroPx: hero.minHeroPx,
-    violations,
-  };
+  return { ok: violations.length === 0, minHeroPx: hero.minHeroPx, violations };
 }
 
-function checkNonBlank(stats, label) {
-  if (!stats || stats.uniqueColors < 3 || stats.stdev < 0.8) {
-    throw new Error(`${label}: Canvas appears blank or flat (uniqueColors=${stats?.uniqueColors}, stdev=${stats?.stdev}).`);
-  }
-}
-
-function checkZeroErrors(driver, label) {
-  if (driver.errors.length > 0) {
-    throw new Error(`${label}: ${driver.errors[0].type}: ${driver.errors[0].text}`);
+async function samplePlayFrame(session, relDist, playQuery, stepSec, label, viewport = { width: 1280, height: 720 }) {
+  const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
+  const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
+  try {
+    await d.load(query);
+    await d.waitForReady();
+    await d.page.evaluate((dt) => window.__GAME__?.step?.(dt), stepSec);
+    await sleep(30);
+    assertZeroPageErrors(d, label);
+    const stats = await d.frameStats();
+    assertNonBlank(stats, label);
+    const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
+    return { stats, metrics };
+  } finally {
+    await d.close();
   }
 }
 
@@ -210,102 +167,58 @@ export async function checkGalleryProof(session, slug, relDist, gameDir) {
       galleryMeta = null;
     }
   }
-
   if (!galleryMeta) {
     galleryMeta = await captureGallery(slug, { session, gamesDir: path.dirname(gameDir) });
   }
 
-  const normalQuery = 'dev=1&auto=1&manual=1&hud=0';
-  const d = await openPage(session, relDist, { width: 1600, height: 900, query: normalQuery });
-  try {
-    await d.load(normalQuery);
-    await d.waitForReady();
-    await d.page.evaluate(() => window.__GAME__?.step?.(0.5));
-    await sleep(35);
-    checkZeroErrors(d, 'gallery-proof');
-    const playStats = await d.frameStats();
-    checkNonBlank(playStats, 'gallery-proof(normal-play)');
-
-    if (galleryMeta.stats.signature === playStats.signature) {
-      throw new Error(
-        `gallery-proof: ?scene=gallery rendered the identical frame signature (${playStats.signature}) as normal ?auto=1 play. Implement a dedicated asset showcase for ?scene=gallery.`,
-      );
-    }
-
-    return {
-      distSha256: currentSha,
-      uniqueColors: galleryMeta.stats.uniqueColors,
-      gallerySignature: galleryMeta.stats.signature,
-      playSignature: playStats.signature,
-    };
-  } finally {
-    await d.close();
+  const { stats: playStats } = await samplePlayFrame(
+    session, relDist, 'dev=1&auto=1&hud=0', 0.5, 'gallery-proof(normal-play)', { width: 1600, height: 900 },
+  );
+  if (galleryMeta.stats.signature === playStats.signature) {
+    throw new Error(
+      `gallery-proof: ?scene=gallery rendered the identical frame signature (${playStats.signature}) as normal ?auto=1 play. Implement a dedicated asset showcase for ?scene=gallery.`,
+    );
   }
+  return {
+    distSha256: currentSha,
+    uniqueColors: galleryMeta.stats.uniqueColors,
+    gallerySignature: galleryMeta.stats.signature,
+    playSignature: playStats.signature,
+  };
 }
 
 export function primaryViewportForMeta(meta) {
   const orient = String(meta?.viewport?.orientation || '').toLowerCase();
-  if (orient === 'portrait') return { width: 720, height: 1280 };
-  return { width: 1280, height: 720 };
+  return orient === 'portrait' ? { width: 720, height: 1280 } : { width: 1280, height: 720 };
 }
 
 /** Stage 18: Hero / focal subject scale & `<= 82%` dominant background bucket. */
 export async function checkHeroScale(session, relDist, playQuery, genre, genreProfile = '', viewport = { width: 1280, height: 720 }) {
-  const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
-  const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
-  try {
-    await d.load(query);
-    await d.waitForReady();
-    await d.page.evaluate(() => window.__GAME__?.step?.(1.0));
-    await sleep(30);
-    checkZeroErrors(d, 'hero-scale');
-    const stats = await d.frameStats();
-    checkNonBlank(stats, 'hero-scale');
-    const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
-    const res = evaluateHeroScale(metrics, stats, genre, genreProfile);
-    if (!res.ok) {
-      throw new Error(`hero-scale: ${res.violations.map((v) => v.message).join(' | ')}`);
-    }
-    return {
-      heroScreenSizePx: Math.max(Number(metrics.heroScreenSizePx ?? 0), Number(metrics.focalSubjectSizePx ?? 0)),
-      minHeroPx: res.minHeroPx,
-      dominantBucketPct: stats.dominantBucketPct,
-    };
-  } finally {
-    await d.close();
-  }
+  const { stats, metrics } = await samplePlayFrame(session, relDist, playQuery, 1.0, 'hero-scale', viewport);
+  const res = evaluateHeroScale(metrics, stats, genre, genreProfile);
+  if (!res.ok) throw new Error(`hero-scale: ${res.violations.map((v) => v.message).join(' | ')}`);
+  return {
+    heroScreenSizePx: Math.max(Number(metrics.heroScreenSizePx ?? 0), Number(metrics.focalSubjectSizePx ?? 0)),
+    minHeroPx: res.minHeroPx,
+    dominantBucketPct: stats.dominantBucketPct,
+  };
 }
 
 /** Stage 19: Anti-placeholder craft, bespoke HUD, texture/material richness, depth, and bloom gate. */
 export async function checkAntiPlaceholderAndBloom(session, relDist, playQuery, genreProfile = '', viewport = { width: 1280, height: 720 }, artStyle = '') {
-  const query = `${String(playQuery || 'dev=1&auto=1&bot=1').replace(/^\?/, '')}&manual=1`;
-  const d = await openPage(session, relDist, { width: viewport.width, height: viewport.height, query });
-  try {
-    await d.load(query);
-    await d.waitForReady();
-    await d.page.evaluate(() => window.__GAME__?.step?.(1.5));
-    await sleep(30);
-    checkZeroErrors(d, 'anti-placeholder-and-bloom');
-    const stats = await d.frameStats();
-    checkNonBlank(stats, 'anti-placeholder-and-bloom');
-    const metrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
-    const res = evaluateAntiPlaceholderAndBloom(metrics, stats, { genreProfile, artStyle });
-    if (!res.ok) {
-      throw new Error(`anti-placeholder-and-bloom: ${res.violations.map((v) => v.message).join(' | ')}`);
-    }
-    return {
-      backend: metrics.backend,
-      rawPrimitiveActors: metrics.rawPrimitiveActors,
-      bespokeHudMounted: metrics.bespokeHudMounted,
-      boundTextures: metrics.boundTextures,
-      litMaterialsOrSubparts: metrics.litMaterialsOrSubparts,
-      bloomStrength: metrics.bloomStrength,
-      bloomThreshold: metrics.bloomThreshold,
-      whiteBlowoutPct: stats.whiteBlowoutPct,
-    };
-  } finally {
-    await d.close();
-  }
+  const { stats, metrics } = await samplePlayFrame(session, relDist, playQuery, 1.5, 'anti-placeholder-and-bloom', viewport);
+  const res = evaluateAntiPlaceholderAndBloom(metrics, stats, { genreProfile, artStyle });
+  if (!res.ok) throw new Error(`anti-placeholder-and-bloom: ${res.violations.map((v) => v.message).join(' | ')}`);
+  return {
+    backend: metrics.backend,
+    rawPrimitiveActors: metrics.rawPrimitiveActors,
+    bespokeHudMounted: metrics.bespokeHudMounted,
+    boundTextures: metrics.boundTextures,
+    litMaterialsOrSubparts: metrics.litMaterialsOrSubparts,
+    bloomStrength: metrics.bloomStrength,
+    bloomThreshold: metrics.bloomThreshold,
+    whiteBlowoutPct: stats.whiteBlowoutPct,
+  };
 }
 
 /** Stage 20: 180s bot progression arc (`t=10..180s`) verifying `>= 3` signatures, progression, & optional `film-3min.png`. */
@@ -338,7 +251,7 @@ export async function checkProgressionArc(session, relDist, opts = {}) {
       const snap = await d.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
       const buf = await d.page.screenshot({ type: 'png' });
       const stats = await d.frameStatsFromBuffer(buf);
-      checkNonBlank(stats, `progression-arc@${targetSec}s`);
+      assertNonBlank(stats, `progression-arc@${targetSec}s`);
       signatures.add(stats.signature);
 
       const simT = Number(snap?.time ?? 0);
@@ -358,7 +271,7 @@ export async function checkProgressionArc(session, relDist, opts = {}) {
       });
     }
 
-    checkZeroErrors(d, 'progression-arc');
+    assertZeroPageErrors(d, 'progression-arc');
     const minSigs = isNonAvatarProfile(opts?.genreProfile) ? 2 : 3;
     if (signatures.size < minSigs) {
       throw new Error(
@@ -380,7 +293,7 @@ export async function checkProgressionArc(session, relDist, opts = {}) {
     if (opts?.gameDir) {
       const filmPath = path.join(opts.gameDir, '.shots', 'film-3min.png');
       const stitched = await tileContactSheet(frames, filmPath, 3, session);
-      film3Min = path.relative(ROOT, stitched.outPath).replace(/\\/g, '/');
+      film3Min = toRelPath(stitched.outPath);
     }
 
     return {

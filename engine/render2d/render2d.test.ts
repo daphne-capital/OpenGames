@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { PALETTES_2D, hexToRgba, lerpColorHex } from './palettes.ts';
-import { synthesizeSurfacePixels } from './canvas2d-textures.ts';
+import { PALETTES_2D, getPalette2DForArtStyle, hexToRgba, lerpColorHex } from './palettes.ts';
+import { PROCEDURAL_SURFACE_KINDS, synthesizeSurfacePixels } from './canvas2d-textures.ts';
+import { drawCard2D, drawHex2D, drawIsoTile2D, drawRoundRect2D, drawSpeechBubble2D } from './canvas2d-kit.ts';
+import { TERRAIN_KINDS_2D, paintTerrain2D } from './terrain2d.ts';
 import { getPreset3DConfig } from '../render3d/presets3d.ts';
 import { VisualMetricsTracker2D } from './metrics2d.ts';
 import { CameraRig2D, computeSpriteFrameUV } from './camera-and-tiles2d.ts';
@@ -116,8 +118,9 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
 
-  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels
-  for (const kind of ['parchment', 'wood', 'stone', 'linen', 'water', 'pixel-dither'] as const) {
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 11 kinds
+  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 11);
+  for (const kind of PROCEDURAL_SURFACE_KINDS) {
     const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     assert.equal(a.length, 32 * 32 * 4);
@@ -128,6 +131,109 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
     }
     assert.equal(diff, true, `${kind} procedural texture must not be flat`);
   }
+});
+
+function createMockCanvas2D(): {
+  readonly ctx: CanvasRenderingContext2D;
+  readonly ops: string[];
+  readonly lastImage: () => Uint8ClampedArray | null;
+} {
+  const ops: string[] = [];
+  let image: Uint8ClampedArray | null = null;
+  const noop = (name: string) => (..._args: unknown[]): void => { ops.push(name); };
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'top',
+    createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: (img: { data: Uint8ClampedArray }) => { image = img.data; ops.push('putImageData'); },
+    save: noop('save'),
+    restore: noop('restore'),
+    clip: noop('clip'),
+    beginPath: noop('beginPath'),
+    closePath: noop('closePath'),
+    rect: noop('rect'),
+    moveTo: noop('moveTo'),
+    lineTo: noop('lineTo'),
+    arcTo: noop('arcTo'),
+    arc: noop('arc'),
+    ellipse: noop('ellipse'),
+    quadraticCurveTo: noop('quadraticCurveTo'),
+    fill: noop('fill'),
+    stroke: noop('stroke'),
+    fillRect: noop('fillRect'),
+    fillText: noop('fillText'),
+    measureText: (text: string) => ({ width: text.length * 7 }),
+  } as unknown as CanvasRenderingContext2D;
+  return { ctx, ops, lastImage: () => image };
+}
+
+test('all 15 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
+  assert.equal(TERRAIN_KINDS_2D.length, 15);
+  for (const kind of TERRAIN_KINDS_2D) {
+    const mockA = createMockCanvas2D();
+    const mockB = createMockCanvas2D();
+    paintTerrain2D(mockA.ctx, kind, 48, 48, 4242);
+    paintTerrain2D(mockB.ctx, kind, 48, 48, 4242);
+    const imgA = mockA.lastImage();
+    const imgB = mockB.lastImage();
+    assert.ok(imgA && imgB, `${kind} must emit ImageData`);
+    assert.equal(imgA.length, 48 * 48 * 4);
+    assert.deepEqual(imgA, imgB, `${kind} must be deterministic`);
+    let varies = false;
+    for (let i = 4; i < imgA.length; i += 4) {
+      if (imgA[i] !== imgA[0] || imgA[i + 1] !== imgA[1] || imgA[i + 2] !== imgA[2]) {
+        varies = true;
+        break;
+      }
+    }
+    assert.equal(varies, true, `${kind} terrain pixels must not be flat`);
+  }
+});
+
+test('getPalette2DForArtStyle honors lightingMood deltas while studio-flat applies zero delta', () => {
+  const base = getPalette2DForArtStyle('hand-painted-parchment');
+  const flat = getPalette2DForArtStyle('hand-painted-parchment', 'studio-flat');
+  assert.deepEqual(flat, base, 'studio-flat must apply 0 delta');
+
+  const noir = getPalette2DForArtStyle('hand-painted-parchment', 'noir-chiaroscuro');
+  assert.notEqual(noir.bgTop, base.bgTop);
+  assert.ok(noir.vignette > base.vignette);
+  assert.equal(base.grain, 0.08);
+  assert.equal(getPalette2DForArtStyle('monochrome-1bit').ditherSteps, 2);
+});
+
+test('canvas2d-kit helpers render rounded rects, cards, speech bubbles, hexes, and iso tiles', () => {
+  const mock = createMockCanvas2D();
+  drawRoundRect2D(mock.ctx, 10, 10, 80, 40, 8);
+  assert.ok(mock.ops.includes('arcTo'));
+
+  mock.ops.length = 0;
+  drawCard2D(mock.ctx, {
+    x: 20, y: 20, w: 140, h: 190,
+    title: 'Arcane Bolt', body: 'Deal 6 damage and draw a card from your deck.', cost: 2, selected: true,
+  });
+  assert.ok(mock.ops.includes('fillText') && mock.ops.includes('stroke') && mock.ops.includes('arc'));
+
+  mock.ops.length = 0;
+  drawSpeechBubble2D(mock.ctx, {
+    x: 30, y: 40, w: 220, h: 90,
+    speaker: 'Captain', text: 'Hold the ridge until the beacon fires!', tailSide: 'bottom',
+  });
+  assert.ok(mock.ops.includes('lineTo') && mock.ops.includes('fillText'));
+
+  mock.ops.length = 0;
+  drawHex2D(mock.ctx, 100, 100, 32, { orientation: 'pointy', elevation: 8, strokeColor: '#fff', highlight: true });
+  drawHex2D(mock.ctx, 180, 100, 32, { orientation: 'flat', elevation: 0, fillColor: '#446688' });
+  assert.ok(mock.ops.filter((op) => op === 'closePath').length >= 4);
+
+  mock.ops.length = 0;
+  drawIsoTile2D(mock.ctx, 200, 140, 32, 16, 12, { topHighlight: '#aaddbb', strokeColor: '#112233' });
+  assert.ok(mock.ops.filter((op) => op === 'fill').length >= 3);
 });
 
 test('createSpriteAnimator2D and createCanvas2DFx run deterministically in Node', () => {

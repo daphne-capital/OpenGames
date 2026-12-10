@@ -231,10 +231,15 @@ export const COMPOSITE_FRAG_SRC = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_scene, u_bloom;
-uniform float u_bloomIntensity, u_vignette, u_scanlines;
+uniform float u_bloomIntensity, u_vignette, u_scanlines, u_grain, u_ditherSteps;
 uniform vec4 u_flash;
 out vec4 fragColor;
 vec3 acesFilmic(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float bayer4x4(ivec2 p) {
+  int x = p.x & 3, y = p.y & 3;
+  int v = (((x ^ y) & 1) << 3) | ((y & 1) << 2) | ((((x >> 1) ^ (y >> 1)) & 1) << 1) | ((y >> 1) & 1);
+  return (float(v) + 0.5) / 16.0;
+}
 void main() {
   vec3 hdr = texture(u_scene, v_uv).rgb + texture(u_bloom, v_uv).rgb * u_bloomIntensity;
   float peak = max(hdr.r, max(hdr.g, hdr.b));
@@ -243,6 +248,15 @@ void main() {
   vec2 vc = v_uv - 0.5;
   col *= clamp(1.0 - dot(vc, vc) * u_vignette * 1.35, 0.15, 1.0);
   if (u_scanlines > 0.001) col *= 1.0 - u_scanlines * (0.35 + 0.65 * (0.5 + 0.5 * sin(gl_FragCoord.y * 3.14159265))) * 0.45;
+  if (u_grain > 0.001) {
+    float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    col = clamp(col + g * u_grain, 0.0, 1.0);
+  }
+  if (u_ditherSteps > 1.5) {
+    float steps = max(1.0, u_ditherSteps - 1.0);
+    float thresh = bayer4x4(ivec2(gl_FragCoord.xy)) - 0.5;
+    col = clamp(floor(col * steps + 0.5 + thresh) / steps, 0.0, 1.0);
+  }
   fragColor = vec4(mix(col, u_flash.rgb, clamp(u_flash.a, 0.0, 1.0)), 1.0);
 }`;
 
@@ -320,7 +334,7 @@ export function initGpu2D(gl: WebGL2RenderingContext, instByteLen: number, strid
   const pSdf = createProg2D(gl, SDF_VERT_SRC, SDF_FRAG_SRC, 'sdf2d', ['u_camPos', 'u_screen', 'u_scale', 'u_camAngle']);
   const pExt = createProg2D(gl, FULLSCREEN_VERT_SRC, BLOOM_EXTRACT_FRAG_SRC, 'bloomExtract2d', ['u_tex', 'u_threshold']);
   const pBlur = createProg2D(gl, FULLSCREEN_VERT_SRC, BLOOM_BLUR_FRAG_SRC, 'bloomBlur2d', ['u_tex', 'u_dir']);
-  const pComp = createProg2D(gl, FULLSCREEN_VERT_SRC, COMPOSITE_FRAG_SRC, 'composite2d', ['u_scene', 'u_bloom', 'u_bloomIntensity', 'u_vignette', 'u_scanlines', 'u_flash']);
+  const pComp = createProg2D(gl, FULLSCREEN_VERT_SRC, COMPOSITE_FRAG_SRC, 'composite2d', ['u_scene', 'u_bloom', 'u_bloomIntensity', 'u_vignette', 'u_scanlines', 'u_grain', 'u_ditherSteps', 'u_flash']);
   const quadVao = gl.createVertexArray(), sdfVao = gl.createVertexArray();
   const quadBuf = gl.createBuffer(), instBuf = gl.createBuffer();
   if (!quadVao || !sdfVao || !quadBuf || !instBuf) throw new Error('[Stage2D] Buffer/VAO allocation failed');

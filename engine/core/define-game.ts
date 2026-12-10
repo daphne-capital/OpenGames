@@ -12,9 +12,9 @@ import { createGameShell } from '../ui/shell.ts';
 import { validateCartridge } from './diagnostics.ts';
 import { buildTextSnapshot, mountWindowHarness, PlayerStuckTracker } from './harness-bridge.ts';
 import { createJuice } from './juice.ts';
-import { getAudioStyleRecipe, getToneRecipe } from './matrix-axes.ts';
 import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
+import { getRuntimeAudioStyle, getRuntimeToneScale } from './runtime-recipes.ts';
 import type {
   BespokeHudHandle,
   CustomScreenHandle,
@@ -170,11 +170,11 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const stuckTracker = new PlayerStuckTracker();
   const initialReducedMotion =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const toneRecipe = cartridge.meta.tone ? getToneRecipe(cartridge.meta.tone) : null;
+  const toneScale = cartridge.meta.tone ? getRuntimeToneScale(cartridge.meta.tone) : null;
   const juice = createJuice({
     seed,
     reducedMotion: initialReducedMotion,
-    ...(toneRecipe ? { scale: toneRecipe.juiceScale } : {}),
+    ...(toneScale !== null ? { scale: toneScale } : {}),
   });
 
   const createFreshWorld = (): TWorld => {
@@ -194,16 +194,11 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
 
   let world = createFreshWorld();
 
-  const audioRecipe = cartridge.meta.audioStyle ? getAudioStyleRecipe(cartridge.meta.audioStyle) : null;
+  const audioRecipe = cartridge.meta.audioStyle ? getRuntimeAudioStyle(cartridge.meta.audioStyle) : null;
   const baseMusicMood = cartridge.meta.musicMood ?? audioRecipe?.musicMood ?? 'arcade-drive';
   const baseMusicBpm = audioRecipe && audioRecipe.bpm > 0 ? audioRecipe.bpm : undefined;
   const baseScaleHz = audioRecipe && audioRecipe.scaleHz.length >= 2 ? audioRecipe.scaleHz : undefined;
-  const baseTimbre =
-    audioRecipe?.id === 'lofi-cozy' ? 'lofi-keys'
-      : audioRecipe?.id === 'acoustic-tabletop' || audioRecipe?.id === 'orchestral-epic' ? 'acoustic-pluck'
-        : audioRecipe?.id === 'dark-ambient' ? 'dark-drone'
-          : audioRecipe?.id === 'industrial-percussive' ? 'industrial'
-            : undefined;
+  const baseTimbre = audioRecipe?.timbre;
   const setMusicIntensity = (intensity: number): void => {
     audio.setMusic({
       mood: baseMusicMood,

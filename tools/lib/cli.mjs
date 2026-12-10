@@ -21,19 +21,20 @@ const BOOL_FLAGS = new Set([
   'fuzz',
   'god',
   'thumb',
-  'file',
   'quick',
   'gzip',
   'verify',
   'quiet',
-  'verbose',
   'help',
   'force',
-  'strict',
   'transparent',
   'build',
   'no-gate',
   'allow-prototype',
+  'preview',
+  'list-matrix',
+  'no-build',
+  'skip-tsc',
 ]);
 
 /**
@@ -112,16 +113,18 @@ export function resolveGame(slug, gamesDir = GAMES_DIR) {
     .replace(/^(?:\.\/)?games\//i, '')
     .replace(/\/+$/, '');
   if (!raw) {
-    const err = new Error('Missing game <slug> argument.');
-    err.code = 'MISSING_SLUG';
-    err.suggestedFix = 'Pass a game slug (e.g. node tools/<tool>.mjs <slug>) or --all where supported.';
-    throw err;
+    throw codedError(
+      'MISSING_SLUG',
+      'Missing game <slug> argument.',
+      'Pass a game slug (e.g. node tools/<tool>.mjs <slug>) or --all where supported.',
+    );
   }
   if (!fs.existsSync(gamesDir)) {
-    const err = new Error(`Games directory does not exist yet: ${gamesDir}`);
-    err.code = 'GAME_NOT_FOUND';
-    err.suggestedFix = `Create your first game with: node tools/new-game.mjs ${raw.toLowerCase()} --json`;
-    throw err;
+    throw codedError(
+      'GAME_NOT_FOUND',
+      `Games directory does not exist yet: ${gamesDir}`,
+      `Create your first game with: node tools/new-game.mjs ${raw.toLowerCase()} --json`,
+    );
   }
   const exactPath = path.join(gamesDir, raw);
   if (fs.existsSync(exactPath) && fs.statSync(exactPath).isDirectory()) {
@@ -133,10 +136,11 @@ export function resolveGame(slug, gamesDir = GAMES_DIR) {
   const hit = available.find((d) => d.toLowerCase() === raw.toLowerCase());
   if (!hit) {
     const listText = available.length > 0 ? `Available games: ${available.join(', ')}` : 'No games exist in games/ yet.';
-    const err = new Error(`Game "${raw}" was not found under games/. ${listText}`);
-    err.code = 'GAME_NOT_FOUND';
-    err.suggestedFix = `Scaffold it with: node tools/new-game.mjs ${raw.toLowerCase()} --json`;
-    throw err;
+    throw codedError(
+      'GAME_NOT_FOUND',
+      `Game "${raw}" was not found under games/. ${listText}`,
+      `Scaffold it with: node tools/new-game.mjs ${raw.toLowerCase()} --json`,
+    );
   }
   return hit;
 }
@@ -160,6 +164,46 @@ export function readGameJson(slug, gamesDir = GAMES_DIR) {
   const file = path.join(gamesDir, canonical, 'game.json');
   if (!fs.existsSync(file)) return null;
   return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+/** Create an Error annotated with structured `code`, optional `suggestedFix`, and optional `details`. */
+export function codedError(code, message, suggestedFix = '', details = undefined) {
+  const err = new Error(message);
+  err.code = code;
+  if (suggestedFix) err.suggestedFix = suggestedFix;
+  if (details !== undefined) err.details = details;
+  return err;
+}
+
+/** Return a POSIX-slash path relative to workspace `ROOT`. */
+export function toRelPath(absPath) {
+  return path.relative(ROOT, absPath).replace(/\\/g, '/');
+}
+
+/** Trailing-newline-safe canonical line count for a text document. */
+export function countLines(text) {
+  if (!text) return 0;
+  const lines = String(text).split(/\r?\n/);
+  return lines.length > 1 && lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
+}
+
+/** Recursively walk files under `dir`, skipping `node_modules` and `.git`. */
+export function walkFiles(dir, predicate = () => true, acc = []) {
+  if (!fs.existsSync(dir)) return acc;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, predicate, acc);
+    else if (entry.isFile() && predicate(full, entry.name)) acc.push(full);
+  }
+  return acc;
+}
+
+/** Remove `.opengames/tmp` and `.opengames` cleanly when empty. */
+export function pruneEmptyTmpDirs() {
+  for (const dir of [TMP_DIR, path.dirname(TMP_DIR)]) {
+    try { fs.rmdirSync(dir); } catch { /* absent, non-empty, or busy */ }
+  }
 }
 
 /**

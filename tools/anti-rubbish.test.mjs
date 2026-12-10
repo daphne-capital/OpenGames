@@ -1,5 +1,5 @@
 /**
- * Automated Anti-Rubbish Toolchain & Headless Blender 5.3 Verification Suite.
+ * Automated Anti-Rubbish Toolchain Verification Suite.
  * Run via: `node --test tools/tools.test.mjs tools/anti-rubbish.test.mjs`
  */
 
@@ -8,11 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import zlib from 'node:zlib';
 
-import { ROOT } from './lib/cli.mjs';
+import { ROOT, countLines, walkFiles } from './lib/cli.mjs';
 import { analyzeRgbaBuffer } from './lib/image-utils.mjs';
-import { inspectGlbBuffer } from './asset-norm.mjs';
 import { WARN_LINES, MAX_LINES, scanTsSource, auditGame } from './audit.mjs';
 import {
   minHeroPxForGenre,
@@ -21,7 +19,6 @@ import {
   CORE_STAGE_NAMES,
 } from './check.mjs';
 import { packGame } from './pack.mjs';
-import { probeBlender, runBlenderScript, renderGlbSheet } from './blender.mjs';
 import {
   BACKDROP_PRESETS,
   getArtStatus,
@@ -36,94 +33,6 @@ function readPngSize(filePath) {
   assert.equal(buf.readUInt32BE(0), 0x89504e47, 'Expected PNG magic signature');
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), bytes: buf.length };
 }
-
-test('blender.mjs + og_blender_kit.py: probes Blender 4.2+/5.x, exports normalized .glb + .glb.gz, and renders 2048x512 4-view PNG', async (t) => {
-  const probe = await probeBlender();
-  if (!probe.ok) {
-    if (process.env.OPENGAMES_REQUIRE_BLENDER === '1') {
-      assert.fail(`Blender required by OPENGAMES_REQUIRE_BLENDER=1 but unavailable: ${probe.error}`);
-    }
-    t.skip('Blender binary not installed in this environment (set OPENGAMES_REQUIRE_BLENDER=1 to enforce).');
-    return;
-  }
-  assert.equal(probe.ok, true);
-  assert.match(probe.version, /^(?:4\.[2-9]|5\.)/, `Expected Blender 4.2+/5.x, got ${probe.version}`);
-  assert.equal(probe.gltfExporter, true);
-  assert.equal(probe.gltfImporter, true);
-  assert.ok(probe.engines.eevee || probe.engines.cycles);
-
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'og-blender-test-'));
-  try {
-    const scriptPath = path.join(tmpDir, 'build_turret.py');
-    const glbPath = path.join(tmpDir, 'turret.glb');
-    const sheetFromKit = path.join(tmpDir, 'turret-kit-4view.png');
-    const sheetFromCli = path.join(tmpDir, 'turret-cli-4view.png');
-    const spritePath = path.join(tmpDir, 'turret-sprites.png');
-
-    const pySource = [
-      'import bpy, sys',
-      'import og_blender_kit as og',
-      'argv = sys.argv[sys.argv.index("--") + 1:]',
-      'glb_out, sheet_out, sprite_out = argv[0], argv[1], argv[2]',
-      'og.reset_scene()',
-      'hull_mat = og.make_pbr_material("HullSteel", "#38bdf8", metallic=0.65, roughness=0.28)',
-      'core_mat = og.make_pbr_material("EnergyCore", (0.2, 0.9, 1.0), metallic=0.1, roughness=0.2, emission="#38bdf8", emission_strength=2.5)',
-      'bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.2, depth=0.9, location=(0, 0, 0.45))',
-      'base = bpy.context.active_object',
-      'base.data.materials.append(hull_mat)',
-      'bpy.ops.mesh.primitive_cube_add(size=1.1, location=(0, 0, 1.15))',
-      'head = bpy.context.active_object',
-      'head.parent = base',
-      'head.data.materials.append(hull_mat)',
-      'bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.18, depth=1.3, location=(0, -0.85, 1.15), rotation=(1.5708, 0, 0))',
-      'barrel = bpy.context.active_object',
-      'barrel.parent = head',
-      'barrel.data.materials.append(core_mat)',
-      'og.add_bevel_and_normals(base, width=0.03, segments=2)',
-      'norm = og.normalize_hierarchy([base], target_size=2.0, pivot="BOTTOM")',
-      'og.export_glb(glb_out, gzip_out=True)',
-      'og.render_4view_sheet([base], sheet_out, res_per_view=512)',
-      'og.render_2d_spritesheet([base], sprite_out, frames=4, angle_mode="TURNTABLE", size=128)',
-      'import json; print("OG_BLENDER_JSON:" + json.dumps(norm))',
-    ].join('\n');
-
-    fs.writeFileSync(scriptPath, pySource, 'utf8');
-    const runRes = await runBlenderScript(scriptPath, [glbPath, sheetFromKit, spritePath]);
-    assert.equal(runRes.ok, true);
-
-    assert.ok(fs.existsSync(glbPath), 'Expected .glb output');
-    assert.ok(fs.existsSync(`${glbPath}.gz`), 'Expected .glb.gz output');
-
-    const glbBuf = fs.readFileSync(glbPath);
-    const glbInfo = inspectGlbBuffer(glbBuf);
-    assert.ok(glbInfo.meshes >= 3, `Expected >= 3 meshes, got ${glbInfo.meshes}`);
-    assert.ok(glbInfo.materials >= 2, `Expected >= 2 PBR materials, got ${glbInfo.materials}`);
-    assert.ok(glbInfo.totalVertices > 40);
-    assert.ok(Math.abs(Math.max(...runRes.result.size) - 2.0) < 0.05, `Expected normalized world extent ~2.0, got ${JSON.stringify(runRes.result)}`);
-    assert.ok(Math.abs(runRes.result.min[2]) < 0.02, `Expected BOTTOM pivot z=0, got ${runRes.result.min[2]}`);
-    assert.ok(glbInfo.bounds.maxExtent > 1.4 && glbInfo.bounds.maxExtent <= 2.05, `Expected baked vertex extent <= 2.0, got ${glbInfo.bounds.maxExtent}`);
-
-    const decompressed = zlib.gunzipSync(fs.readFileSync(`${glbPath}.gz`));
-    assert.ok(decompressed.equals(glbBuf), '.glb.gz must decompress byte-identically to .glb');
-
-    const kitPng = readPngSize(sheetFromKit);
-    assert.equal(kitPng.width, 2048);
-    assert.equal(kitPng.height, 512);
-
-    const spritePng = readPngSize(spritePath);
-    assert.equal(spritePng.width, 512);
-    assert.equal(spritePng.height, 128);
-
-    // Also verify `blender.mjs sheet <glbPath> --out <4view.png>`
-    const sheetRes = await renderGlbSheet(glbPath, sheetFromCli, { res: 512 });
-    assert.equal(sheetRes.ok, true);
-    assert.equal(sheetRes.width, 2048);
-    assert.equal(sheetRes.height, 512);
-    assert.deepEqual(sheetRes.views, ['Front', '3/4', 'Side', 'Top']);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
 
 test('Negative Rubbish-Trap 1 (audit.mjs): repeals 340-LOC choke (allows 800-LOC modules) while rejecting raw 3D primitives and missing mountHud', () => {
   assert.equal(WARN_LINES, 750);
@@ -396,18 +305,9 @@ test('art.mjs & review.mjs: prompt hygiene, offline WebGL2 backdrop baker, LOC f
 });
 
 test('tools/ file size invariant: every .mjs and .py file in tools/ stays strictly < 420 lines', () => {
-  const toolsDir = path.join(ROOT, 'tools');
-  const walk = (dir, acc = []) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) walk(full, acc);
-      else if (/\.(?:mjs|py)$/i.test(e.name)) acc.push(full);
-    }
-    return acc;
-  };
-  for (const f of walk(toolsDir)) {
-    const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
-    const count = lines.length > 1 && lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
+  const files = walkFiles(path.join(ROOT, 'tools'), (_full, name) => /\.(?:mjs|py)$/i.test(name));
+  for (const f of files) {
+    const count = countLines(fs.readFileSync(f, 'utf8'));
     assert.ok(count < 420, `${path.relative(ROOT, f)} is ${count} lines (must be < 420)`);
   }
 });

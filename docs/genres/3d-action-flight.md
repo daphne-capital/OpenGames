@@ -3,8 +3,8 @@
 Opt-in craft guide for 3D third-person action, vehicular/chase runners, space/flight combat, and arena shooters.
 
 ## Recommended Stack
-- **Scaffold**: `--mode 3d --profile avatar-action --preset orbital-hdr` (or `custom` + `applyPreset3D(..., { overrides })`)
-- **Engine Primitives**: `createStage3D`, `loadNormalizedGlb`, `createInstancedGlbBatch`, `createAnimationController3D`, `buildProceduralEnvMap3D`, `bakeProceduralPbrMaterial`, `TacticalOverlay3D`, `QualityGovernor`, `raycastAABB3D`
+- **Scaffold**: `--genre-id flight-space-sim | fps-tps-shooter | rail-shooter | mech-vehicular-combat --art orbital-hdr | sci-fi-industrial` (`Stage3D` + `applyArtStyle3D`)
+- **Engine Primitives**: `createStage3D`, `loadNormalizedGlb`, `createInstancedGlbBatch`, `createAnimationController3D`, `buildProceduralEnvMap3D`, `bakeProceduralPbrMaterial`, `TacticalOverlay3D`, `QualityGovernor`, `createActionBuffer`, `raycastAABB3D`
 - **Mouse-Look Option**: Set `meta.pointerLock: true` for FPS/TPS/flight mouse-look (`input.pointerDeltaX/Y` + `input.pointerLocked`).
 
 ## Visual Craft & Performance

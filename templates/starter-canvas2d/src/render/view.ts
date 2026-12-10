@@ -1,5 +1,5 @@
 import { getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
-import { bakeProceduralSurface, createStageCanvas2D, type StageCanvas2D } from '@engine/2d';
+import { bakeProceduralSurface, createStageCanvas2D, hexToCss, type StageCanvas2D } from '@engine/2d';
 import {
   BOARD_H,
   BOARD_W,
@@ -17,8 +17,6 @@ export interface PointerRenderer {
   ripples: { x: number; y: number; r: number; alpha: number; color: string }[];
 }
 
-const hexCss = (hex: number): string => `#${(hex & 0xffffff).toString(16).padStart(6, '0')}`;
-
 const TILE_PALETTE = {
   1: { fill: '#d97706', rim: '#fde68a', deep: '#92400e', label: 'AMBER SEAL' },
   2: { fill: '#2f855a', rim: '#bbf7d0', deep: '#1c4532', label: 'BOTANICAL LEAF' },
@@ -32,8 +30,8 @@ export function setupPointerRenderer(
 ): PointerRenderer | null {
   const art = getArtStyleRecipe(meta.artStyle);
   const useArt = Boolean(meta.artStyle && meta.artStyle !== 'custom');
-  const bgTopCss = useArt ? hexCss(art.palette2d.bgTop) : '#3e3326';
-  const bgBottomCss = useArt ? hexCss(art.palette2d.bgBottom) : '#17120d';
+  const bgTopCss = useArt ? hexToCss(art.palette2d.bgTop) : '#3e3326';
+  const bgBottomCss = useArt ? hexToCss(art.palette2d.bgBottom) : '#17120d';
   const stage = createStageCanvas2D(canvas, overlay, meta, {
     viewWidth: BOARD_W,
     viewHeight: BOARD_H,

@@ -72,17 +72,18 @@ export function createStage3D(
 
   let currentPreset: VisualPresetId = meta?.preset ?? 'orbital-hdr';
   const initialArtStyle = meta?.artStyle;
+  const initialLightingMood = meta?.lightingMood;
   let lastFramePreset: VisualPresetId | null = meta?.preset ?? null;
   let currentEnvMap: THREE.Texture | null = null;
   const applyEnvForPreset = (preset: VisualPresetId): void => {
-    const overrides = initialArtStyle ? getPreset3DConfigForArtStyle(initialArtStyle) : undefined;
+    const overrides = initialArtStyle ? getPreset3DConfigForArtStyle(initialArtStyle, initialLightingMood) : undefined;
     const nextEnv = buildProceduralEnvMap3D(renderer, preset, overrides);
     if (currentEnvMap) currentEnvMap.dispose();
     currentEnvMap = nextEnv;
     scene.environment = nextEnv;
   };
   const initialCfg = initialArtStyle
-    ? applyArtStyle3D(scene, initialArtStyle)
+    ? applyArtStyle3D(scene, initialArtStyle, { lightingMood: initialLightingMood })
     : applyPreset3D(scene, currentPreset);
   applyEnvForPreset(currentPreset);
 
@@ -131,7 +132,7 @@ export function createStage3D(
   renderer.setSize(curW, curH, false);
   post.setSize(curW, curH, curDpr);
 
-  let lastRequestedQuality: QualityTier = meta?.quality === 'prototype' ? 'high' : 'high';
+  let lastRequestedQuality: QualityTier = 'high';
   let heroObject: THREE.Object3D | null = null;
   let lastMetrics: Partial<VisualMetrics> | null = null;
   let lastRenderedTriangles = 0;

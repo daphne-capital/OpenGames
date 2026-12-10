@@ -1,5 +1,4 @@
 import {
-  hexToCss,
   lerpColorHex,
   type Palette2D,
   type Stage2D,
@@ -249,8 +248,4 @@ export function drawArticulatedHero(stage: Stage2D, w: StarterWorld2D, pal: Pale
     alpha,
     entityId: 'player',
   });
-}
-
-export function accentCss(pal: Palette2D): string {
-  return hexToCss(pal.pickupGold);
 }

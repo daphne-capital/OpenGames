@@ -3,8 +3,8 @@
 Opt-in craft guide for roguelike deckbuilders, card battlers, solitaire, and drafting games.
 
 ## Recommended Stack
-- **Scaffold**: `--mode canvas2d --archetype pointer --profile pointer-puzzle --preset custom`
-- **Engine Primitives**: `createDeck`, `draftWeightedUnique`, `createFsm`, `createTurnQueue`, `bakeProceduralSurface`, `drawNineSlice`, `sfx('cardFlip' | 'pageTurn' | 'woodTap' | 'swordClash')`
+- **Scaffold**: `--genre-id card-deckbuilder | casino-dice-roguelike --art hand-painted-parchment | art-deco-gilded`
+- **Engine Primitives**: `createDeck`, `draftWeightedUnique`, `createFsm`, `createTurnQueue`, `createHistoryStack`, `createTweenManager`, `bakeProceduralSurface`, `drawNineSlice`, `sfx('cardFlip' | 'pageTurn' | 'woodTap' | 'swordClash')`
 - **Unboxed Screens**: Use `cartridge.mountScreen(ctx)` for relic/card reward drafts and run summaries!
 
 ## Card UX & Readability Rules

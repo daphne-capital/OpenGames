@@ -3,8 +3,8 @@
 Opt-in craft guide for match-3, cluster, logic, sliding, tabletop, and solitaire games.
 
 ## Recommended Stack
-- **Scaffold**: `--mode canvas2d --archetype pointer --profile pointer-puzzle --preset custom`
-- **Engine Primitives**: `createStageCanvas2D`, `bakeProceduralSurface` (`parchment`, `wood`, `linen`, `stone`), `createFsm`, `easeOutBack`, `springStep`, `sfx('woodTap' | 'chime' | 'cardFlip')`
+- **Scaffold**: `--genre-id puzzle-match-logic | board-tabletop | escape-room-adventure --art cozy-pastel | tabletop-wood`
+- **Engine Primitives**: `createStageCanvas2D`, `bakeProceduralSurface` (`parchment`, `wood`, `linen`, `stone`, `mosaic`, `woven-felt`), `createHistoryStack`, `createTweenManager`, `createFsm`, `easeOutBack`, `springStep`, `sfx('woodTap' | 'chime' | 'cardFlip')`
 - **Inputs**: Set `touchLayout: 'tap-only'` and `inputs: ['mouse', 'touch', 'keyboard']` (Stage 13 `gamepad` skips cleanly).
 
 ## Visual & Affordance Craft

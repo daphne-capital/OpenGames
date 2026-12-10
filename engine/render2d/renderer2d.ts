@@ -80,7 +80,8 @@ export class Stage2D {
   constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement, meta?: Partial<GameMeta>) {
     this.gl = gl; this.canvas = canvas; this.overlayCanvas = overlayCanvas;
     this.preset = meta?.preset ?? 'neon-cyber';
-    if (meta?.artStyle) this.paletteOverrides = getPalette2DForArtStyle(meta.artStyle);
+    if (meta?.artStyle) this.paletteOverrides = getPalette2DForArtStyle(meta.artStyle, meta.lightingMood);
+    else if (meta?.lightingMood) this.paletteOverrides = getPalette2DForArtStyle(this.preset, meta.lightingMood);
     const vw = meta?.viewport?.width ?? (canvas.clientWidth || canvas.width || 1280);
     const vh = meta?.viewport?.height ?? (canvas.clientHeight || canvas.height || 720);
     this.cssW = vw; this.cssH = vh;
@@ -426,6 +427,7 @@ export class Stage2D {
     gl.uniform1i(uC['u_scene'] ?? null, 0); gl.uniform1i(uC['u_bloom'] ?? null, 1);
     gl.uniform1f(uC['u_bloomIntensity'] ?? null, bloomStrength);
     gl.uniform1f(uC['u_vignette'] ?? null, pal.vignette); gl.uniform1f(uC['u_scanlines'] ?? null, pal.scanlines);
+    gl.uniform1f(uC['u_grain'] ?? null, pal.grain ?? 0); gl.uniform1f(uC['u_ditherSteps'] ?? null, pal.ditherSteps ?? 0);
     gl.uniform4f(uC['u_flash'] ?? null, fc[0], fc[1], fc[2], fc[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
     gl.activeTexture(gl.TEXTURE0);

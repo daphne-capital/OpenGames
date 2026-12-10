@@ -3,8 +3,8 @@
 Opt-in craft guide for tower defense, grid/hex tactics, auto-battlers, and lightweight RTS.
 
 ## Recommended Stack
-- **Scaffold**: `--mode 2d` (`Stage2D`), `--mode canvas2d` (`StageCanvas2D`), or `--mode 3d` (isometric `Stage3D`) with `--profile tactical-strategy`
-- **Engine Primitives**: `findPathGrid`, `findPathHex`, `bfsReachable`, `createTurnQueue`, `createFsm`, `SpatialHash2D`
+- **Scaffold**: `--genre-id tower-defense | tactical-srpg | rts-4x | auto-battler | factory-automation --art tactical-clean | isometric-diorama | blueprint-schematic`
+- **Engine Primitives**: `findPathGrid`, `findPathHex`, `bfsReachable`, `createTurnQueue`, `createHistoryStack`, `createInventory`, `createTweenManager`, `createFsm`, `SpatialHash2D`
 - **Input Support**: Left-click select/place, right-click move/cancel (`input.secondaryPressed`), wheel zoom/rotate (`input.wheelDelta`), WASD/edge camera pan.
 
 ## Readability & Spatial Telegraphing

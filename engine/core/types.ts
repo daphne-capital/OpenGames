@@ -52,6 +52,8 @@ export interface ShellThemeOverrides {
   readonly radius?: string;
   readonly radiusSm?: string;
   readonly font?: string;
+  readonly grainAmount?: number;
+  readonly ditherSteps?: 0 | 2 | 4 | 32;
 }
 
 export type SfxPresetId =
@@ -213,7 +215,41 @@ export interface SfxOptions {
   readonly rateLimitMs?: number;
 }
 
-export type MusicTimbreId = 'synth' | 'lofi-keys' | 'acoustic-pluck' | 'dark-drone' | 'industrial';
+export type MusicTimbreId =
+  | 'synth'
+  | 'lofi-keys'
+  | 'acoustic-pluck'
+  | 'dark-drone'
+  | 'industrial'
+  | 'jazz-brush'
+  | 'harpsichord'
+  | 'tribal-drums'
+  | 'fm-16bit';
+
+export type LightingMoodId =
+  | 'golden-hour'
+  | 'noir-chiaroscuro'
+  | 'overcast-mist'
+  | 'neon-night'
+  | 'candlelit-warm'
+  | 'harsh-desert'
+  | 'abyssal-biolum'
+  | 'moonlit-silver'
+  | 'storm-electric'
+  | 'dawn-pastel'
+  | 'studio-flat'
+  | 'custom';
+
+export type MetaProgressionId =
+  | 'score-only'
+  | 'star-rating-mastery'
+  | 'meta-currency-shop'
+  | 'unlock-codex'
+  | 'skill-tree-rpg'
+  | 'ability-gate-keys'
+  | 'branching-endings'
+  | 'prestige-reset'
+  | 'custom';
 
 export interface MusicState {
   readonly mood?: MusicMoodId;
@@ -320,6 +356,8 @@ export interface GameMeta {
   readonly worldGen?: WorldGenId;
   readonly hudStyle?: HudStyleId;
   readonly tone?: ToneId;
+  readonly lightingMood?: LightingMoodId;
+  readonly metaProgression?: MetaProgressionId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

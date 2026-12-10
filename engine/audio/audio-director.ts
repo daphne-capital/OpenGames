@@ -1,3 +1,4 @@
+import { clamp } from '../core/math.ts';
 import type { AudioDirectorInterface, MusicState, SfxOptions, SfxPresetId, ToneOptions, VolumeSettings } from '../core/types.ts';
 import { createMusicSequencer, type MusicSequencer } from './music-sequencer.ts';
 import { synthesizeSfxBuffer } from './sfx-presets.ts';
@@ -27,7 +28,6 @@ function isUrlMuted(): boolean {
   }
 }
 
-const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
 const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioDirector {

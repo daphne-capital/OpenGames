@@ -1,4 +1,5 @@
-import type { HudStyleId } from '../core/matrix-axes.ts';
+import { ART_FONT_STACKS } from '../core/art-recipes.ts';
+import type { HudStyleId } from '../core/runtime-recipes.ts';
 import type { ShellThemeOverrides, VisualPresetId } from '../core/types.ts';
 
 export interface HudStyleCssTokens {
@@ -18,6 +19,11 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'pixel-frame': { radius: '0px', borderWidth: '2px', borderStyle: 'solid', shadow: '3px 3px 0 rgba(0, 0, 0, 0.55)', blur: 'none' },
   'storybook-banner': { radius: '18px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 8px 20px rgba(32, 24, 16, 0.22)', blur: 'none' },
   'diegetic-world': { radius: '999px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 4px 12px rgba(0, 0, 0, 0.22)', blur: 'blur(4px)' },
+  'typewriter-dossier': { radius: '2px', borderWidth: '1px', borderStyle: 'dashed', shadow: '0 4px 14px rgba(18, 14, 10, 0.34)', blur: 'none' },
+  'comic-speech': { radius: '14px', borderWidth: '3px', borderStyle: 'solid', shadow: '4px 4px 0 rgba(16, 16, 16, 0.85)', blur: 'none' },
+  'rpg-spellbook': { radius: '8px', borderWidth: '3px', borderStyle: 'double', shadow: '0 8px 24px rgba(24, 14, 6, 0.48)', blur: 'none' },
+  'broadcast-scoreboard': { radius: '4px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.50)', blur: 'blur(6px)' },
+  'crt-terminal': { radius: '2px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 14px var(--og-glow, rgba(57, 255, 136, 0.38))', blur: 'none' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 
@@ -38,8 +44,8 @@ export interface PresetThemeTokens {
   readonly font: string;
 }
 
-const SANS_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Helvetica, Arial, sans-serif';
-const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Liberation Mono", monospace';
+const SANS_FONT = ART_FONT_STACKS.sans;
+const MONO_FONT = ART_FONT_STACKS.mono;
 
 export const VISUAL_PRESET_THEMES: Readonly<Record<VisualPresetId, PresetThemeTokens>> = {
   'neon-cyber': {

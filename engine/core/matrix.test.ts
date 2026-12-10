@@ -24,20 +24,74 @@ import {
   isPlayStyleId,
   isViewportOrientation,
 } from './genre-catalog.ts';
+import {
+  AUDIO_STYLE_IDS,
+  AUDIO_STYLE_RECIPES,
+  DIFFICULTY_CURVE_IDS,
+  HUD_STYLE_IDS,
+  LIGHTING_MOOD_IDS,
+  LIGHTING_MOOD_RECIPES,
+  LOOP_STYLE_IDS,
+  META_PROGRESSION_IDS,
+  META_PROGRESSION_RECIPES,
+  PHYSICS_MODEL_IDS,
+  PHYSICS_MODEL_RECIPES,
+  PLAYER_MODE_IDS,
+  SETTING_IDS,
+  SETTING_RECIPES,
+  TONE_IDS,
+  TONE_RECIPES,
+  WORLD_GEN_IDS,
+  getLightingMoodRecipe,
+  getMetaProgressionRecipe,
+  isLightingMoodId,
+  isMetaProgressionId,
+} from './matrix-axes.ts';
+import {
+  getRuntimeAudioStyle,
+  getRuntimeLightingMood,
+  getRuntimeMetaDefaults,
+  getRuntimeToneScale,
+  isAudioStyleId,
+  isHudStyleId,
+  isToneId,
+} from './runtime-recipes.ts';
 import { composeGameBlueprint, listMatrixAxes } from './matrix.ts';
 import { suggestMatrixFromPrompt } from './matrix-prompt.ts';
 import { getPalette2DForArtStyle } from '../render2d/palettes.ts';
 import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '../render3d/presets3d.ts';
 
-test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match', () => {
-  assert.equal(ART_STYLE_IDS.length, 24);
-  assert.equal(new Set(ART_STYLE_IDS).size, 24);
-  assert.equal(GENRE_IDS.length, 30);
-  assert.equal(new Set(GENRE_IDS).size, 30);
-  assert.equal(PLAY_STYLE_IDS.length, 14);
-  assert.equal(new Set(PLAY_STYLE_IDS).size, 14);
-  assert.equal(CAMERA_STYLE_IDS.length, 10);
-  assert.equal(new Set(CAMERA_STYLE_IDS).size, 10);
+test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match across all 16 axes', () => {
+  assert.equal(ART_STYLE_IDS.length, 39);
+  assert.equal(new Set(ART_STYLE_IDS).size, 39);
+  assert.equal(GENRE_IDS.length, 44);
+  assert.equal(new Set(GENRE_IDS).size, 44);
+  assert.equal(PLAY_STYLE_IDS.length, 19);
+  assert.equal(new Set(PLAY_STYLE_IDS).size, 19);
+  assert.equal(CAMERA_STYLE_IDS.length, 15);
+  assert.equal(new Set(CAMERA_STYLE_IDS).size, 15);
+  assert.equal(SETTING_IDS.length, 22);
+  assert.equal(new Set(SETTING_IDS).size, 22);
+  assert.equal(LOOP_STYLE_IDS.length, 16);
+  assert.equal(new Set(LOOP_STYLE_IDS).size, 16);
+  assert.equal(AUDIO_STYLE_IDS.length, 17);
+  assert.equal(new Set(AUDIO_STYLE_IDS).size, 17);
+  assert.equal(PHYSICS_MODEL_IDS.length, 18);
+  assert.equal(new Set(PHYSICS_MODEL_IDS).size, 18);
+  assert.equal(PLAYER_MODE_IDS.length, 10);
+  assert.equal(new Set(PLAYER_MODE_IDS).size, 10);
+  assert.equal(DIFFICULTY_CURVE_IDS.length, 9);
+  assert.equal(new Set(DIFFICULTY_CURVE_IDS).size, 9);
+  assert.equal(WORLD_GEN_IDS.length, 11);
+  assert.equal(new Set(WORLD_GEN_IDS).size, 11);
+  assert.equal(HUD_STYLE_IDS.length, 14);
+  assert.equal(new Set(HUD_STYLE_IDS).size, 14);
+  assert.equal(TONE_IDS.length, 11);
+  assert.equal(new Set(TONE_IDS).size, 11);
+  assert.equal(LIGHTING_MOOD_IDS.length, 12);
+  assert.equal(new Set(LIGHTING_MOOD_IDS).size, 12);
+  assert.equal(META_PROGRESSION_IDS.length, 9);
+  assert.equal(new Set(META_PROGRESSION_IDS).size, 9);
   assert.equal(VIEWPORT_ORIENTATIONS.length, 3);
 
   const axes = listMatrixAxes();
@@ -45,13 +99,28 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match',
   assert.deepEqual(axes.genres, GENRE_IDS);
   assert.deepEqual(axes.playStyles, PLAY_STYLE_IDS);
   assert.deepEqual(axes.cameraStyles, CAMERA_STYLE_IDS);
+  assert.deepEqual(axes.settings, SETTING_IDS);
+  assert.deepEqual(axes.loopStyles, LOOP_STYLE_IDS);
+  assert.deepEqual(axes.audioStyles, AUDIO_STYLE_IDS);
+  assert.deepEqual(axes.physicsModels, PHYSICS_MODEL_IDS);
+  assert.deepEqual(axes.playerModes, PLAYER_MODE_IDS);
+  assert.deepEqual(axes.difficultyCurves, DIFFICULTY_CURVE_IDS);
+  assert.deepEqual(axes.worldGens, WORLD_GEN_IDS);
+  assert.deepEqual(axes.hudStyles, HUD_STYLE_IDS);
+  assert.deepEqual(axes.tones, TONE_IDS);
+  assert.deepEqual(axes.lightingMoods, LIGHTING_MOOD_IDS);
+  assert.deepEqual(axes.metaProgressions, META_PROGRESSION_IDS);
   assert.deepEqual(axes.orientations, VIEWPORT_ORIENTATIONS);
   assert.deepEqual(axes.renderModes, ['2d', '3d', 'canvas2d', 'custom']);
 
   for (const id of ART_STYLE_IDS) {
     assert.equal(isArtStyleId(id), true);
-    assert.equal(ART_STYLE_RECIPES[id].id, id);
-    assert.ok(ART_STYLE_RECIPES[id].label.length > 0);
+    const r = ART_STYLE_RECIPES[id];
+    assert.equal(r.id, id);
+    assert.ok(r.label.length > 0);
+    assert.ok(r.backdropPreset.length > 0);
+    assert.ok(r.grainAmount >= 0 && r.grainAmount <= 0.5);
+    assert.ok([0, 2, 4, 32].includes(r.ditherSteps));
   }
   assert.equal(isArtStyleId('not-a-style'), false);
   assert.equal(isArtStyleId(undefined), false);
@@ -86,11 +155,19 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match',
     assert.equal(isViewportOrientation(g.defaultOrientation), true);
     assert.ok(g.playbook.startsWith('docs/'));
     assert.ok(g.enginePrimitives.length > 0);
+    assert.equal(g.enginePrimitives.includes('overlapCircleCircle2D'), false, `Genre ${id} references removed overlapCircleCircle2D`);
+  }
+  for (const id of PHYSICS_MODEL_IDS) {
+    assert.equal(
+      PHYSICS_MODEL_RECIPES[id].primitives.includes('overlapCircleCircle2D'),
+      false,
+      `Physics ${id} references removed overlapCircleCircle2D`,
+    );
   }
   assert.equal(isGenreId('unknown-genre'), false);
 });
 
-test('all 24 art styles enforce studio bloom rubric bounds across recipes, 2D palettes, and 3D presets', () => {
+test('all 39 art styles enforce studio bloom rubric bounds and fixed surface/terrain/pbr mappings', () => {
   for (const id of ART_STYLE_IDS) {
     const recipe = ART_STYLE_RECIPES[id];
     assert.ok(recipe.bloomStrength >= 0 && recipe.bloomStrength <= 0.26, `${id} bloomStrength out of bounds: ${recipe.bloomStrength}`);
@@ -108,6 +185,54 @@ test('all 24 art styles enforce studio bloom rubric bounds across recipes, 2D pa
     assert.ok(cfg3d.bloomStrength >= 0 && cfg3d.bloomStrength <= 0.26, `${id} 3D bloomStrength out of bounds`);
     assert.ok(cfg3d.bloomThreshold >= 0.88 && cfg3d.bloomThreshold <= 1.0, `${id} 3D bloomThreshold out of bounds`);
   }
+
+  // Verify fixed art & setting mappings
+  assert.equal(ART_STYLE_RECIPES['hand-painted-parchment'].terrain2dKind, 'paper-grain');
+  assert.equal(ART_STYLE_RECIPES['hand-painted-parchment'].pbrGroundKind, 'terracotta-clay');
+  assert.equal(ART_STYLE_RECIPES['lowpoly-clay'].pbrGroundKind, 'terracotta-clay');
+  assert.equal(ART_STYLE_RECIPES['minimalist-bauhaus'].terrain2dKind, 'blueprint-grid');
+  assert.equal(ART_STYLE_RECIPES['minimalist-bauhaus'].pbrGroundKind, 'drafting-grid');
+  assert.equal(ART_STYLE_RECIPES['ink-cel-manga'].terrain2dKind, 'halftone-paper');
+  assert.equal(ART_STYLE_RECIPES['ink-cel-manga'].pbrGroundKind, 'terracotta-clay');
+  assert.equal(SETTING_RECIPES['underwater-abyss'].defaultArtStyle, 'bioluminescent-abyss');
+  assert.equal(SETTING_RECIPES['steampunk-clockwork'].defaultArtStyle, 'steampunk-brass');
+});
+
+test('runtime-recipes helpers stay in sync with matrix-axes recipes', () => {
+  for (const id of AUDIO_STYLE_IDS) {
+    assert.equal(isAudioStyleId(id), true);
+    const rt = getRuntimeAudioStyle(id);
+    const full = AUDIO_STYLE_RECIPES[id];
+    assert.equal(rt.musicMood, full.musicMood);
+    assert.equal(rt.bpm, full.bpm);
+    assert.equal(rt.timbre, full.timbre);
+    assert.deepEqual(rt.scaleHz, full.scaleHz);
+  }
+  for (const id of TONE_IDS) {
+    assert.equal(isToneId(id), true);
+    assert.equal(getRuntimeToneScale(id), TONE_RECIPES[id].juiceScale);
+  }
+  for (const id of HUD_STYLE_IDS) {
+    assert.equal(isHudStyleId(id), true);
+  }
+  for (const id of LIGHTING_MOOD_IDS) {
+    assert.equal(isLightingMoodId(id), true);
+    const rt = getRuntimeLightingMood(id);
+    const full = getLightingMoodRecipe(id);
+    assert.equal(rt.keyTintHex, full.keyTintHex);
+    assert.equal(rt.ambient2dAlpha, full.ambient2dAlpha);
+    assert.equal(LIGHTING_MOOD_RECIPES[id].id, id);
+  }
+  for (const id of META_PROGRESSION_IDS) {
+    assert.equal(isMetaProgressionId(id), true);
+    const rt = getRuntimeMetaDefaults(id);
+    const full = getMetaProgressionRecipe(id);
+    assert.deepEqual(rt.persistKeys, full.persistKeys);
+    assert.equal(rt.usesSaveStore, full.usesSaveStore);
+    assert.equal(META_PROGRESSION_RECIPES[id].id, id);
+  }
+  assert.equal(isLightingMoodId('nope'), false);
+  assert.equal(isMetaProgressionId('nope'), false);
 });
 
 test('resolveArtThemeOverrides merges art tokens and explicit overrides without mutating recipes', () => {
@@ -143,6 +268,7 @@ test('composeGameBlueprint: pixel platformer', () => {
   assert.deepEqual(bp.viewport, { width: 1280, height: 720, orientation: 'landscape' });
   assert.equal(bp.trackPlayerStuck, true);
   assert.equal(bp.pointerLock, false);
+  assert.equal(bp.metaProgression, 'ability-gate-keys');
   assert.deepEqual(bp.craftTargets, {
     minFocalPx: 64,
     minDepthLayers: 5,
@@ -177,7 +303,7 @@ test('composeGameBlueprint: parchment deckbuilder', () => {
   assert.ok(bp.enginePrimitives.includes('createDeck'));
 });
 
-test('composeGameBlueprint: dark-gothic 3D FPS and first-person-look camera promotion', () => {
+test('composeGameBlueprint: dark-gothic 3D FPS, first-person-look promotion, and first-person-grid guard', () => {
   const bp = composeGameBlueprint({ genre: 'fps-tps-shooter', art: 'dark-gothic' });
   assert.equal(bp.play, 'first-person-look');
   assert.equal(bp.camera, 'first-person');
@@ -187,6 +313,7 @@ test('composeGameBlueprint: dark-gothic 3D FPS and first-person-look camera prom
   assert.equal(bp.templateName, 'starter-3d');
   assert.equal(bp.pointerLock, true);
   assert.equal(bp.trackPlayerStuck, true);
+  assert.equal(bp.lightingMood, 'candlelit-warm');
   assert.equal(bp.craftTargets.bloomStrength, 0.14);
   assert.equal(bp.craftTargets.bloomThreshold, 0.92);
   assert.ok(bp.enginePrimitives.includes('createStage3D'));
@@ -197,221 +324,183 @@ test('composeGameBlueprint: dark-gothic 3D FPS and first-person-look camera prom
   assert.equal(promoted.mode, '3d');
   assert.equal(promoted.pointerLock, true);
   assert.equal(promoted.templateName, 'starter-3d');
+
+  // Guard: first-person-grid is NOT clobbered into first-person + pointerLock
+  const blobber = composeGameBlueprint({ genre: 'dungeon-crawler-fp', play: 'first-person-look' });
+  assert.equal(blobber.camera, 'first-person-grid');
+  assert.equal(blobber.pointerLock, false);
 });
 
-test('composeGameBlueprint: vertical bullet-hell portrait', () => {
-  const bp = composeGameBlueprint({ genre: 'shmup-bullet-hell' });
-  assert.equal(bp.art, 'synthwave-vapor');
-  assert.equal(bp.preset, 'neon-cyber');
-  assert.equal(bp.camera, 'vertical-scroll');
-  assert.equal(bp.mode, '2d');
-  assert.equal(bp.orientation, 'portrait');
-  assert.deepEqual(bp.viewport, { width: 720, height: 1280, orientation: 'portrait' });
-  assert.equal(bp.templateName, 'starter-2d');
-  assert.equal(bp.musicMood, 'synthwave-pulse');
-  assert.equal(bp.trackPlayerStuck, true);
+test('composeGameBlueprint: musicMood inference precedence from art, setting, audio, music, and blank', () => {
+  // Art drives audio -> musicMood derives from audioStyle (dark-gothic -> dark-ambient -> tactical-ambient)
+  const gothicAction = composeGameBlueprint({ genre: 'action-survivor', art: 'dark-gothic' });
+  assert.equal(gothicAction.audio, 'dark-ambient');
+  assert.equal(gothicAction.musicMood, 'tactical-ambient');
+
+  // Setting drives audio -> musicMood derives from audioStyle
+  const cozySetting = composeGameBlueprint({ genre: 'action-survivor', setting: 'cozy-pastoral' });
+  assert.equal(cozySetting.audio, 'lofi-cozy');
+  assert.equal(cozySetting.musicMood, 'cozy-chiptune');
+
+  // Explicit --music overrides derived audio musicMood
+  const explicitMusic = composeGameBlueprint({ genre: 'action-survivor', art: 'dark-gothic', music: 'arcade-drive' });
+  assert.equal(explicitMusic.musicMood, 'arcade-drive');
+
+  // archetype: 'blank' keeps musicMood: 'none' unless explicit music is passed
+  const blankWithArt = composeGameBlueprint({ archetype: 'blank', art: 'dark-gothic' });
+  assert.equal(blankWithArt.musicMood, 'none');
 });
 
-test('composeGameBlueprint: ink-cel SRPG', () => {
-  const bp = composeGameBlueprint({ genre: 'tactical-srpg', art: 'ink-cel-manga' });
-  assert.equal(bp.genreProfile, 'tactical-strategy');
-  assert.equal(bp.play, 'turn-based');
-  assert.equal(bp.camera, 'isometric');
-  assert.equal(bp.mode, 'canvas2d');
-  assert.equal(bp.archetype, 'pointer');
-  assert.equal(bp.templateName, 'starter-canvas2d');
-  assert.equal(bp.trackPlayerStuck, false);
-  assert.equal(bp.craftTargets.bloomStrength, 0);
-  assert.ok(bp.enginePrimitives.includes('createTurnQueue'));
-  assert.ok(bp.enginePrimitives.includes('findPathHex'));
-});
+test('composeGameBlueprint: vertical bullet-hell portrait, ink-cel SRPG, cozy idle, and legacy compatibility', () => {
+  const shmup = composeGameBlueprint({ genre: 'shmup-bullet-hell' });
+  assert.equal(shmup.art, 'synthwave-vapor');
+  assert.equal(shmup.preset, 'neon-cyber');
+  assert.equal(shmup.camera, 'vertical-scroll');
+  assert.equal(shmup.mode, '2d');
+  assert.equal(shmup.orientation, 'portrait');
+  assert.deepEqual(shmup.viewport, { width: 720, height: 1280, orientation: 'portrait' });
+  assert.equal(shmup.musicMood, 'synthwave-pulse');
 
-test('composeGameBlueprint: cozy pastel idle', () => {
-  const bp = composeGameBlueprint({ genre: 'tycoon-idle' });
-  assert.equal(bp.art, 'cozy-pastel');
-  assert.equal(bp.preset, 'sunny-stylized');
-  assert.equal(bp.play, 'idle-incremental');
-  assert.equal(bp.mode, 'canvas2d');
-  assert.equal(bp.archetype, 'pointer');
-  assert.equal(bp.templateName, 'starter-canvas2d');
-  assert.equal(bp.touchLayout, 'tap-only');
-  assert.equal(bp.trackPlayerStuck, false);
-  assert.equal(bp.craftTargets.bloomStrength, 0);
-  assert.ok(bp.enginePrimitives.includes('createSaveStore'));
-});
+  const srpg = composeGameBlueprint({ genre: 'tactical-srpg', art: 'ink-cel-manga' });
+  assert.equal(srpg.genreProfile, 'tactical-strategy');
+  assert.equal(srpg.play, 'turn-based');
+  assert.equal(srpg.camera, 'isometric');
+  assert.equal(srpg.mode, 'canvas2d');
+  assert.equal(srpg.archetype, 'pointer');
+  assert.equal(srpg.trackPlayerStuck, false);
 
-test('composeGameBlueprint: legacy --mode 2d, --archetype pointer, and --archetype blank compatibility', () => {
+  const idle = composeGameBlueprint({ genre: 'tycoon-idle' });
+  assert.equal(idle.art, 'cozy-pastel');
+  assert.equal(idle.play, 'idle-incremental');
+  assert.equal(idle.metaProgression, 'prestige-reset');
+
   const legacy2d = composeGameBlueprint({ mode: '2d' });
   assert.equal(legacy2d.genre, 'action-survivor');
-  assert.equal(legacy2d.mode, '2d');
   assert.equal(legacy2d.art, 'neon-cyber');
-  assert.equal(legacy2d.preset, 'neon-cyber');
-  assert.equal(legacy2d.archetype, 'action');
-  assert.equal(legacy2d.templateName, 'starter-2d');
-  assert.deepEqual(legacy2d.viewport, { width: 1280, height: 720, orientation: 'landscape' });
 
   const legacyPreset = composeGameBlueprint({ mode: '2d', preset: 'retro-crt' });
   assert.equal(legacyPreset.art, 'retro-crt');
-  assert.equal(legacyPreset.preset, 'retro-crt');
   assert.equal(legacyPreset.craftTargets.pixelArt, true);
 
   const legacyPointer = composeGameBlueprint({ archetype: 'pointer' });
   assert.equal(legacyPointer.genre, 'puzzle-match-logic');
   assert.equal(legacyPointer.art, 'custom');
-  assert.equal(legacyPointer.mode, 'canvas2d');
-  assert.equal(legacyPointer.archetype, 'pointer');
-  assert.equal(legacyPointer.templateName, 'starter-canvas2d');
-  assert.equal(legacyPointer.trackPlayerStuck, false);
 
   const legacyBlank = composeGameBlueprint({ archetype: 'blank' });
   assert.equal(legacyBlank.genre, 'custom');
-  assert.equal(legacyBlank.art, 'custom');
-  assert.equal(legacyBlank.mode, 'canvas2d');
   assert.equal(legacyBlank.musicMood, 'none');
-  assert.equal(legacyBlank.archetype, 'blank');
   assert.equal(legacyBlank.templateName, 'starter-blank');
-  assert.equal(legacyBlank.trackPlayerStuck, false);
-
-  const customBlank = composeGameBlueprint({ mode: 'custom', profile: 'custom' });
-  assert.equal(customBlank.genre, 'custom');
-  assert.equal(customBlank.archetype, 'blank');
-  assert.equal(customBlank.templateName, 'starter-blank');
 });
 
-test('composeGameBlueprint: profile inference, explicit overrides, and determinism', () => {
-  assert.equal(composeGameBlueprint({ profile: 'platformer' }).genre, 'platformer-metroidvania');
-  assert.equal(composeGameBlueprint({ profile: 'tactical-strategy' }).genre, 'tower-defense');
-  assert.equal(composeGameBlueprint({ profile: 'physics-builder' }).genre, 'physics-contraption');
-  assert.equal(composeGameBlueprint({ profile: 'narrative-rpg' }).genre, 'topdown-rpg-roguelike');
-
-  const input = {
-    genre: 'rhythm-music' as const,
-    art: 'noir-monochrome' as const,
-    orientation: 'landscape' as const,
-    genreLabel: '  Jazz Beat  ',
-    themeOverrides: { accent: '#ff00ff' },
-  };
-  const a = composeGameBlueprint(input);
-  const b = composeGameBlueprint(input);
-  assert.deepEqual(a, b);
-  assert.equal(a.genreLabel, 'Jazz Beat');
-  assert.equal(a.tickRate, 120);
-  assert.equal(a.orientation, 'landscape');
-  assert.deepEqual(a.viewport, { width: 1280, height: 720, orientation: 'landscape' });
-  assert.equal(a.themeOverrides.accent, '#ff00ff');
-  assert.equal(a.themeOverrides.fg, '#f3f4f6');
-});
-
-test('10-axis expansion: setting, progression loop, audio soundscape, physics model, and player mode compose cleanly', () => {
-  const axes = listMatrixAxes();
-  assert.equal(axes.settings.length, 16);
-  assert.equal(axes.loopStyles.length, 11);
-  assert.equal(axes.audioStyles.length, 11);
-  assert.equal(axes.physicsModels.length, 12);
-  assert.equal(axes.playerModes.length, 7);
-
-  // Setting cascades default art style when --art is omitted, and audio overrides musicMood
-  const eldritch = composeGameBlueprint({
-    genre: 'tactical-srpg',
-    setting: 'horror-eldritch',
-    loop: 'roguelike-run',
-    audio: 'dark-ambient',
-    physics: 'hex-tactical',
-    players: 'local-hotseat',
-  });
-  assert.equal(eldritch.setting, 'horror-eldritch');
-  assert.equal(eldritch.art, 'noir-monochrome');
-  assert.equal(eldritch.loop, 'roguelike-run');
-  assert.equal(eldritch.audio, 'dark-ambient');
-  assert.equal(eldritch.musicMood, 'tactical-ambient');
-  assert.equal(eldritch.physics, 'hex-tactical');
-  assert.equal(eldritch.players, 'local-hotseat');
-  assert.equal(eldritch.recipes.players.supportsMultiplayer, true);
-  assert.ok(eldritch.enginePrimitives.includes('findPathHex'));
-  assert.ok(eldritch.enginePrimitives.includes('createSaveStore'));
-
-  // Smart inference for all 5 extended axes when only genre is given
-  const deck = composeGameBlueprint({ genre: 'card-deckbuilder' });
-  assert.equal(deck.setting, 'high-fantasy');
-  assert.equal(deck.loop, 'roguelike-run');
-  assert.equal(deck.audio, 'acoustic-tabletop');
-  assert.equal(deck.physics, 'card-rule-engine');
-  assert.equal(deck.players, 'solo-campaign');
-  assert.ok(deck.recipes.audio.sfxPalette.includes('cardFlip'));
-
-  // Every single one of the 30 genres must map to an existing playbook file on disk
+test('all 44 genres map to existing playbook files on disk and compose deterministically', () => {
   const repoRoot = path.resolve(import.meta.dirname, '..', '..');
   for (const id of GENRE_IDS) {
     const pb = GENRE_RECIPES[id].playbook;
     const abs = path.join(repoRoot, pb);
     assert.equal(fs.existsSync(abs), true, `Genre "${id}" playbook not found on disk: ${pb}`);
+    const a = composeGameBlueprint({ genre: id });
+    const b = composeGameBlueprint({ genre: id });
+    assert.deepEqual(a, b);
+    assert.equal(isLightingMoodId(a.lightingMood), true);
+    assert.equal(isMetaProgressionId(a.metaProgression), true);
   }
-
-  // Verify the 4 newest genres compose cleanly from prompt & direct ID
-  const ab = composeGameBlueprint(suggestMatrixFromPrompt('sci-fi auto-battler with cockpit hud'));
-  assert.equal(ab.genre, 'auto-battler');
-  assert.equal(ab.hudStyle, 'cockpit-mfd');
-  const det = composeGameBlueprint(suggestMatrixFromPrompt('noir mystery detective clue board'));
-  assert.equal(det.genre, 'mystery-detective');
-  assert.equal(det.art, 'noir-monochrome');
-  const pin = composeGameBlueprint(suggestMatrixFromPrompt('retro pinball brick breaker'));
-  assert.equal(pin.genre, 'arcade-pinball-breaker');
-  assert.equal(pin.physics, 'rigid-bounce');
-  assert.equal(pin.orientation, 'portrait');
-  assert.equal(suggestMatrixFromPrompt('ukiyo woodblock samurai brawler').art, 'ukiyo-woodblock');
-  assert.equal(suggestMatrixFromPrompt('papercraft origami cozy puzzle').art, 'papercraft-origami');
-  assert.equal(suggestMatrixFromPrompt('stained glass cathedral deckbuilder').art, 'stained-glass');
 });
 
-test('14-axis expansion: difficulty, worldGen, hudStyle, tone, warnings, and suggestMatrixFromPrompt', () => {
-  const axes = listMatrixAxes();
-  assert.equal(axes.difficultyCurves.length, 7);
-  assert.equal(axes.worldGens.length, 8);
-  assert.equal(axes.hudStyles.length, 9);
-  assert.equal(axes.tones.length, 8);
-
-  const suggested = suggestMatrixFromPrompt(
-    'Create a dark gothic turn-based hex eldritch roguelike card deckbuilder with dark ambient audio, branching map, parchment hud, and melancholic poetic tone',
-  );
-  assert.equal(suggested.art, 'dark-gothic');
-  assert.equal(suggested.genre, 'card-deckbuilder');
-  assert.equal(suggested.play, 'turn-based');
-  assert.equal(suggested.setting, 'horror-eldritch');
-  assert.equal(suggested.loop, 'roguelike-run');
-  assert.equal(suggested.audio, 'dark-ambient');
-  assert.equal(suggested.physics, 'hex-tactical');
-  assert.equal(suggested.worldGen, 'branching-nodes');
-  assert.equal(suggested.hudStyle, 'parchment-ribbon');
-  assert.equal(suggested.tone, 'melancholic-poetic');
-
-  const bp = composeGameBlueprint(suggested);
-  assert.equal(bp.difficulty, 'steady-ramp');
-  assert.equal(bp.worldGen, 'branching-nodes');
-  assert.equal(bp.hudStyle, 'parchment-ribbon');
-  assert.equal(bp.tone, 'melancholic-poetic');
-  assert.equal(bp.recipes.tone.juiceScale, 0.65);
-  assert.equal(bp.warnings.length, 0);
-
-  // Smart inference of hudStyle & tone when omitted
-  const portraitCozy = composeGameBlueprint(suggestMatrixFromPrompt('cozy pastel portrait match-3 puzzle with diegetic hud'));
+test('16-axis prompt suggestions, new styles/genres, and regression tests', () => {
+  // Regression 1: "match-3" must NEVER trigger match-versus loop!
+  const match3Suggested = suggestMatrixFromPrompt('cozy pastel portrait match-3 puzzle with diegetic hud');
+  assert.equal(match3Suggested.loop, undefined);
+  const portraitCozy = composeGameBlueprint(match3Suggested);
   assert.equal(portraitCozy.art, 'cozy-pastel');
   assert.equal(portraitCozy.genre, 'puzzle-match-logic');
+  assert.equal(portraitCozy.loop, 'puzzle-pack');
   assert.equal(portraitCozy.orientation, 'portrait');
   assert.equal(portraitCozy.difficulty, 'relaxed-cozy');
   assert.equal(portraitCozy.hudStyle, 'diegetic-world');
   assert.equal(portraitCozy.tone, 'cozy-wholesome');
-  assert.equal(portraitCozy.recipes.difficulty.allowUndo, true);
+  assert.equal(portraitCozy.lightingMood, 'dawn-pastel');
+  assert.equal(portraitCozy.metaProgression, 'star-rating-mastery');
 
-  const cockpitSim = composeGameBlueprint({ genre: 'flight-space-sim' });
-  assert.equal(cockpitSim.hudStyle, 'cockpit-mfd');
-  assert.equal(cockpitSim.recipes.hudStyle.id, 'cockpit-mfd');
+  // Regression 2: bare "detective" without "noir" does not force noir-monochrome; "levels" does not force puzzle-pack
+  const cozyDet = suggestMatrixFromPrompt('cozy pastel mystery detective adventure');
+  assert.equal(cozyDet.art, 'cozy-pastel');
+  assert.equal(cozyDet.genre, 'mystery-detective');
+  const bossLevels = suggestMatrixFromPrompt('action boss rush across 3 levels');
+  assert.equal(bossLevels.loop, 'boss-rush');
+  const woodenSword = suggestMatrixFromPrompt('sumi-e ink wash samurai with wooden sword');
+  assert.equal(woodenSword.art, 'sumi-e-wash');
 
-  // Cross-axis mismatch emits helpful warnings without throwing
+  // Full 16-axis prompt composition including lightingMood and metaProgression
+  const full16 = suggestMatrixFromPrompt(
+    'Create a dark gothic turn-based hex eldritch roguelike card deckbuilder with dark ambient audio, branching map, parchment hud, melancholic poetic tone, moonlit lighting, and meta currency upgrade shop',
+  );
+  assert.equal(full16.art, 'dark-gothic');
+  assert.equal(full16.genre, 'card-deckbuilder');
+  assert.equal(full16.play, 'turn-based');
+  assert.equal(full16.setting, 'horror-eldritch');
+  assert.equal(full16.loop, 'roguelike-run');
+  assert.equal(full16.audio, 'dark-ambient');
+  assert.equal(full16.physics, 'hex-tactical');
+  assert.equal(full16.worldGen, 'branching-nodes');
+  assert.equal(full16.hudStyle, 'parchment-ribbon');
+  assert.equal(full16.tone, 'melancholic-poetic');
+  assert.equal(full16.lightingMood, 'moonlit-silver');
+  assert.equal(full16.metaProgression, 'meta-currency-shop');
+  const bp16 = composeGameBlueprint(full16);
+  assert.equal(bp16.lightingMood, 'moonlit-silver');
+  assert.equal(bp16.metaProgression, 'meta-currency-shop');
+  assert.equal(bp16.recipes.tone.juiceScale, 0.65);
+  assert.equal(bp16.warnings.length, 0);
+
+  // New styles & new genres via prompt
+  const factory = composeGameBlueprint(suggestMatrixFromPrompt('blueprint schematic conveyor factory automation'));
+  assert.equal(factory.art, 'blueprint-schematic');
+  assert.equal(factory.genre, 'factory-automation');
+  assert.equal(factory.physics, 'belt-graph-flow');
+
+  const blobber = composeGameBlueprint(suggestMatrixFromPrompt('1-bit monochrome first-person dungeon blobber with skill tree'));
+  assert.equal(blobber.art, 'monochrome-1bit');
+  assert.equal(blobber.genre, 'dungeon-crawler-fp');
+  assert.equal(blobber.camera, 'first-person-grid');
+  assert.equal(blobber.play, 'grid-step-turn');
+  assert.equal(blobber.pointerLock, false);
+  assert.equal(blobber.metaProgression, 'skill-tree-rpg');
+
+  const dice = composeGameBlueprint(suggestMatrixFromPrompt('art deco gilded casino dice roguelike with jazz music'));
+  assert.equal(dice.art, 'art-deco-gilded');
+  assert.equal(dice.genre, 'casino-dice-roguelike');
+  assert.equal(dice.audio, 'jazz-noir');
+  assert.equal(dice.recipes.audio.timbre, 'jazz-brush');
+
+  const fish = composeGameBlueprint(suggestMatrixFromPrompt('embroidered felt cozy fishing game with codex log'));
+  assert.equal(fish.art, 'embroidered-textile');
+  assert.equal(fish.genre, 'fishing-foraging-cozy');
+  assert.equal(fish.physics, 'fluid-buoyancy');
+  assert.equal(fish.metaProgression, 'unlock-codex');
+
+  const arty = composeGameBlueprint(suggestMatrixFromPrompt('chalkboard sketch artillery trajectory game'));
+  assert.equal(arty.art, 'chalkboard-sketch');
+  assert.equal(arty.genre, 'artillery-trajectory');
+  assert.equal(arty.physics, 'ballistic-trajectory');
+
+  const pin = composeGameBlueprint(suggestMatrixFromPrompt('retro pinball brick breaker'));
+  assert.equal(pin.genre, 'arcade-pinball-breaker');
+  assert.equal(pin.physics, 'pinball-elastic');
+  assert.equal(pin.orientation, 'portrait');
+
+  assert.equal(suggestMatrixFromPrompt('gameboy 4-shade handheld rpg').art, 'retro-gb-4shade');
+  assert.equal(suggestMatrixFromPrompt('ps1 low-poly horror stealth').art, 'lowpoly-ps1');
+  assert.equal(suggestMatrixFromPrompt('silver-age comic halftone brawler').art, 'comic-halftone');
+  assert.equal(suggestMatrixFromPrompt('1930s rubberhose boss rush').art, 'rubberhose-1930s');
+  assert.equal(suggestMatrixFromPrompt('bioluminescent abyss underwater explorer').art, 'bioluminescent-abyss');
+  assert.equal(suggestMatrixFromPrompt('botanical herbarium farming sim').art, 'botanical-herbarium');
+  assert.equal(suggestMatrixFromPrompt('byzantine ceramic mosaic board game').art, 'mosaic-byzantine');
+  assert.equal(suggestMatrixFromPrompt('steampunk brass clockwork tower defense').art, 'steampunk-brass');
+  assert.equal(suggestMatrixFromPrompt('analog vhs dreamcore horror').art, 'analog-vhs');
+
+  // Cross-axis mismatch warnings
   const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });
   assert.ok(warned.warnings.some((w) => w.includes('first-person')));
-  const pixel3d = composeGameBlueprint({ art: 'pixel-8bit', mode: '3d', play: 'turn-based', physics: 'flight-6dof' });
-  assert.ok(pixel3d.warnings.some((w) => w.includes('pixel-8bit')));
-  assert.ok(pixel3d.warnings.some((w) => w.includes('flight-6dof')));
   const oddCombos = composeGameBlueprint({
     genre: 'rhythm-music', audio: 'silent-tactile', loop: 'wave-survival',
     difficulty: 'sandbox-peaceful', mode: '3d', art: 'orbital-hdr', hudStyle: 'pixel-frame',

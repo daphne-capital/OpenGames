@@ -1,3 +1,4 @@
+import { clamp } from '../core/math.ts';
 import type { MusicMoodId, MusicState, MusicTimbreId } from '../core/types.ts';
 
 interface TimbreVoice {
@@ -16,6 +17,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   'acoustic-pluck': { bassWave: 'triangle', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.78, arpDecay: 0.45, hatGainScale: 0.35, kickGainScale: 0.5 },
   'dark-drone': { bassWave: 'triangle', arpWave: 'sine', padWave: 'sawtooth', cutoffScale: 0.42, arpDecay: 1.35, hatGainScale: 0.25, kickGainScale: 0.65 },
   industrial: { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'square', cutoffScale: 0.92, arpDecay: 0.5, hatGainScale: 1.45, kickGainScale: 1.25 },
+  'jazz-brush': { bassWave: 'triangle', arpWave: 'sine', padWave: 'sine', cutoffScale: 0.62, arpDecay: 0.95, hatGainScale: 0.85, kickGainScale: 0.55 },
+  harpsichord: { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.12, arpDecay: 0.36, hatGainScale: 0.25, kickGainScale: 0.4 },
+  'tribal-drums': { bassWave: 'sine', arpWave: 'triangle', padWave: 'triangle', cutoffScale: 0.72, arpDecay: 0.52, hatGainScale: 1.3, kickGainScale: 1.45 },
+  'fm-16bit': { bassWave: 'sawtooth', arpWave: 'square', padWave: 'sawtooth', cutoffScale: 1.18, arpDecay: 0.62, hatGainScale: 1.15, kickGainScale: 1.15 },
 };
 
 interface MoodConfig {
@@ -72,7 +77,6 @@ export interface MusicSequencer {
 }
 
 const midiToHz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
-const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
 
 /**
  * Resolve a procedural sequencer voice frequency from either a custom `scaleHz` array

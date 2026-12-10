@@ -15,13 +15,26 @@ import {
 import { createJuice } from './juice.ts';
 import { findPathGrid, findPathHex, bfsReachable } from './pathfinding.ts';
 import { createDeck, draftWeightedUnique } from './deck.ts';
-import { createFsm, easeOutBack, springStep } from './fsm.ts';
+import { createFsm, easeInOutCubic, easeInQuad, easeOutBack, easeOutElastic, easeOutQuad, springStep } from './fsm.ts';
+import { createActionBuffer } from './action-buffer.ts';
+import { createHistoryStack } from './history.ts';
+import { createInventory } from './inventory.ts';
+import {
+  createMulberry32,
+  fbmTileable2D,
+  hash2D,
+  valueNoiseTileable2D,
+  worleyTileable2D,
+  wrapMod,
+} from './noise.ts';
 import { createTweenManager, EASINGS } from './tween.ts';
 import { createDialogueRunner } from './dialogue.ts';
 import { createTurnQueue } from './turn-queue.ts';
 import { createBotInputAdapter } from '../input/input-manager.ts';
 import {
   clamp,
+  clamp01,
+  clampByte,
   damp,
   dist2D,
   dist3D,
@@ -34,7 +47,7 @@ import {
 import { EventQueue, Pool } from './pool.ts';
 import { ContentRegistry } from './registry.ts';
 import { createRng } from './rng.ts';
-import { createSaveStore, type StorageLike } from './save.ts';
+import { createMetaSaveStore, createSaveStore, type StorageLike } from './save.ts';
 import { SpatialHash2D, SpatialHash3D } from './spatial-hash.ts';
 import type { GameCartridge } from './types.ts';
 
@@ -70,6 +83,12 @@ test('math utilities and normalizeSafe2D/3D never emit NaN', () => {
   assert.ok(Math.abs(unit2.x - 0.6) < 1e-9 && Math.abs(unit2.y - 0.8) < 1e-9);
 
   assert.equal(clamp(15, 0, 10), 10);
+  assert.equal(clamp01(-0.5), 0);
+  assert.equal(clamp01(0.42), 0.42);
+  assert.equal(clamp01(1.8), 1);
+  assert.equal(clampByte(-12), 0);
+  assert.equal(clampByte(127.6), 128);
+  assert.equal(clampByte(999), 255);
   assert.equal(lerp(10, 20, 0.5), 15);
   assert.ok(damp(0, 10, 8, 0.1) > 0);
   assert.equal(smoothstep(5, 5, 5), 1);
@@ -403,4 +422,221 @@ test('TweenManager and DialogueRunner operate deterministically with SaveStore s
   dlg.restore(snap);
   assert.equal(dlg.current()?.id, 'ledger');
   assert.equal(dlg.isEnded, false);
+});
+
+test('noise.ts: deterministic Mulberry32, hash2D, and tileability at period wrap', () => {
+  const r1 = createMulberry32(42);
+  const r2 = createMulberry32(42);
+  for (let i = 0; i < 8; i++) {
+    const a = r1();
+    const b = r2();
+    assert.equal(a, b);
+    assert.ok(a >= 0 && a < 1);
+  }
+
+  assert.equal(wrapMod(-1, 8), 7);
+  assert.equal(wrapMod(9, 8), 1);
+  assert.equal(wrapMod(0, 8), 0);
+
+  const h = hash2D(3, -5, 1337);
+  assert.equal(h, hash2D(3, -5, 1337));
+  assert.ok(h >= 0 && h < 1);
+
+  const period = 8;
+  const x = 2.35;
+  const y = 5.65;
+  const vBase = valueNoiseTileable2D(x, y, period, 99);
+  assert.ok(vBase >= 0 && vBase <= 1);
+  assert.ok(Math.abs(vBase - valueNoiseTileable2D(x + period, y, period, 99)) < 1e-12);
+  assert.ok(Math.abs(vBase - valueNoiseTileable2D(x, y + period, period, 99)) < 1e-12);
+  assert.ok(Math.abs(vBase - valueNoiseTileable2D(x - period, y + period * 2, period, 99)) < 1e-12);
+
+  const fBase = fbmTileable2D(x, y, period, 99, 4);
+  assert.ok(fBase >= 0 && fBase <= 1);
+  assert.ok(Math.abs(fBase - fbmTileable2D(x + period, y, period, 99, 4)) < 1e-12);
+  assert.ok(Math.abs(fBase - fbmTileable2D(x, y + period, period, 99, 4)) < 1e-12);
+
+  const wBase = worleyTileable2D(x, y, period, 99);
+  const wWrap = worleyTileable2D(x + period, y + period, period, 99);
+  assert.ok(wBase.f1 >= 0 && wBase.f2 >= wBase.f1);
+  assert.ok(Math.abs(wBase.f1 - wWrap.f1) < 1e-12);
+  assert.ok(Math.abs(wBase.f2 - wWrap.f2) < 1e-12);
+  assert.equal(wBase.cellId, wWrap.cellId);
+
+  // Delegated FSM easings match EASINGS exactly
+  assert.equal(easeInQuad(0.5), EASINGS.quadIn(0.5));
+  assert.equal(easeOutQuad(0.5), EASINGS.quadOut(0.5));
+  assert.equal(easeInOutCubic(0.25), EASINGS.cubicInOut(0.25));
+  assert.equal(easeOutBack(0.6), EASINGS.backOut(0.6));
+  assert.equal(easeOutElastic(0.4), EASINGS.elasticOut(0.4));
+});
+
+test('createHistoryStack: push/undo/redo, maxDepth eviction, and snapshot isolation', () => {
+  const initial = { pos: { x: 0, y: 0 }, tags: ['start'] };
+  const hist = createHistoryStack(initial, { maxDepth: 3 });
+
+  // Mutating input after init does not corrupt stack
+  initial.pos.x = 999;
+  initial.tags.push('mutated');
+  assert.deepEqual(hist.current(), { pos: { x: 0, y: 0 }, tags: ['start'] });
+  assert.equal(hist.canUndo(), false);
+  assert.equal(hist.canRedo(), false);
+  assert.equal(hist.depth(), 1);
+
+  hist.push({ pos: { x: 1, y: 0 }, tags: ['a'] });
+  hist.push({ pos: { x: 2, y: 0 }, tags: ['b'] });
+  hist.push({ pos: { x: 3, y: 0 }, tags: ['c'] }); // evicts initial due to maxDepth=3
+  assert.equal(hist.depth(), 3);
+
+  const u1 = hist.undo();
+  assert.deepEqual(u1, { pos: { x: 2, y: 0 }, tags: ['b'] });
+  assert.equal(hist.canRedo(), true);
+  // Mutating returned snapshot does not corrupt stored state
+  if (u1) u1.pos.x = -50;
+  assert.deepEqual(hist.current(), { pos: { x: 2, y: 0 }, tags: ['b'] });
+
+  assert.deepEqual(hist.undo(), { pos: { x: 1, y: 0 }, tags: ['a'] });
+  assert.equal(hist.canUndo(), false);
+  assert.equal(hist.undo(), null);
+
+  assert.deepEqual(hist.redo(), { pos: { x: 2, y: 0 }, tags: ['b'] });
+  // Pushing after undo truncates redo branch
+  hist.push({ pos: { x: 9, y: 9 }, tags: ['branch'] });
+  assert.equal(hist.canRedo(), false);
+  assert.equal(hist.redo(), null);
+  assert.deepEqual(hist.current(), { pos: { x: 9, y: 9 }, tags: ['branch'] });
+
+  hist.clear({ pos: { x: 5, y: 5 }, tags: ['reset'] });
+  assert.equal(hist.depth(), 1);
+  assert.equal(hist.canUndo(), false);
+  assert.deepEqual(hist.current(), { pos: { x: 5, y: 5 }, tags: ['reset'] });
+});
+
+test('createInventory: stack caps, atomic spend/craft, and snapshot/restore', () => {
+  const inv = createInventory({ maxStack: 10, initial: { wood: 8, ore: 3 } });
+  assert.equal(inv.count('wood'), 8);
+  assert.equal(inv.add('wood', 5), 2); // capped at maxStack=10
+  assert.equal(inv.count('wood'), 10);
+  assert.equal(inv.remove('wood', 4), 4);
+  assert.equal(inv.count('wood'), 6);
+
+  // Atomic spend: fails without mutating any stack when one resource is short
+  assert.equal(inv.has({ wood: 5, ore: 4 }), false);
+  assert.equal(inv.spend({ wood: 5, ore: 4 }), false);
+  assert.equal(inv.count('wood'), 6);
+  assert.equal(inv.count('ore'), 3);
+
+  assert.equal(inv.spend({ wood: 2, ore: 1 }), true);
+  assert.equal(inv.count('wood'), 4);
+  assert.equal(inv.count('ore'), 2);
+
+  // Atomic craft: succeeds when inputs & stack headroom are sufficient
+  const pickaxeRecipe = { id: 'pickaxe', inputs: { wood: 2, ore: 2 }, outputs: { pickaxe: 1 } };
+  assert.equal(inv.canCraft(pickaxeRecipe), true);
+  assert.equal(inv.craft(pickaxeRecipe), true);
+  assert.equal(inv.count('wood'), 2);
+  assert.equal(inv.count('ore'), 0);
+  assert.equal(inv.count('pickaxe'), 1);
+
+  // Atomic craft refuses if output would exceed maxStack
+  inv.add('plank', 9);
+  const overflowRecipe = { inputs: { wood: 1 }, outputs: { plank: 2 } };
+  assert.equal(inv.canCraft(overflowRecipe), false);
+  assert.equal(inv.craft(overflowRecipe), false);
+  assert.equal(inv.count('wood'), 2);
+
+  const snap = inv.snapshot();
+  assert.deepEqual(inv.entries(), [
+    { id: 'pickaxe', qty: 1 },
+    { id: 'plank', qty: 9 },
+    { id: 'wood', qty: 2 },
+  ]);
+  inv.clear();
+  assert.equal(inv.entries().length, 0);
+  inv.restore(snap);
+  assert.equal(inv.count('pickaxe'), 1);
+  assert.equal(inv.count('plank'), 9);
+  assert.equal(inv.count('wood'), 2);
+});
+
+test('createActionBuffer: input buffer, coyote/cooldown timers, and combo decay', () => {
+  const ab = createActionBuffer();
+
+  // Consumable buffer
+  ab.buffer('jump', 0.15);
+  assert.equal(ab.hasBuffered('jump'), true);
+  ab.step(0.05);
+  assert.equal(ab.consume('jump'), true);
+  assert.equal(ab.hasBuffered('jump'), false);
+  assert.equal(ab.consume('jump'), false);
+
+  ab.buffer('dash', 0.1);
+  ab.step(0.12);
+  assert.equal(ab.hasBuffered('dash'), false);
+
+  // Timers & cooldowns
+  ab.setTimer('coyote', 0.12);
+  assert.equal(ab.active('coyote'), true);
+  assert.equal(ab.ready('coyote'), false);
+  assert.ok(ab.remaining('coyote') > 0.1);
+  ab.step(0.15);
+  assert.equal(ab.active('coyote'), false);
+  assert.equal(ab.ready('coyote'), true);
+
+  assert.equal(ab.useCooldown('fireball', 0.5), true);
+  assert.equal(ab.useCooldown('fireball', 0.5), false);
+  ab.step(0.5);
+  assert.equal(ab.useCooldown('fireball', 0.5), true);
+
+  // Combo decay
+  assert.equal(ab.hitCombo(1.0), 1);
+  ab.step(0.6);
+  assert.equal(ab.hitCombo(1.0), 2);
+  assert.equal(ab.combo(), 2);
+  assert.ok(ab.comboRemaining() > 0.9);
+  ab.step(1.05);
+  assert.equal(ab.combo(), 0);
+  assert.equal(ab.comboRemaining(), 0);
+
+  ab.hitCombo(2.0);
+  ab.resetCombo();
+  assert.equal(ab.combo(), 0);
+
+  ab.buffer('attack', 0.2);
+  ab.setTimer('invuln', 0.5);
+  ab.hitCombo(2.0);
+  ab.reset();
+  assert.equal(ab.hasBuffered('attack'), false);
+  assert.equal(ab.active('invuln'), false);
+  assert.equal(ab.combo(), 0);
+});
+
+test('createMetaSaveStore: canonical schema defaults and typed extra fields', () => {
+  const mem = new Map<string, string>();
+  const storage: StorageLike = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => { mem.set(k, v); },
+    removeItem: (k) => { mem.delete(k); },
+  };
+
+  const shop = createMetaSaveStore('meta-shop-game', 'meta-currency-shop', { musicVol: 0.8 }, { storage });
+  const shopData = shop.load();
+  assert.equal(shopData.schema, 'meta-currency-shop');
+  assert.equal(shopData.bestScore, 0);
+  assert.equal(shopData.currency, 0);
+  assert.deepEqual(shopData.upgrades, {});
+  assert.equal(shopData.musicVol, 0.8);
+
+  shop.update((d) => ({ ...d, bestScore: 420, currency: 55, upgrades: { speed: 2 } }));
+  assert.equal(shop.load().currency, 55);
+  assert.equal(shop.load().upgrades?.speed, 2);
+
+  assert.deepEqual(createMetaSaveStore('g1', 'star-rating-mastery', undefined, { storage }).load().stageStars, {});
+  assert.deepEqual(createMetaSaveStore('g2', 'unlock-codex', undefined, { storage }).load().unlockedIds, []);
+  assert.equal(createMetaSaveStore('g3', 'skill-tree-rpg', undefined, { storage }).load().level, 1);
+  assert.deepEqual(createMetaSaveStore('g4', 'ability-gate-keys', undefined, { storage }).load().abilities, []);
+  assert.deepEqual(createMetaSaveStore('g5', 'branching-endings', undefined, { storage }).load().endingsSeen, []);
+  assert.equal(createMetaSaveStore('g6', 'prestige-reset', undefined, { storage }).load().prestigeMultiplier, 1);
+  assert.equal(createMetaSaveStore('g7', 'score-only', undefined, { storage }).load().schema, 'score-only');
+  assert.equal(createMetaSaveStore('g8', 'unknown-schema', undefined, { storage }).load().schema, 'custom');
 });

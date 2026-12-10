@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { getArtStyleRecipe, type ArtStyleId } from '../core/art-recipes.ts';
-import type { VisualPresetId } from '../core/types.ts';
+import { clamp } from '../core/math.ts';
+import { createMulberry32 } from '../core/noise.ts';
+import { getRuntimeLightingMood } from '../core/runtime-recipes.ts';
+import type { LightingMoodId, VisualPresetId } from '../core/types.ts';
+import { disposeObject3D } from './kit3d.ts';
 import { bakeProceduralPbrMaterial, type ProceduralPbrKind } from './materials3d.ts';
 
 export interface Preset3DConfig {
@@ -33,6 +37,7 @@ export interface Preset3DConfig {
   readonly bloomRadius: number;
   readonly bloomThreshold: number;
   readonly exposure: number;
+  readonly nearestFilter?: boolean;
 }
 
 export const PRESET_RIG_NAME = '__og_preset3d_rig';
@@ -42,6 +47,7 @@ export interface ApplyPreset3DOptions {
   readonly sky?: boolean;
   readonly horizon?: boolean;
   readonly ground?: boolean;
+  readonly lightingMood?: LightingMoodId;
   readonly overrides?: Partial<Preset3DConfig>;
 }
 
@@ -118,41 +124,45 @@ export function getPreset3DConfig(presetId: VisualPresetId): Preset3DConfig {
   return PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
 }
 
-export function getPreset3DConfigForArtStyle(artStyle: ArtStyleId): Preset3DConfig {
+function blendHex(baseHex: number, tintHex: number, amount: number): number {
+  const c = new THREE.Color(baseHex);
+  c.lerp(new THREE.Color(tintHex), clamp(amount, 0, 1));
+  return c.getHex();
+}
+
+export function getPreset3DConfigForArtStyle(
+  artStyle: ArtStyleId,
+  lightingMood?: LightingMoodId,
+): Preset3DConfig {
   const recipe = getArtStyleRecipe(artStyle);
   const baseCfg = getPreset3DConfig(recipe.basePreset);
   const rawStrength = recipe.preset3dOverrides.bloomStrength ?? recipe.bloomStrength;
   const rawThreshold = recipe.preset3dOverrides.bloomThreshold ?? recipe.bloomThreshold;
-  return {
+  let merged: Preset3DConfig = {
     ...baseCfg,
     ...recipe.preset3dOverrides,
-    bloomStrength: Math.max(0, Math.min(0.26, rawStrength)),
-    bloomThreshold: Math.max(0.88, Math.min(1.0, rawThreshold)),
+    bloomStrength: clamp(rawStrength, 0, 0.26),
+    bloomThreshold: clamp(rawThreshold, 0.88, 1.0),
+    ...(recipe.pixelArt ? { nearestFilter: true } : {}),
   };
-}
-
-function nextDeterministic(state: { s: number }): number {
-  state.s = (state.s + 0x6d2b79f5) | 0;
-  let t = Math.imul(state.s ^ (state.s >>> 15), 1 | state.s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-
-function disposeRig(rig: THREE.Object3D): void {
-  rig.traverse((obj) => {
-    if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.LineSegments) {
-      obj.geometry.dispose();
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (m instanceof THREE.Material) {
-          for (const val of Object.values(m)) {
-            if (val instanceof THREE.Texture && val.userData?.['sharedProcedural'] !== true) val.dispose();
-          }
-          m.dispose();
-        }
-      }
-    }
-  });
+  if (lightingMood && lightingMood !== 'custom') {
+    const mood = getRuntimeLightingMood(lightingMood);
+    merged = {
+      ...merged,
+      keyHex: blendHex(merged.keyHex, mood.keyTintHex, 0.35),
+      keyIntensity: Math.max(0.2, merged.keyIntensity * mood.keyIntensityScale),
+      hemiSkyHex: blendHex(merged.hemiSkyHex, mood.hemiTintHex, 0.35),
+      hemiIntensity: Math.max(0.15, merged.hemiIntensity * mood.hemiIntensityScale),
+      rimHex: blendHex(merged.rimHex, mood.rimTintHex, 0.35),
+      rimIntensity: Math.max(0.1, merged.rimIntensity * mood.rimIntensityScale),
+      fogHex: blendHex(merged.fogHex, mood.fogTintHex, 0.35),
+      fogDensity: Math.max(0.0005, merged.fogDensity * mood.fogDensityScale),
+      exposure: clamp(merged.exposure + mood.exposureDelta, 0.6, 1.5),
+      bloomStrength: clamp(merged.bloomStrength, 0, 0.26),
+      bloomThreshold: clamp(merged.bloomThreshold, 0.88, 1.0),
+    };
+  }
+  return merged;
 }
 
 function buildAtmosphericSkyDome(cfg: Preset3DConfig): THREE.Mesh {
@@ -197,20 +207,20 @@ function buildAtmosphericSkyDome(cfg: Preset3DConfig): THREE.Mesh {
 function buildStarfield(count: number, opacity: number, seed: number): THREE.Points {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
-  const rng = { s: seed };
+  const rand = createMulberry32(seed);
   const c = new THREE.Color();
   const palette = [0xe0f2fe, 0xfff7ed, 0x93c5fd, 0xfde68a, 0xc4b5fd] as const;
 
   for (let i = 0; i < count; i++) {
-    const u = nextDeterministic(rng) * 2 - 1;
-    const theta = nextDeterministic(rng) * Math.PI * 2;
-    const r = 250 + nextDeterministic(rng) * 140;
+    const u = rand() * 2 - 1;
+    const theta = rand() * Math.PI * 2;
+    const r = 250 + rand() * 140;
     const s = Math.sqrt(Math.max(0, 1 - u * u));
     positions[i * 3] = r * s * Math.cos(theta);
     positions[i * 3 + 1] = Math.abs(r * u) * 0.85 + 6;
     positions[i * 3 + 2] = r * s * Math.sin(theta);
 
-    c.setHex(palette[i % palette.length] ?? 0xffffff).multiplyScalar(0.55 + nextDeterministic(rng) * 0.6);
+    c.setHex(palette[i % palette.length] ?? 0xffffff).multiplyScalar(0.55 + rand() * 0.6);
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
@@ -247,7 +257,7 @@ function buildParallaxHorizon(cfg: Preset3DConfig, seed: number): THREE.Group {
     ridgeGeo.computeVertexNormals();
   }
   const ridgeMat = bakeProceduralPbrMaterial('weathered-basalt', {
-    colorHex: cfg.horizonHexAccent, accentHex: cfg.horizonHex, repeat: 12, resolution: 128, seed: seed + 19,
+    colorHex: cfg.horizonHexAccent, accentHex: cfg.horizonHex, repeat: 12, resolution: 128, seed: seed + 19, nearestFilter: cfg.nearestFilter,
   });
   ridgeMat.side = THREE.BackSide;
   const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
@@ -303,7 +313,7 @@ function buildTexturedTerrainFloor(cfg: Preset3DConfig, seed: number): THREE.Mes
   }
 
   const mat = bakeProceduralPbrMaterial(cfg.groundKind, {
-    colorHex: cfg.groundBaseHex, accentHex: cfg.groundAccentHex, repeat: cfg.groundRepeat, resolution: 256, seed: seed + 401, normalScale: 0.9,
+    colorHex: cfg.groundBaseHex, accentHex: cfg.groundAccentHex, repeat: cfg.groundRepeat, resolution: 256, seed: seed + 401, normalScale: 0.9, nearestFilter: cfg.nearestFilter,
   });
   const ground = new THREE.Mesh(geo, mat);
   ground.position.y = cfg.groundY;
@@ -363,8 +373,7 @@ export function applyPreset3D(
 ): Preset3DConfig {
   const existing = scene.getObjectByName(PRESET_RIG_NAME);
   if (existing) {
-    scene.remove(existing);
-    disposeRig(existing);
+    disposeObject3D(existing);
   }
 
   const baseCfg = PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
@@ -413,12 +422,18 @@ export function applyArtStyle3D(
   opts?: ApplyPreset3DOptions,
 ): Preset3DConfig {
   const recipe = getArtStyleRecipe(artStyle);
-  const artCfg = getPreset3DConfigForArtStyle(artStyle);
-  const overrides: Partial<Preset3DConfig> = opts?.overrides
-    ? { ...artCfg, ...opts.overrides }
+  const artCfg = getPreset3DConfigForArtStyle(artStyle, opts?.lightingMood);
+  const mergedOverrides: Partial<Preset3DConfig> = opts?.overrides
+    ? {
+        ...artCfg,
+        ...opts.overrides,
+        bloomStrength: clamp(opts.overrides.bloomStrength ?? artCfg.bloomStrength, 0, 0.26),
+        bloomThreshold: clamp(opts.overrides.bloomThreshold ?? artCfg.bloomThreshold, 0.88, 1.0),
+        ...(recipe.pixelArt && opts.overrides.nearestFilter === undefined ? { nearestFilter: true } : {}),
+      }
     : artCfg;
   return applyPreset3D(scene, recipe.basePreset, {
     ...opts,
-    overrides,
+    overrides: mergedOverrides,
   });
 }

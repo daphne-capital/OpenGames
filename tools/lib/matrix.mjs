@@ -1,7 +1,7 @@
 /**
- * CLI wrapper around the Universal Composable Game Matrix (`engine/core/matrix.ts`).
- * Re-exports canonical TS catalogs via Node 22 native type-stripping (zero duplication)
- * and builds tailored controls, how-to-play copy, DESIGN.md briefs, and CLI summaries.
+ * CLI wrapper around the Universal 16-Axis Composable Game Matrix (`engine/core/matrix.ts`).
+ * Re-exports canonical TS catalogs via Node 22 native type-stripping (zero duplication),
+ * defines single-source `MATRIX_AXIS_SPECS` metadata, and builds copy, DESIGN.md, and summaries.
  */
 
 export { ART_STYLE_IDS, ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
@@ -12,19 +12,74 @@ export {
 export {
   SETTING_IDS, LOOP_STYLE_IDS, AUDIO_STYLE_IDS, PHYSICS_MODEL_IDS, PLAYER_MODE_IDS,
   DIFFICULTY_CURVE_IDS, WORLD_GEN_IDS, HUD_STYLE_IDS, TONE_IDS,
+  LIGHTING_MOOD_IDS, META_PROGRESSION_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
   DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES, HUD_STYLE_RECIPES, TONE_RECIPES,
+  LIGHTING_MOOD_RECIPES, META_PROGRESSION_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
 
-import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
-import { CAMERA_STYLE_RECIPES, GENRE_RECIPES, PLAY_STYLE_RECIPES } from '../../engine/core/genre-catalog.ts';
+import { ART_STYLE_IDS, ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
 import {
-  AUDIO_STYLE_RECIPES, DIFFICULTY_CURVE_RECIPES, HUD_STYLE_RECIPES, LOOP_STYLE_RECIPES,
-  PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES, SETTING_RECIPES, TONE_RECIPES, WORLD_GEN_RECIPES,
+  CAMERA_STYLE_IDS, CAMERA_STYLE_RECIPES, GENRE_IDS, GENRE_RECIPES,
+  PLAY_STYLE_IDS, PLAY_STYLE_RECIPES, VIEWPORT_ORIENTATIONS,
+} from '../../engine/core/genre-catalog.ts';
+import {
+  AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES, DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES,
+  HUD_STYLE_IDS, HUD_STYLE_RECIPES, LIGHTING_MOOD_IDS, LIGHTING_MOOD_RECIPES,
+  LOOP_STYLE_IDS, LOOP_STYLE_RECIPES, META_PROGRESSION_IDS, META_PROGRESSION_RECIPES,
+  PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
+  SETTING_IDS, SETTING_RECIPES, TONE_IDS, TONE_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
+
+/** Single-source descriptors for all composable matrix CLI flags, blueprint keys, and game.json fields. */
+export const MATRIX_AXIS_SPECS = Object.freeze([
+  Object.freeze({ optKey: 'art', cliKey: 'art', flag: '--art', bpKey: 'art', metaKey: 'artStyle', allowed: ART_STYLE_IDS, code: 'INVALID_ART_STYLE' }),
+  Object.freeze({ optKey: 'genreId', cliKey: 'genre-id', flag: '--genre-id', bpKey: 'genre', metaKey: 'genreId', allowed: GENRE_IDS, code: 'INVALID_GENRE_ID' }),
+  Object.freeze({ optKey: 'play', cliKey: 'play', flag: '--play', bpKey: 'play', metaKey: 'playStyle', allowed: PLAY_STYLE_IDS, code: 'INVALID_PLAY_STYLE' }),
+  Object.freeze({ optKey: 'camera', cliKey: 'camera', flag: '--camera', bpKey: 'camera', metaKey: 'cameraStyle', allowed: CAMERA_STYLE_IDS, code: 'INVALID_CAMERA_STYLE' }),
+  Object.freeze({ optKey: 'setting', cliKey: 'setting', flag: '--setting', bpKey: 'setting', metaKey: 'setting', allowed: SETTING_IDS, code: 'INVALID_SETTING' }),
+  Object.freeze({ optKey: 'loop', cliKey: 'loop', flag: '--loop', bpKey: 'loop', metaKey: 'loopStyle', allowed: LOOP_STYLE_IDS, code: 'INVALID_LOOP_STYLE' }),
+  Object.freeze({ optKey: 'audio', cliKey: 'audio', flag: '--audio', bpKey: 'audio', metaKey: 'audioStyle', allowed: AUDIO_STYLE_IDS, code: 'INVALID_AUDIO_STYLE' }),
+  Object.freeze({ optKey: 'physics', cliKey: 'physics', flag: '--physics', bpKey: 'physics', metaKey: 'physicsModel', allowed: PHYSICS_MODEL_IDS, code: 'INVALID_PHYSICS_MODEL' }),
+  Object.freeze({ optKey: 'players', cliKey: 'players', flag: '--players', bpKey: 'players', metaKey: 'playerMode', allowed: PLAYER_MODE_IDS, code: 'INVALID_PLAYER_MODE' }),
+  Object.freeze({ optKey: 'difficulty', cliKey: 'difficulty', flag: '--difficulty', bpKey: 'difficulty', metaKey: 'difficultyCurve', allowed: DIFFICULTY_CURVE_IDS, code: 'INVALID_DIFFICULTY' }),
+  Object.freeze({ optKey: 'worldGen', cliKey: 'world-gen', flag: '--world-gen', bpKey: 'worldGen', metaKey: 'worldGen', allowed: WORLD_GEN_IDS, code: 'INVALID_WORLD_GEN' }),
+  Object.freeze({ optKey: 'hudStyle', cliKey: 'hud-style', flag: '--hud-style', bpKey: 'hudStyle', metaKey: 'hudStyle', allowed: HUD_STYLE_IDS, code: 'INVALID_HUD_STYLE' }),
+  Object.freeze({ optKey: 'tone', cliKey: 'tone', flag: '--tone', bpKey: 'tone', metaKey: 'tone', allowed: TONE_IDS, code: 'INVALID_TONE' }),
+  Object.freeze({ optKey: 'lighting', cliKey: 'lighting', flag: '--lighting', bpKey: 'lightingMood', metaKey: 'lightingMood', allowed: LIGHTING_MOOD_IDS, code: 'INVALID_LIGHTING_MOOD' }),
+  Object.freeze({ optKey: 'metaProg', cliKey: 'meta-prog', flag: '--meta-prog', bpKey: 'metaProgression', metaKey: 'metaProgression', allowed: META_PROGRESSION_IDS, code: 'INVALID_META_PROGRESSION' }),
+  Object.freeze({ optKey: 'orientation', cliKey: 'orientation', flag: '--orientation', bpKey: 'orientation', metaKey: null, allowed: VIEWPORT_ORIENTATIONS, code: 'INVALID_ORIENTATION' }),
+]);
+
+const EXTRA_META_KEYS = Object.freeze(['genreProfile', 'viewport']);
+
+/** Pick all 16-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
+export function pickMatrixMeta(obj, { includeNull = false } = {}) {
+  const src = obj ?? {};
+  const out = {};
+  for (const spec of MATRIX_AXIS_SPECS) {
+    if (!spec.metaKey) continue;
+    if (src[spec.metaKey] !== undefined) out[spec.metaKey] = src[spec.metaKey];
+    else if (includeNull) out[spec.metaKey] = null;
+  }
+  for (const k of EXTRA_META_KEYS) {
+    if (src[k] !== undefined) out[k] = src[k];
+    else if (includeNull) out[k] = null;
+  }
+  return out;
+}
+
+/** Map a `ComposedGameBlueprint` into its canonical `game.json` / `GameMeta` matrix field record. */
+export function blueprintToMatrixMeta(bp) {
+  const out = { genreProfile: bp.genreProfile };
+  for (const spec of MATRIX_AXIS_SPECS) {
+    if (spec.metaKey) out[spec.metaKey] = bp[spec.bpKey];
+  }
+  return out;
+}
 
 // Compact [3 howToPlay steps (25-180 chars each), primary controls] per PlayStyleId
 const PLAY_COPY = {
@@ -93,6 +148,31 @@ const PLAY_COPY = {
     'Test your build under live physics, observe weak points, and iterate quickly.',
     'Solve each mechanical challenge cleanly or experiment freely to trigger chain reactions.',
   ], [['Grab / Place', 'Left Click Drag / Touch Drag'], ['Rotate / Trigger', 'R / Space / Right Click']]],
+  'one-button-timing': [[
+    'Watch visual wind-ups and rhythm cues closely, then strike on the exact sweet spot.',
+    'Chain accurate one-button timing streaks to build momentum and unlock bonus multipliers.',
+    'Adapt cleanly as tempo and hazard patterns escalate through each challenge stage.',
+  ], [['Primary Timing', 'Space / Left Click / Tap / Gamepad A']]],
+  'grid-step-turn': [[
+    'Step tile by tile through dungeon corridors while rotating cleanly to inspect corners.',
+    'Watch telegraphed monster intents on adjacent tiles before striking, guarding, or retreating.',
+    'Map each floor, collect keys and supplies, and descend deeper into tougher strata.',
+  ], [['Step / Strafe', 'W/S / A/D / Arrow Keys'], ['Turn Left / Right', 'Q / E'], ['Attack / Interact', 'Space / Left Click']]],
+  'reticle-rail': [[
+    'Track incoming waves along the flight corridor and sweep your targeting reticle smoothly.',
+    'Lead fast targets and trigger lock-on bursts before telegraphed enemy volleys fire.',
+    'Maintain combo accuracy across escalating sectors to defeat each corridor boss.',
+  ], [['Aim Reticle', 'Mouse / Touch Drag / Left Stick'], ['Fire / Lock-On', 'Left Click / Space / Gamepad A']]],
+  'fighting-command': [[
+    'Control neutral spacing, read opponent wind-ups, and guard high-damage telegraphed strikes.',
+    'Link light, heavy, and special command inputs during recovery windows to extend combos.',
+    'Spend meter wisely on reversals and finishers to claim each round cleanly.',
+  ], [['Move / Guard', 'A/D / Left/Right Arrows / Left Stick'], ['Light / Heavy', 'J / K / Gamepad X/Y'], ['Special / Dash', 'L / Space / Shift']]],
+  'typing-text': [[
+    'Type target words or commands accurately as cues appear across the active playfield.',
+    'Maintain crisp spelling streaks to accelerate combos and clear priority threats first.',
+    'Keep calm under rising tempo to complete each chapter and record a high accuracy score.',
+  ], [['Type Input', 'Keyboard Letters'], ['Submit / Confirm', 'Enter / Space'], ['Backspace', 'Backspace']]],
   custom: [[
     'Interact with the playfield using pointer, keyboard, gamepad, or touch controls.',
     'Follow on-screen cues and telegraphs to build score and advance through each stage.',
@@ -138,87 +218,66 @@ const GENRE_HOWTO = {
   ],
 };
 
-function readAxes(bp) {
-  const ax = bp?.axes ?? bp ?? {};
-  return {
-    art: ax.art ?? 'custom',
-    genre: ax.genre ?? 'custom',
-    play: ax.play ?? 'custom',
-    camera: ax.camera ?? 'custom',
-    setting: ax.setting ?? 'custom',
-    loop: ax.loop ?? 'custom',
-    audio: ax.audio ?? 'custom',
-    physics: ax.physics ?? 'custom',
-    players: ax.players ?? 'custom',
-    difficulty: ax.difficulty ?? 'custom',
-    worldGen: ax.worldGen ?? 'custom',
-    hudStyle: ax.hudStyle ?? 'custom',
-    tone: ax.tone ?? 'custom',
-    mode: ax.mode ?? bp?.mode ?? '2d',
-    orientation: ax.orientation ?? bp?.orientation ?? bp?.viewport?.orientation ?? 'landscape',
-  };
-}
-
 /** Build tailored 3-step `howToPlay` (25-180 chars/step) and `controls` for a composed blueprint. */
-export function buildControlsAndHowTo(blueprint) {
-  const { play, genre } = readAxes(blueprint);
+export function buildControlsAndHowTo(bp) {
+  const play = bp?.play ?? 'custom';
+  const genre = bp?.genre ?? 'custom';
   const [defaultSteps, rawControls] = PLAY_COPY[play] ?? PLAY_COPY.custom;
   const controls = rawControls.map(([action, keys]) => ({ action, keys }));
   controls.push({ action: 'Pause', keys: 'Escape / P' });
   return { howToPlay: (GENRE_HOWTO[genre] ?? defaultSteps).slice(), controls };
 }
 
-/** Generate a rich `DESIGN.md` brief with the 14-Axis Matrix, craft targets, primitives, and playbook. */
-export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint }) {
-  const ax = readAxes(blueprint);
-  const artR = blueprint?.recipes?.art ?? blueprint?.artRecipe ?? ART_STYLE_RECIPES[ax.art] ?? ART_STYLE_RECIPES.custom;
-  const genR = blueprint?.recipes?.genre ?? GENRE_RECIPES[ax.genre] ?? GENRE_RECIPES.custom;
-  const playR = blueprint?.recipes?.play ?? PLAY_STYLE_RECIPES[ax.play] ?? PLAY_STYLE_RECIPES.custom;
-  const camR = blueprint?.recipes?.camera ?? CAMERA_STYLE_RECIPES[ax.camera] ?? CAMERA_STYLE_RECIPES.custom;
-  const setR = blueprint?.recipes?.setting ?? SETTING_RECIPES[ax.setting] ?? SETTING_RECIPES.custom;
-  const loopR = blueprint?.recipes?.loop ?? LOOP_STYLE_RECIPES[ax.loop] ?? LOOP_STYLE_RECIPES.custom;
-  const audR = blueprint?.recipes?.audio ?? AUDIO_STYLE_RECIPES[ax.audio] ?? AUDIO_STYLE_RECIPES.custom;
-  const phyR = blueprint?.recipes?.physics ?? PHYSICS_MODEL_RECIPES[ax.physics] ?? PHYSICS_MODEL_RECIPES.custom;
-  const plyR = blueprint?.recipes?.players ?? PLAYER_MODE_RECIPES[ax.players] ?? PLAYER_MODE_RECIPES.custom;
-  const difR = blueprint?.recipes?.difficulty ?? DIFFICULTY_CURVE_RECIPES[ax.difficulty] ?? DIFFICULTY_CURVE_RECIPES.custom;
-  const wgnR = blueprint?.recipes?.worldGen ?? WORLD_GEN_RECIPES[ax.worldGen] ?? WORLD_GEN_RECIPES.custom;
-  const hudR = blueprint?.recipes?.hudStyle ?? HUD_STYLE_RECIPES[ax.hudStyle] ?? HUD_STYLE_RECIPES.custom;
-  const tonR = blueprint?.recipes?.tone ?? TONE_RECIPES[ax.tone] ?? TONE_RECIPES.custom;
-  const craft = blueprint?.craftTargets ?? {
-    minFocalPx: genR.minFocalPx, minDepthLayers: genR.minDepthLayers,
-    bloomStrength: artR.bloomStrength, bloomThreshold: artR.bloomThreshold, pixelArt: artR.pixelArt,
-  };
-  const vp = blueprint?.viewport ?? { width: 1280, height: 720, orientation: ax.orientation };
-  const primitives = blueprint?.enginePrimitives ?? genR.enginePrimitives;
-  const playbook = blueprint?.playbook ?? genR.playbook;
-  const { controls } = buildControlsAndHowTo(blueprint);
+/** Generate a rich `DESIGN.md` brief with the 16-Axis Matrix, craft targets, primitives, and playbook. */
+export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint: bp }) {
+  const r = bp?.recipes ?? {};
+  const artR = r.art ?? ART_STYLE_RECIPES[bp.art] ?? ART_STYLE_RECIPES.custom;
+  const genR = r.genre ?? GENRE_RECIPES[bp.genre] ?? GENRE_RECIPES.custom;
+  const playR = r.play ?? PLAY_STYLE_RECIPES[bp.play] ?? PLAY_STYLE_RECIPES.custom;
+  const camR = r.camera ?? CAMERA_STYLE_RECIPES[bp.camera] ?? CAMERA_STYLE_RECIPES.custom;
+  const setR = r.setting ?? SETTING_RECIPES[bp.setting] ?? SETTING_RECIPES.custom;
+  const loopR = r.loop ?? LOOP_STYLE_RECIPES[bp.loop] ?? LOOP_STYLE_RECIPES.custom;
+  const audR = r.audio ?? AUDIO_STYLE_RECIPES[bp.audio] ?? AUDIO_STYLE_RECIPES.custom;
+  const phyR = r.physics ?? PHYSICS_MODEL_RECIPES[bp.physics] ?? PHYSICS_MODEL_RECIPES.custom;
+  const plyR = r.players ?? PLAYER_MODE_RECIPES[bp.players] ?? PLAYER_MODE_RECIPES.custom;
+  const difR = r.difficulty ?? DIFFICULTY_CURVE_RECIPES[bp.difficulty] ?? DIFFICULTY_CURVE_RECIPES.custom;
+  const wgnR = r.worldGen ?? WORLD_GEN_RECIPES[bp.worldGen] ?? WORLD_GEN_RECIPES.custom;
+  const hudR = r.hudStyle ?? HUD_STYLE_RECIPES[bp.hudStyle] ?? HUD_STYLE_RECIPES.custom;
+  const tonR = r.tone ?? TONE_RECIPES[bp.tone] ?? TONE_RECIPES.custom;
+  const litR = r.lightingMood ?? LIGHTING_MOOD_RECIPES[bp.lightingMood] ?? LIGHTING_MOOD_RECIPES.custom;
+  const metR = r.metaProgression ?? META_PROGRESSION_RECIPES[bp.metaProgression] ?? META_PROGRESSION_RECIPES.custom;
+  const craft = bp.craftTargets;
+  const vp = bp.viewport;
+  const { controls } = buildControlsAndHowTo(bp);
   const chk = (a, b) => (a === b ? 'x' : ' ');
   return [
     `# ${title} (\`${slug}\`) — Game Design Brief`, '',
     '## 1. Identity & Gameplay Hook',
-    `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${playbook}\``,
+    `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${bp.playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 14-Axis Composable Universal Matrix',
+    '## 2. 16-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
-    `| **1. Art Style** | \`${ax.art}\` | ${artR.label} (preset \`${blueprint?.preset ?? artR.basePreset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
-    `| **2. Genre** | \`${ax.genre}\` | ${blueprint?.genreLabel ?? genR.label} (profile \`${blueprint?.genreProfile ?? genR.genreProfile}\`) |`,
-    `| **3. Play Style** | \`${ax.play}\` | ${playR.label} (touch \`${blueprint?.touchLayout ?? playR.touchLayout}\`, tick \`${blueprint?.tickRate ?? playR.defaultTickRate}Hz\`) |`,
-    `| **4. Camera** | \`${ax.camera}\` | ${camR.label} (world plane \`${camR.worldPlane}\`) |`,
-    `| **5. Renderer & Viewport** | \`${ax.mode}\` | ${vp.width}x${vp.height} (\`${ax.orientation}\`) |`,
-    `| **6. Setting / Universe** | \`${ax.setting}\` | ${setR.label} — props: ${setR.propVocabulary.join(', ')} (${setR.lightingCue}) |`,
-    `| **7. Progression Loop** | \`${ax.loop}\` | ${loopR.label} — ${loopR.winCondition} (${loopR.escalationCue}) |`,
-    `| **8. Audio Soundscape** | \`${ax.audio}\` | ${audR.label} (music \`${blueprint?.musicMood ?? audR.musicMood}\`, ${audR.bpm} BPM, SFX: ${audR.sfxPalette.join(', ')}) |`,
-    `| **9. Physics / Sim Model** | \`${ax.physics}\` | ${phyR.label} (${phyR.primitives.join(', ')}) |`,
-    `| **10. Player Structure** | \`${ax.players}\` | ${plyR.label} — ${plyR.botRole} |`,
-    `| **11. Difficulty Curve** | \`${ax.difficulty}\` | ${difR.label} (telegraph \`>= ${difR.telegraphMinSec}s\`, hurtbox \`${difR.hurtboxScale}x\`, undo \`${difR.allowUndo}\`) — ${difR.pacingNote} |`,
-    `| **12. World Structure** | \`${ax.worldGen}\` | ${wgnR.label} — ${wgnR.structureNote} |`,
-    `| **13. HUD & UI Style** | \`${ax.hudStyle}\` | ${hudR.label} — ${hudR.layoutCue} (${hudR.borderTreatment}) |`,
-    `| **14. Narrative Tone** | \`${ax.tone}\` | ${tonR.label} (juice \`${tonR.juiceScale}x\`) — ${tonR.copyVoice} |`, '',
+    `| **1. Art Style** | \`${bp.art}\` | ${artR.label} (preset \`${bp.preset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
+    `| **2. Genre** | \`${bp.genre}\` | ${bp.genreLabel} (profile \`${bp.genreProfile}\`) |`,
+    `| **3. Play Style** | \`${bp.play}\` | ${playR.label} (touch \`${bp.touchLayout}\`, tick \`${bp.tickRate}Hz\`) |`,
+    `| **4. Camera** | \`${bp.camera}\` | ${camR.label} (world plane \`${camR.worldPlane}\`) |`,
+    `| **5. Renderer & Viewport** | \`${bp.mode}\` | ${vp.width}x${vp.height} (\`${bp.orientation}\`) |`,
+    `| **6. Setting / Universe** | \`${bp.setting}\` | ${setR.label} — props: ${setR.propVocabulary.join(', ')} (${setR.lightingCue}) |`,
+    `| **7. Progression Loop** | \`${bp.loop}\` | ${loopR.label} — ${loopR.winCondition} (${loopR.escalationCue}) |`,
+    `| **8. Audio Soundscape** | \`${bp.audio}\` | ${audR.label} (music \`${bp.musicMood}\`, ${audR.bpm} BPM, SFX: ${audR.sfxPalette.join(', ')}) |`,
+    `| **9. Physics / Sim Model** | \`${bp.physics}\` | ${phyR.label} (${phyR.primitives.join(', ')}) |`,
+    `| **10. Player Structure** | \`${bp.players}\` | ${plyR.label} — ${plyR.botRole} |`,
+    `| **11. Difficulty Curve** | \`${bp.difficulty}\` | ${difR.label} (telegraph \`>= ${difR.telegraphMinSec}s\`, hurtbox \`${difR.hurtboxScale}x\`, undo \`${difR.allowUndo}\`) — ${difR.pacingNote} |`,
+    `| **12. World Structure** | \`${bp.worldGen}\` | ${wgnR.label} — ${wgnR.structureNote} |`,
+    `| **13. HUD & UI Style** | \`${bp.hudStyle}\` | ${hudR.label} — ${hudR.layoutCue} (${hudR.borderTreatment}) |`,
+    `| **14. Narrative Tone** | \`${bp.tone}\` | ${tonR.label} (juice \`${tonR.juiceScale}x\`) — ${tonR.copyVoice} |`,
+    `| **15. Lighting Mood** | \`${bp.lightingMood}\` | ${litR.label} (exposure \`${litR.exposureScale}x\`, contrast \`${litR.contrastScale}x\`, fog \`${litR.fogDensityScale}x\`) |`,
+    `| **16. Meta-Progression** | \`${bp.metaProgression}\` | ${metR.label} (save \`${metR.usesSaveStore}\`, keys: ${metR.persistKeys.join(', ')}) — ${metR.replayHook} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
-    `- **Engine Primitives**: ${primitives.map((p) => `\`${p}\``).join(', ')}`, '',
+    `- **Engine Primitives**: ${bp.enginePrimitives.map((p) => `\`${p}\``).join(', ')}`, '',
     '## 4. Quality & Scope Checklists',
     `- [${chk(quality, 'prototype')}] **Prototype**: Playable core loop, deterministic state, basic HUD, passes \`audit.mjs\` + \`sim.mjs\`.`,
     `- [${chk(quality, 'polished')}] **Polished**: Bespoke \`mountHud\`, \`?scene=gallery\` proof, layered depth, juice & audio, 20-stage \`review.mjs\` + blind \`opengames-critic\`.`,
@@ -231,11 +290,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 14 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 16 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
   return [
-    'OpenGames Universal 14-Axis Game Matrix:',
+    'OpenGames Universal 16-Axis Game Matrix:',
     `  1. Art Styles (${axes.artStyles.length}): ${axes.artStyles.join(', ')}`,
     `  2. Genres (${axes.genres.length}): ${axes.genres.join(', ')}`,
     `  3. Play Styles (${axes.playStyles.length}): ${axes.playStyles.join(', ')}`,
@@ -250,5 +309,7 @@ export function formatMatrixSummary() {
     `  12. World Structures (${axes.worldGens.length}): ${axes.worldGens.join(', ')}`,
     `  13. HUD & UI Styles (${axes.hudStyles.length}): ${axes.hudStyles.join(', ')}`,
     `  14. Narrative Tones (${axes.tones.length}): ${axes.tones.join(', ')}`,
+    `  15. Lighting Moods (${axes.lightingMoods.length}): ${axes.lightingMoods.join(', ')}`,
+    `  16. Meta-Progressions (${axes.metaProgressions.length}): ${axes.metaProgressions.join(', ')}`,
   ].join('\n');
 }

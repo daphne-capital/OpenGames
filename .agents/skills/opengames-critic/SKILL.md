@@ -42,7 +42,7 @@ Verify that `node tools/review.mjs <slug> --json` generated and passed all 20 me
 
 ## 3. The 12-Point Automatic Rejection Rubric (Universal Craft Floor + Genre-Profile Adaptation)
 
-Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`), `meta.artStyle`, `meta.hudStyle`, and `meta.viewport` from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre- and medium-specific thresholds adapt cleanly to the game's art direction and mechanics.
+Read `meta.genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`), `meta.artStyle` (39 styles), `meta.hudStyle`, `meta.lightingMood`, `meta.metaProgression`, and `meta.viewport` from `review-packet.json` / `game.json` before grading. **The universal visual craft bar never lowers** (zero programmer-art placeholders, crisp typography, bespoke HUD, real progression, clean audio, art-staged title), while genre- and medium-specific thresholds adapt cleanly to the game's art direction and mechanics.
 
 Score **every** item `PASS` or `REJECT`. **A single `REJECT` on any of the 12 points makes the overall verdict `VERDICT: REJECT`.**
 
@@ -112,9 +112,9 @@ Return your review to the builder agent in this exact format:
 | # | Criterion | Grade (`PASS` / `REJECT`) | Specific Visual & Telemetry Observations |
 | :--- | :--- | :--- | :--- |
 | 1 | Zero Primitive Geometric Actors | `PASS/REJECT` | ... |
-| 2 | Tight HDR Bloom (`<= 6%` white, `thresh >= 0.88`, `str <= 0.26`) | `PASS/REJECT` | ... |
-| 3 | Hero Screen Scale (`>= 48px` / `>= 64-96px` action) | `PASS/REJECT` | ... |
-| 4 | 5-Layer Textured Depth & Contact Shadows | `PASS/REJECT` | ... |
+| 2 | Intentional Lighting & Bloom (`bloomStrength === 0` or `<= 6%` white, `thresh >= 0.88`, `str <= 0.26`) | `PASS/REJECT` | ... |
+| 3 | Focal / Hero Screen Scale (`>= 48px`, `>= 64-96px` action, or `focalSubjectSizePx >= 36px` non-avatar) | `PASS/REJECT` | ... |
+| 4 | Layered Textured Depth (`>= 5` layers action/3D, `>= 3` non-avatar) & Contact Shadows | `PASS/REJECT` | ... |
 | 5 | Bespoke World-Themed `mountHud` | `PASS/REJECT` | ... |
 | 6 | Hostile vs. Hero/Pickup Color & Shape Hierarchy | `PASS/REJECT` | ... |
 | 7 | `>= 14px` Crisp Unclipped Typography & i18n | `PASS/REJECT` | ... |

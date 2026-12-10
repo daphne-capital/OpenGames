@@ -18,9 +18,10 @@ import { scaffoldNewGame } from './new-game.mjs';
 import { buildGame } from './build.mjs';
 
 const CASES = [
-  { slug: 'smoke-2d', opts: { genreId: 'action-survivor', art: 'neon-cyber', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic' } },
-  { slug: 'smoke-canvas2d', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'cozy-wholesome' } },
-  { slug: 'smoke-3d', opts: { genreId: 'flight-space-sim', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense' } },
+  { slug: 'smoke-2d', opts: { genreId: 'action-survivor', art: 'neon-cyber', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'meta-currency-shop' } },
+  { slug: 'smoke-canvas2d', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'cozy-wholesome', lighting: 'candlelit-warm', metaProg: 'unlock-codex' } },
+  { slug: 'smoke-3d', opts: { genreId: 'flight-space-sim', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'score-only' } },
+  { slug: 'smoke-blank', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery' } },
 ];
 
 export async function runBrowserE2ESmoke(opts = {}) {

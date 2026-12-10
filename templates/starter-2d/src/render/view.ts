@@ -1,7 +1,7 @@
 import { clamp, getArtStyleRecipe, type GameMeta, type RenderFrameContext } from '@engine';
-import { createStage2D, type Stage2D, type Texture2DHandle } from '@engine/2d';
+import { createStage2D, hexToCss, type Stage2D, type Texture2DHandle } from '@engine/2d';
 import { WORLD_H, WORLD_W, type Starter2DEvent, type StarterWorld2D } from '../sim/world.ts';
-import { accentCss, bakeEnergyCoreAtlas, drawArticulatedDrone, drawArticulatedHero } from './sprites.ts';
+import { bakeEnergyCoreAtlas, drawArticulatedDrone, drawArticulatedHero } from './sprites.ts';
 
 export interface StarterRenderer2D {
   readonly stage: Stage2D;
@@ -96,7 +96,7 @@ export function renderStarter2D(
   for (const ev of events) {
     if (ev.kind === 'pickup') {
       stage.particles.burst('pickup', ev.x, ev.y, { color: pal.pickupCyan });
-      stage.text.spawnPopup(ev.x, ev.y - 18, `+${ev.points}`, accentCss(pal));
+      stage.text.spawnPopup(ev.x, ev.y - 18, `+${ev.points}`, hexToCss(pal.pickupGold));
       frame.juice.squash('player', 1.18, 0.86, 120);
     } else if (ev.kind === 'hit') {
       stage.particles.burst('explosion', ev.x, ev.y, { color: pal.enemy });
@@ -159,7 +159,7 @@ export function renderStarter2D(
     }
   }
 
-  // Layer 2: Soft elliptical ground contact shadows
+  // Layer 3: Soft elliptical ground contact shadows
   stage.markLayer();
   const showHero = w.galleryFocus === null || w.galleryFocus === 'all' || w.galleryFocus === 'hero';
   for (const o of w.orbs) {
@@ -183,7 +183,7 @@ export function renderStarter2D(
     });
   }
 
-  // Layer 3: Animated baked sprite-sheet energy cores
+  // Layer 4: Animated baked sprite-sheet energy cores
   stage.markLayer();
   const frameIdx = Math.floor(frame.time * 8) % 4;
   const u0 = frameIdx * 0.25;
@@ -202,7 +202,7 @@ export function renderStarter2D(
     });
   }
 
-  // Layer 4: Multi-part articulated drones and Exo-Runner hero
+  // Layer 5: Multi-part articulated drones and Exo-Runner hero
   stage.markLayer();
   for (const d of w.drones) {
     drawArticulatedDrone(stage, d, pal);

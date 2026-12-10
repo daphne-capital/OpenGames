@@ -12,16 +12,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ROOT,
   GAMES_DIR,
   resolveGame,
   readGameJson,
   logProgress,
+  walkFiles,
+  toRelPath,
+  countLines,
   parseArgs,
   emitResult,
   failResult,
   isMainModule,
 } from './lib/cli.mjs';
+import { pickMatrixMeta } from './lib/matrix.mjs';
 import { launchSession, openPage, sleep } from './lib/browser-harness.mjs';
 import { checkProgressionArc, checkSteppedPlay, primaryViewportForMeta } from './lib/check-stages.mjs';
 import { buildGame } from './build.mjs';
@@ -30,19 +33,16 @@ import { checkGame } from './check.mjs';
 import { runGameSim } from './sim.mjs';
 
 export const FORBIDDEN_REVIEW_WORDS = Object.freeze([
-  'TODO',
-  'placeholder',
-  'gacha',
-  'lootbox',
-  'vip',
-  'buy gems',
-  'gem shop',
+  'TODO', 'placeholder', 'gacha', 'lootbox', 'vip', 'buy gems', 'gem shop',
 ]);
 
 const FORBIDDEN_PATTERNS = [
   /\b(TODO|placeholder|gacha|lootbox|vip)\b/gi,
   /\b(?:buy|purchase|shop|pack|bundle|vip|free)\s+(?:\w+\s+){0,2}(gems)\b|\b(gem\s+shop)\b/gi,
 ];
+
+const SRC_LOC_EXT = /\.(?:ts|tsx|mts|js|mjs|css|glsl|wgsl)$/i;
+const SCAN_EXT = /\.(?:ts|tsx|mts|js|mjs|css|html|json)$/i;
 
 /** Compute total & non-blank LOC grouped by top-level folder under `games/<slug>/src/`. */
 export function computeSrcLocByFolder(srcDir) {
@@ -52,34 +52,23 @@ export function computeSrcLocByFolder(srcDir) {
   let totalLoc = 0;
   let totalNonEmptyLoc = 0;
 
-  const walk = (dir) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-        continue;
-      }
-      if (!/\.(?:ts|tsx|mts|js|mjs|css|glsl|wgsl)$/i.test(entry.name)) continue;
-      const rel = path.relative(srcDir, full).replace(/\\/g, '/');
-      const parts = rel.split('/');
-      const bucket = parts.length > 1 ? parts[0] : 'root';
-      const raw = fs.readFileSync(full, 'utf8');
-      const lines = raw.split(/\r?\n/);
-      const loc = lines.length > 1 && lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
-      const nonEmpty = lines.filter((l) => l.trim().length > 0).length;
+  for (const full of walkFiles(srcDir, (_p, name) => SRC_LOC_EXT.test(name))) {
+    const rel = path.relative(srcDir, full).replace(/\\/g, '/');
+    const parts = rel.split('/');
+    const bucket = parts.length > 1 ? parts[0] : 'root';
+    const raw = fs.readFileSync(full, 'utf8');
+    const loc = countLines(raw);
+    const nonEmpty = raw.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
 
-      byFolder[bucket] ??= { files: 0, loc: 0, nonEmptyLoc: 0 };
-      byFolder[bucket].files += 1;
-      byFolder[bucket].loc += loc;
-      byFolder[bucket].nonEmptyLoc += nonEmpty;
-      totalFiles += 1;
-      totalLoc += loc;
-      totalNonEmptyLoc += nonEmpty;
-    }
-  };
+    byFolder[bucket] ??= { files: 0, loc: 0, nonEmptyLoc: 0 };
+    byFolder[bucket].files += 1;
+    byFolder[bucket].loc += loc;
+    byFolder[bucket].nonEmptyLoc += nonEmpty;
+    totalFiles += 1;
+    totalLoc += loc;
+    totalNonEmptyLoc += nonEmpty;
+  }
 
-  walk(srcDir);
   return { totalFiles, totalLoc, totalNonEmptyLoc, byFolder };
 }
 
@@ -87,9 +76,13 @@ export function computeSrcLocByFolder(srcDir) {
 export function scanForbiddenWords(gameDir) {
   /** @type {{ word: string, file: string, line: number, snippet: string }[]} */
   const hits = [];
+  const files = [
+    path.join(gameDir, 'game.json'),
+    ...walkFiles(path.join(gameDir, 'src'), (_p, name) => SCAN_EXT.test(name)),
+  ];
 
-  const scanFile = (absFile) => {
-    if (!fs.existsSync(absFile)) return;
+  for (const absFile of files) {
+    if (!fs.existsSync(absFile)) continue;
     const rel = path.relative(gameDir, absFile).replace(/\\/g, '/');
     const lines = fs.readFileSync(absFile, 'utf8').split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
@@ -107,23 +100,12 @@ export function scanForbiddenWords(gameDir) {
         }
       }
     }
-  };
-
-  scanFile(path.join(gameDir, 'game.json'));
-  const walkSrc = (dir) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walkSrc(full);
-      else if (/\.(?:ts|tsx|mts|js|mjs|css|html|json)$/i.test(entry.name)) scanFile(full);
-    }
-  };
-  walkSrc(path.join(gameDir, 'src'));
+  }
   return hits;
 }
 
 function toRel(absPath) {
-  const rel = path.relative(ROOT, absPath).replace(/\\/g, '/');
+  const rel = toRelPath(absPath);
   return rel.startsWith('..') ? absPath : rel;
 }
 
@@ -153,13 +135,9 @@ async function captureReviewStop(session, relDist, outPngPath, query, stepSec, s
     const visualMetrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
     const snapshot = await d.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
     return {
-      file: toRel(outPngPath),
-      stats,
-      visualMetrics,
-      mode: snapshot?.mode ?? null,
-      score: snapshot?.score ?? null,
-      wave: snapshot?.wave ?? null,
-      level: snapshot?.level ?? null,
+      file: toRel(outPngPath), stats, visualMetrics,
+      mode: snapshot?.mode ?? null, score: snapshot?.score ?? null,
+      wave: snapshot?.wave ?? null, level: snapshot?.level ?? null,
       errors: [...d.errors],
     };
   } finally {
@@ -199,11 +177,9 @@ export async function buildReviewPacket(slug, opts = {}) {
       gateReport = await checkGame(canonical, { gpu: opts.gpu, quiet: Boolean(opts.quiet), session });
       galleryReport = await captureGallery(canonical, { session });
     } else {
-      if (!fs.existsSync(distFile)) {
-        await buildGame(canonical, { dev: false, split: false });
-      }
+      if (!fs.existsSync(distFile)) await buildGame(canonical, { dev: false, split: false });
       if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
-        try { galleryReport = await captureGallery(canonical, { session }); } catch { /* captured below if possible */ }
+        try { galleryReport = await captureGallery(canonical, { session }); } catch { /* captured below */ }
       }
     }
 
@@ -214,13 +190,9 @@ export async function buildReviewPacket(slug, opts = {}) {
       const safeCode = String(code).replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'en';
       const outPng = path.join(reviewDir, `lang-${safeCode}.png`);
       langCaps[safeCode] = await captureReviewStop(
-        session,
-        relDist,
-        outPng,
+        session, relDist, outPng,
         `dev=1&auto=1&bot=1&manual=1&lang=${encodeURIComponent(safeCode)}`,
-        2.0,
-        1,
-        vp,
+        2.0, 1, vp,
       );
       langFiles[safeCode] = toRel(outPng);
     }
@@ -228,7 +200,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       await checkSteppedPlay(session, relDist, dir);
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'film-3min.png'))) {
-      try { await checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: meta?.genreProfile || '', viewport: vp }); } catch { /* captured when progression passes */ }
+      try { await checkProgressionArc(session, relDist, { gameDir: dir, genreProfile: meta?.genreProfile || '', viewport: vp }); } catch { /* optional */ }
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
       galleryReport = await captureGallery(canonical, { session });
@@ -237,24 +209,21 @@ export async function buildReviewPacket(slug, opts = {}) {
     await session.close();
   }
 
-  const srcGallery = path.join(dir, '.shots', 'gallery.png');
-  const dstGallery = path.join(reviewDir, 'gallery.png');
-  if (fs.existsSync(srcGallery)) fs.copyFileSync(srcGallery, dstGallery);
+  const copyShot = (name) => {
+    const src = path.join(dir, '.shots', name);
+    const dst = path.join(reviewDir, name);
+    if (!fs.existsSync(src)) return null;
+    fs.copyFileSync(src, dst);
+    return toRel(dst);
+  };
 
-  const srcSheet = path.join(dir, '.shots', 'contact-sheet.png');
-  const dstSheet = path.join(reviewDir, 'contact-sheet.png');
-  if (fs.existsSync(srcSheet)) fs.copyFileSync(srcSheet, dstSheet);
-
-  const srcFilm3Min = path.join(dir, '.shots', 'film-3min.png');
-  const dstFilm3Min = path.join(reviewDir, 'film-3min.png');
-  if (fs.existsSync(srcFilm3Min)) fs.copyFileSync(srcFilm3Min, dstFilm3Min);
+  const galleryShot = copyShot('gallery.png');
+  const contactShot = copyShot('contact-sheet.png');
+  const film3MinShot = copyShot('film-3min.png');
 
   const loc = computeSrcLocByFolder(path.join(dir, 'src'));
   const simSweep = await runGameSim(canonical, {
-    steps: Number(opts.steps || 1800),
-    seed: 100,
-    bot: true,
-    sweep: 15,
+    steps: Number(opts.steps || 1800), seed: 100, bot: true, sweep: 15,
   });
   const forbiddenWords = scanForbiddenWords(dir);
   const langErrors = Object.values(langCaps).flatMap((c) => c.errors ?? []);
@@ -271,17 +240,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       id: meta.id,
       title: meta.title,
       genre: meta.genre ?? null,
-      genreId: meta.genreId ?? null,
-      genreProfile: meta.genreProfile ?? null,
-      artStyle: meta.artStyle ?? null,
-      playStyle: meta.playStyle ?? null,
-      cameraStyle: meta.cameraStyle ?? null,
-      setting: meta.setting ?? null,
-      loopStyle: meta.loopStyle ?? null,
-      audioStyle: meta.audioStyle ?? null,
-      hudStyle: meta.hudStyle ?? null,
-      tone: meta.tone ?? null,
-      viewport: meta.viewport ?? null,
+      ...pickMatrixMeta(meta, { includeNull: true }),
       mode: meta.mode ?? null,
       quality: meta.quality ?? 'polished',
       target: meta.target ?? 'demo',
@@ -300,19 +259,12 @@ export async function buildReviewPacket(slug, opts = {}) {
       ? { distSha256: galleryReport.distSha256, uniqueColors: galleryReport.stats?.uniqueColors ?? null }
       : null,
     screenshots: {
-      title: toRel(titlePng),
-      busyPlay: toRel(busyPng),
-      langXx: langFiles.xx ?? null,
-      languages: langFiles,
-      gallery: fs.existsSync(dstGallery) ? toRel(dstGallery) : null,
-      contactSheet: fs.existsSync(dstSheet) ? toRel(dstSheet) : null,
-      film3Min: fs.existsSync(dstFilm3Min) ? toRel(dstFilm3Min) : null,
+      title: toRel(titlePng), busyPlay: toRel(busyPng),
+      langXx: langFiles.xx ?? null, languages: langFiles,
+      gallery: galleryShot, contactSheet: contactShot, film3Min: film3MinShot,
     },
     captures: {
-      title: titleCap,
-      busyPlay: busyCap,
-      langXx: langCaps.xx ?? null,
-      languages: langCaps,
+      title: titleCap, busyPlay: busyCap, langXx: langCaps.xx ?? null, languages: langCaps,
     },
     loc,
     botSweep15: simSweep.sweep,
@@ -361,6 +313,4 @@ async function main() {
   }
 }
 
-if (isMainModule(import.meta.url)) {
-  main();
-}
+if (isMainModule(import.meta.url)) main();

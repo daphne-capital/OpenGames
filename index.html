@@ -42,10 +42,8 @@
       --text-1: #cbd5e1;
       --text-2: #7c8fb5;
       --accent: #38bdf8;
-      --accent-2: #818cf8;
       --emerald: #34d399;
       --amber: #fbbf24;
-      --rose: #fb7185;
       --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
       --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -269,6 +267,7 @@
             <span class="tool-label">Scene</span>
             <input id="sceneInput" type="text" placeholder="scene id" style="width:86px;" />
             <button id="btnJumpScene" type="button">Jump</button>
+            <button id="btnGalleryScene" type="button" title="Jump to ?scene=gallery pedestal showcase">Gallery</button>
           </div>
 
           <div class="tool-group">
@@ -282,7 +281,7 @@
         <div id="stageWrap" class="stage-wrap">
           <div id="emptyStage" class="empty-state" style="display:none;">
             <h3 style="margin:0 0 8px 0;">No Games in Catalog Yet</h3>
-            <p style="color:var(--text-1);margin:0;">Compose any 2D, Canvas2D, or 3D cartridge from the 14-Axis Matrix:</p>
+            <p style="color:var(--text-1);margin:0;">Compose any 2D, Canvas2D, or 3D cartridge from the 16-Axis Matrix:</p>
             <code>node tools/new-game.mjs ash-citadel --from-prompt "dark gothic turn-based hex roguelike" --json</code>
           </div>
           <div id="iframeShell" class="iframe-shell" style="width:1280px;height:720px;display:none;">
@@ -321,6 +320,11 @@
           <div id="hudGrid" class="hud-grid"></div>
         </section>
 
+        <section id="metricsPanel" class="panel" style="display:none;">
+          <div class="panel-title"><span>VisualMetrics Craft Telemetry</span></div>
+          <div id="metricsGrid" class="hud-grid"></div>
+        </section>
+
         <section class="panel">
           <div class="panel-title">
             <span>renderToText() JSON Snapshot</span>
@@ -329,11 +333,11 @@
         </section>
 
         <section id="matrixPanel" class="panel" style="display:none;">
-          <div class="panel-title"><span>14-Axis Matrix Profile</span></div>
+          <div class="panel-title"><span>16-Axis Matrix Profile</span></div>
           <div id="matrixGrid" class="hud-grid"></div>
         </section>
 
-        <section id="guidePanel" class="panel">
+        <section id="guidePanel" class="panel" style="display:none;">
           <div class="panel-title"><span>How to Play &amp; Controls</span></div>
           <ol id="howToList" class="howto-list"></ol>
           <div id="controlsList" style="margin-top:8px;"></div>
@@ -384,17 +388,19 @@
       const safeModeFor = (m) => (VALID_MODES.has(m) ? m : 'custom');
 
       function filteredGames() {
-        const q = state.filterText.trim().toLowerCase();
+        const tokens = state.filterText.trim().toLowerCase().split(/\s+/).filter(Boolean);
         return state.games.filter((g) => {
           const mode = safeModeFor(g.mode);
           if (state.filterMode !== 'all' && mode !== state.filterMode) return false;
-          if (!q) return true;
+          if (tokens.length === 0) return true;
           const hay = [
             g.title, g.slug, mode, g.genre, g.genreId, g.genreProfile, g.artStyle, g.playStyle,
             g.cameraStyle, g.setting, g.loopStyle, g.audioStyle, g.physicsModel, g.playerMode,
-            g.difficultyCurve, g.worldGen, g.hudStyle, g.tone, g.preset, g.description,
+            g.difficultyCurve, g.worldGen, g.hudStyle, g.tone, g.lightingMood, g.metaProgression,
+            g.preset, g.musicMood, g.quality, g.target, g.stage, g.viewport && g.viewport.orientation,
+            g.description,
           ].filter(Boolean).join(' ').toLowerCase();
-          return hay.includes(q);
+          return tokens.every((tok) => hay.includes(tok));
         });
       }
 
@@ -454,7 +460,8 @@
         if (state.bot) { params.set('auto', '1'); params.set('bot', '1'); }
         if (state.god) params.set('god', '1');
         if (state.lang) params.set('lang', state.lang);
-        const seedVal = Number(el('seedInput').value);
+        const rawSeed = el('seedInput').value.trim();
+        const seedVal = rawSeed === '' ? NaN : Number(rawSeed);
         if (Number.isFinite(seedVal)) params.set('seed', String(seedVal));
         const sc = el('sceneInput').value.trim();
         if (sc) params.set('scene', sc);
@@ -499,12 +506,14 @@
           document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('active', b.dataset.vp === state.viewport));
         }
 
-        // Populate 14-Axis Matrix Profile inspector panel
+        // Populate 16-Axis Matrix Profile inspector panel
         const matrixEntries = [
+          ['Mode', game.mode], ['Profile', game.genreProfile],
           ['Art', game.artStyle], ['Genre', game.genreId], ['Play', game.playStyle], ['Camera', game.cameraStyle],
           ['Setting', game.setting], ['Loop', game.loopStyle], ['Audio', game.audioStyle], ['Physics', game.physicsModel],
           ['Players', game.playerMode], ['Difficulty', game.difficultyCurve], ['World Gen', game.worldGen],
-          ['HUD Style', game.hudStyle], ['Tone', game.tone], ['Orient', game.viewport && game.viewport.orientation],
+          ['HUD Style', game.hudStyle], ['Tone', game.tone], ['Lighting', game.lightingMood],
+          ['Meta-Prog', game.metaProgression], ['Orient', game.viewport && game.viewport.orientation],
         ].filter(([, v]) => Boolean(v));
         const mPanel = el('matrixPanel');
         const mGrid = el('matrixGrid');
@@ -523,17 +532,20 @@
           mPanel.style.display = 'none';
         }
 
-        // Populate How to Play & Controls
+        // Populate How to Play & Controls (hide panel when both are empty)
+        const steps = Array.isArray(game.howToPlay) ? game.howToPlay : [];
+        const ctrlItems = Array.isArray(game.controls) ? game.controls : [];
+        el('guidePanel').style.display = steps.length > 0 || ctrlItems.length > 0 ? '' : 'none';
         const howTo = el('howToList');
         howTo.innerHTML = '';
-        for (const step of game.howToPlay || []) {
+        for (const step of steps) {
           const li = document.createElement('li');
           li.textContent = step;
           howTo.appendChild(li);
         }
         const ctrls = el('controlsList');
         ctrls.innerHTML = '';
-        for (const c of game.controls || []) {
+        for (const c of ctrlItems) {
           const row = document.createElement('div');
           row.className = 'ctrl-row';
           const kStr = Array.isArray(c.keys) ? c.keys.join(' / ') : c.keys;
@@ -551,6 +563,7 @@
 
       function selectGame(slug, switchToWorkbench = true) {
         state.selectedSlug = slug;
+        el('sceneInput').value = '';
         const url = new URL(window.location.href);
         url.searchParams.set('game', slug);
         window.history.replaceState({}, '', url);
@@ -631,8 +644,23 @@
         }
       }
 
+      let lastHudKey = '';
+      let lastMetricsKey = '';
+      let lastJsonDump = '';
+
+      function renderKvGrid(grid, pairs) {
+        grid.innerHTML = '';
+        for (const [k, v] of pairs) {
+          const item = document.createElement('div');
+          item.className = 'kv';
+          item.innerHTML = `<div class="kv-k"></div><div class="kv-v"></div>`;
+          item.children[0].textContent = k;
+          item.children[1].textContent = String(v);
+          grid.appendChild(item);
+        }
+      }
+
       function renderHudEntries(snap) {
-        const grid = el('hudGrid');
         const pairs = [
           ['Mode', snap.mode],
           ['Score', snap.score],
@@ -646,15 +674,34 @@
         if (snap.hud && typeof snap.hud === 'object') {
           for (const [k, v] of Object.entries(snap.hud)) pairs.push([k, v]);
         }
-        grid.innerHTML = '';
-        for (const [k, v] of pairs) {
-          const item = document.createElement('div');
-          item.className = 'kv';
-          item.innerHTML = `<div class="kv-k"></div><div class="kv-v"></div>`;
-          item.children[0].textContent = k;
-          item.children[1].textContent = String(v);
-          grid.appendChild(item);
+        const key = JSON.stringify(pairs);
+        if (key === lastHudKey) return;
+        lastHudKey = key;
+        renderKvGrid(el('hudGrid'), pairs);
+      }
+
+      function renderVisualMetrics(vm) {
+        const panel = el('metricsPanel');
+        if (!vm || typeof vm !== 'object') {
+          panel.style.display = 'none';
+          lastMetricsKey = '';
+          return;
         }
+        panel.style.display = '';
+        const focalPx = Math.round(Math.max(Number(vm.heroScreenSizePx || 0), Number(vm.focalSubjectSizePx || 0)));
+        const bloom = Number(vm.bloomStrength || 0);
+        const pairs = [
+          ['Backend / Layers', `${vm.backend || '?'} · ${vm.depthLayers ?? 0}L`],
+          ['Focal Scale', `${focalPx}px`],
+          ['Bloom', bloom <= 0.001 ? '0 (off)' : `${bloom.toFixed(2)} @ ${Number(vm.bloomThreshold || 0).toFixed(2)}`],
+          ['Textures / Parts', `${vm.boundTextures ?? 0} tex · ${vm.litMaterialsOrSubparts ?? 0}`],
+          ['HUD / Raw Prims', `${vm.bespokeHudMounted ? 'Bespoke' : 'Generic'} · ${vm.rawPrimitiveActors ?? 0} raw`],
+          ['Tris / Grid', `${vm.trianglesOrInstances ?? 0} · ${vm.debugGridActive ? 'GRID!' : 'clean'}`],
+        ];
+        const key = JSON.stringify(pairs);
+        if (key === lastMetricsKey) return;
+        lastMetricsKey = key;
+        renderKvGrid(el('metricsGrid'), pairs);
       }
 
       function pollTelemetry() {
@@ -670,16 +717,22 @@
           statusEl.textContent = 'READY';
           statusEl.className = 'ok-pill';
           if (Array.isArray(snap.asciiMinimap) && snap.asciiMinimap.length > 0) {
-            el('asciiRadar').textContent = snap.asciiMinimap.join('\n');
+            const radarStr = snap.asciiMinimap.join('\n');
+            if (el('asciiRadar').textContent !== radarStr) el('asciiRadar').textContent = radarStr;
           }
           const wCount = Array.isArray(snap.warnings) ? snap.warnings.length : 0;
           const wb = el('warnBadge');
           wb.textContent = `${wCount} WARN`;
           wb.className = wCount > 0 ? 'warn-pill' : 'ok-pill';
           renderHudEntries(snap);
+          renderVisualMetrics(typeof hook.visualMetrics === 'function' ? hook.visualMetrics() : null);
           const compact = { ...snap };
           delete compact.asciiMinimap;
-          el('jsonDump').textContent = JSON.stringify(compact, null, 2);
+          const dumpStr = JSON.stringify(compact, null, 2);
+          if (dumpStr !== lastJsonDump) {
+            lastJsonDump = dumpStr;
+            el('jsonDump').textContent = dumpStr;
+          }
         } catch {
           statusEl.textContent = 'ERR';
           statusEl.className = 'warn-pill';
@@ -772,8 +825,10 @@
         pollTelemetry();
       });
 
-      el('btnRestartSeed').addEventListener('click', () => {
-        const seed = Number(el('seedInput').value) || 42;
+      function triggerRestartSeed() {
+        const raw = el('seedInput').value.trim();
+        const parsed = raw === '' ? NaN : Number(raw);
+        const seed = Number.isFinite(parsed) ? parsed : 42;
         const h = getHook();
         if (h?.restart) {
           h.restart(seed);
@@ -783,11 +838,12 @@
         } else {
           loadSelectedGame();
         }
-      });
+      }
 
-      el('btnJumpScene').addEventListener('click', () => {
-        const sc = el('sceneInput').value.trim();
+      function triggerJumpScene(sceneOverride) {
+        const sc = (sceneOverride ?? el('sceneInput').value).trim();
         if (!sc) return;
+        if (sceneOverride !== undefined) el('sceneInput').value = sc;
         const h = getHook();
         if (h?.setScene) {
           h.setScene(sc);
@@ -795,7 +851,13 @@
         } else {
           loadSelectedGame();
         }
-      });
+      }
+
+      el('btnRestartSeed').addEventListener('click', triggerRestartSeed);
+      el('seedInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerRestartSeed(); });
+      el('btnJumpScene').addEventListener('click', () => triggerJumpScene());
+      el('sceneInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerJumpScene(); });
+      el('btnGalleryScene').addEventListener('click', () => triggerJumpScene('gallery'));
 
       el('langSelect').addEventListener('change', (e) => {
         state.lang = e.target.value;

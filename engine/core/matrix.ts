@@ -1,6 +1,6 @@
 /**
- * Universal Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × RenderMode × Viewport`).
- * Deterministic blueprint composer shared by `@engine`, `tools/new-game.mjs`, and game cartridges.
+ * Universal 16-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × RenderMode × Viewport × ... × LightingMood × MetaProgression`).
+ * Deterministic blueprint composer shared by `@engine/matrix`, `tools/new-game.mjs`, and game cartridges.
  * Pure TypeScript — zero DOM, Canvas, or Three.js dependencies.
  */
 
@@ -39,8 +39,12 @@ import {
   DIFFICULTY_CURVE_RECIPES,
   HUD_STYLE_IDS,
   HUD_STYLE_RECIPES,
+  LIGHTING_MOOD_IDS,
+  LIGHTING_MOOD_RECIPES,
   LOOP_STYLE_IDS,
   LOOP_STYLE_RECIPES,
+  META_PROGRESSION_IDS,
+  META_PROGRESSION_RECIPES,
   PHYSICS_MODEL_IDS,
   PHYSICS_MODEL_RECIPES,
   PLAYER_MODE_IDS,
@@ -54,7 +58,9 @@ import {
   inferAudioForArtAndSetting,
   inferDifficultyForGenreAndLoop,
   inferHudStyleForArtAndGenre,
+  inferLightingMoodForSettingAndArt,
   inferLoopForGenre,
+  inferMetaProgressionForGenreAndLoop,
   inferPhysicsForGenreAndPlay,
   inferPlayerModeForGenre,
   inferSettingForGenre,
@@ -63,7 +69,9 @@ import {
   isAudioStyleId,
   isDifficultyCurveId,
   isHudStyleId,
+  isLightingMoodId,
   isLoopStyleId,
+  isMetaProgressionId,
   isPhysicsModelId,
   isPlayerModeId,
   isSettingId,
@@ -75,8 +83,10 @@ import {
   type DifficultyCurveRecipe,
   type HudStyleId,
   type HudStyleRecipe,
+  type LightingMoodRecipe,
   type LoopStyleId,
   type LoopStyleRecipe,
+  type MetaProgressionRecipe,
   type PhysicsModelId,
   type PhysicsModelRecipe,
   type PlayerModeId,
@@ -92,6 +102,8 @@ import type {
   ActiveDevice,
   GameRenderMode,
   GenreProfile,
+  LightingMoodId,
+  MetaProgressionId,
   MusicMoodId,
   ShellThemeOverrides,
   VisualPresetId,
@@ -115,6 +127,8 @@ export interface GameMatrixInput {
   readonly worldGen?: WorldGenId;
   readonly hudStyle?: HudStyleId;
   readonly tone?: ToneId;
+  readonly lightingMood?: LightingMoodId;
+  readonly metaProgression?: MetaProgressionId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -123,6 +137,8 @@ export interface GameMatrixInput {
   readonly genreLabel?: string;
   readonly themeOverrides?: ShellThemeOverrides;
 }
+
+export type GameBlueprintInput = GameMatrixInput;
 
 export interface BlueprintViewport {
   readonly width: number;
@@ -154,6 +170,8 @@ export interface ComposedGameBlueprint {
   readonly worldGen: WorldGenId;
   readonly hudStyle: HudStyleId;
   readonly tone: ToneId;
+  readonly lightingMood: LightingMoodId;
+  readonly metaProgression: MetaProgressionId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -185,8 +203,12 @@ export interface ComposedGameBlueprint {
     readonly worldGen: WorldGenRecipe;
     readonly hudStyle: HudStyleRecipe;
     readonly tone: ToneRecipe;
+    readonly lightingMood: LightingMoodRecipe;
+    readonly metaProgression: MetaProgressionRecipe;
   };
 }
+
+export type GameBlueprint = ComposedGameBlueprint;
 
 export interface MatrixAxesSummary {
   readonly genres: readonly GenreId[];
@@ -202,6 +224,8 @@ export interface MatrixAxesSummary {
   readonly worldGens: readonly WorldGenId[];
   readonly hudStyles: readonly HudStyleId[];
   readonly tones: readonly ToneId[];
+  readonly lightingMoods: readonly LightingMoodId[];
+  readonly metaProgressions: readonly MetaProgressionId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -282,7 +306,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   const cameraId: CameraStyleId =
     input.camera && isCameraStyleId(input.camera)
       ? input.camera
-      : playId === 'first-person-look'
+      : playId === 'first-person-look' && g.defaultCamera !== 'first-person-grid'
         ? 'first-person'
         : g.defaultCamera;
   const c = CAMERA_STYLE_RECIPES[cameraId];
@@ -319,6 +343,18 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     input.tone && isToneId(input.tone) ? input.tone : inferToneForSettingAndArt(settingId, artId);
   const tn = TONE_RECIPES[toneId];
 
+  const lightingMoodId: LightingMoodId =
+    input.lightingMood && isLightingMoodId(input.lightingMood)
+      ? input.lightingMood
+      : inferLightingMoodForSettingAndArt(settingId, artId);
+  const lm = LIGHTING_MOOD_RECIPES[lightingMoodId];
+
+  const metaProgressionId: MetaProgressionId =
+    input.metaProgression && isMetaProgressionId(input.metaProgression)
+      ? input.metaProgression
+      : inferMetaProgressionForGenreAndLoop(genreId, loopId);
+  const mp = META_PROGRESSION_RECIPES[metaProgressionId];
+
   const mode: GameRenderMode =
     input.mode
       ? input.mode
@@ -348,8 +384,20 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     ...a.themeOverrides,
     ...(input.themeOverrides ?? {}),
   };
+
+  const audioDrivenByInput = Boolean(
+    (input.audio && isAudioStyleId(input.audio)) ||
+    (input.art && isArtStyleId(input.art)) ||
+    (input.setting && isSettingId(input.setting)),
+  );
   const musicMood: MusicMoodId =
-    input.music ?? (input.audio && isAudioStyleId(input.audio) ? au.musicMood : input.archetype === 'blank' ? 'none' : g.defaultMusicMood);
+    input.music ??
+    (input.archetype === 'blank'
+      ? 'none'
+      : audioDrivenByInput
+        ? au.musicMood
+        : g.defaultMusicMood);
+
   const genreLabel = input.genreLabel?.trim() || g.label;
 
   const { archetype, templateName } = resolveArchetypeAndTemplate(
@@ -359,11 +407,13 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     p.pointerFirst,
   );
 
-  const pointerLock = p.pointerLock && mode === '3d';
+  const pointerLock = p.pointerLock && mode === '3d' && cameraId !== 'first-person-grid';
   const trackPlayerStuck =
     g.trackPlayerStuck &&
     !p.pointerFirst &&
     playId !== 'turn-based' &&
+    playId !== 'grid-step-turn' &&
+    playId !== 'typing-text' &&
     playId !== 'idle-incremental' &&
     playId !== 'narrative-choice';
 
@@ -382,7 +432,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ...p.extraPrimitives,
       ...ph.primitives,
       ...wg.primitives,
-      ...(l.needsSaveStore ? ['createSaveStore'] : []),
+      ...(l.needsSaveStore || mp.usesSaveStore ? ['createSaveStore'] : []),
     ]),
   );
 
@@ -390,7 +440,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (c.requires3D && mode !== '3d' && mode !== 'custom') {
     warnings.push(`Camera "${cameraId}" normally requires 3D rendering, but mode was forced to "${mode}".`);
   }
-  if (p.pointerLock && mode !== '3d') {
+  if (p.pointerLock && mode !== '3d' && cameraId !== 'first-person-grid') {
     warnings.push(`Play style "${playId}" enables pointerLock only in 3D mode (current mode="${mode}").`);
   }
   if ((physicsId === 'flight-6dof' || physicsId === 'vehicle-drift') && playId === 'turn-based') {
@@ -425,6 +475,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     worldGen: worldGenId,
     hudStyle: hudStyleId,
     tone: toneId,
+    lightingMood: lightingMoodId,
+    metaProgression: metaProgressionId,
     mode,
     preset,
     musicMood,
@@ -456,6 +508,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       worldGen: wg,
       hudStyle: hs,
       tone: tn,
+      lightingMood: lm,
+      metaProgression: mp,
     },
   };
 }
@@ -475,6 +529,8 @@ export function listMatrixAxes(): MatrixAxesSummary {
     worldGens: WORLD_GEN_IDS,
     hudStyles: HUD_STYLE_IDS,
     tones: TONE_IDS,
+    lightingMoods: LIGHTING_MOOD_IDS,
+    metaProgressions: META_PROGRESSION_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

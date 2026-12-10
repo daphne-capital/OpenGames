@@ -120,6 +120,25 @@ async function resolveBinaryEntry(idOrUrl: string, doc?: DocumentLike | null): P
   return fetchBinaryFallback(idOrUrl);
 }
 
+function loadCachedBinaryEntry(
+  idOrUrl: string,
+  doc?: DocumentLike | null,
+): Promise<CachedBinaryEntry> {
+  const isDataUrl = idOrUrl.startsWith('data:');
+  const key = isDataUrl ? idOrUrl : normalizeAssetId(idOrUrl);
+  let pending = doc ? undefined : assetCache.get(key);
+  if (!pending) {
+    pending = resolveBinaryEntry(idOrUrl, doc);
+    if (!doc && !isDataUrl) {
+      assetCache.set(key, pending);
+      pending.catch(() => {
+        if (assetCache.get(key) === pending) assetCache.delete(key);
+      });
+    }
+  }
+  return pending;
+}
+
 /**
  * Unified binary asset loader working identically across local dev HTTP servers,
  * inline `data:` URIs, and single-file `file://` builds with gzipped base64 `<script>` streams.
@@ -128,18 +147,7 @@ export async function loadBinaryAsset(
   idOrUrl: string,
   doc?: DocumentLike | null
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const key = idOrUrl.startsWith('data:') ? idOrUrl : normalizeAssetId(idOrUrl);
-  let pending = doc ? undefined : assetCache.get(key);
-  if (!pending) {
-    pending = resolveBinaryEntry(idOrUrl, doc);
-    if (!doc && !idOrUrl.startsWith('data:')) {
-      assetCache.set(key, pending);
-      pending.catch(() => {
-        if (assetCache.get(key) === pending) assetCache.delete(key);
-      });
-    }
-  }
-  const entry = await pending;
+  const entry = await loadCachedBinaryEntry(idOrUrl, doc);
   return entry.bytes;
 }
 
@@ -161,18 +169,7 @@ export async function loadImageAsset(idOrUrl: string, mimeType?: string): Promis
   if (typeof Image === 'undefined' || typeof URL === 'undefined') {
     throw new Error('loadImageAsset requires a browser DOM environment');
   }
-  const key = idOrUrl.startsWith('data:') ? idOrUrl : normalizeAssetId(idOrUrl);
-  let pending = assetCache.get(key);
-  if (!pending) {
-    pending = resolveBinaryEntry(idOrUrl);
-    if (!idOrUrl.startsWith('data:')) {
-      assetCache.set(key, pending);
-      pending.catch(() => {
-        if (assetCache.get(key) === pending) assetCache.delete(key);
-      });
-    }
-  }
-  const entry = await pending;
+  const entry = await loadCachedBinaryEntry(idOrUrl);
   const resolvedMime = mimeType ?? (entry.mimeType !== 'application/octet-stream' ? entry.mimeType : inferMimeType(idOrUrl));
   const blob = new Blob([entry.bytes], { type: resolvedMime });
   const objectUrl = URL.createObjectURL(blob);

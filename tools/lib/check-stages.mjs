@@ -6,26 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as esbuild from 'esbuild';
-import { ROOT, ensureTmpDir } from './cli.mjs';
+import { ROOT, ensureTmpDir, pruneEmptyTmpDirs, toRelPath, walkFiles } from './cli.mjs';
 import { launchSession, openPage, tileContactSheet, PAD, sleep } from './browser-harness.mjs';
-
-function walkTestFiles(dir, acc = []) {
-  if (!fs.existsSync(dir)) return acc;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, e.name);
-    if (e.isDirectory()) walkTestFiles(full, acc);
-    else if (e.isFile() && /\.test\.(?:ts|mts|mjs|js)$/.test(e.name)) acc.push(full);
-  }
-  return acc;
-}
 
 /** Stage 3: Bundle `.ts` unit tests via esbuild and run via `node --test`. */
 export async function runGameUnitTests(gameDir, slug) {
-  const testFiles = walkTestFiles(path.join(gameDir, 'tests'));
+  const testFiles = walkFiles(path.join(gameDir, 'tests'), (_full, name) => /\.test\.(?:ts|mts|mjs|js)$/.test(name));
   if (testFiles.length === 0) return { files: 0, skipped: true };
 
-  const nestedTmpDir = path.join(ROOT, '.opengames', slug, 'tests');
-  fs.mkdirSync(nestedTmpDir, { recursive: true });
+  const nestedTmpDir = fs.mkdtempSync(path.join(ensureTmpDir(), `unit-${slug}-`));
   const compiled = [];
   try {
     for (let i = 0; i < testFiles.length; i++) {
@@ -46,9 +35,8 @@ export async function runGameUnitTests(gameDir, slug) {
     });
     return { files: testFiles.length, passed: true };
   } finally {
-    for (const c of compiled) {
-      if (c.startsWith(nestedTmpDir)) fs.rmSync(c, { force: true });
-    }
+    fs.rmSync(nestedTmpDir, { recursive: true, force: true });
+    pruneEmptyTmpDirs();
   }
 }
 
@@ -147,7 +135,7 @@ export async function checkSteppedPlay(session, relDist, gameDir) {
     }
     const outPath = path.join(gameDir, '.shots', 'contact-sheet.png');
     const sheet = await tileContactSheet(frames, outPath, 3, session);
-    return { finalTime: prevTime, distinctSignatures: signatures.size, contactSheet: path.relative(ROOT, sheet.outPath).replace(/\\/g, '/') };
+    return { finalTime: prevTime, distinctSignatures: signatures.size, contactSheet: toRelPath(sheet.outPath) };
   } finally {
     await d.close();
   }

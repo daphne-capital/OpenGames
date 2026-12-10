@@ -12,36 +12,16 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import {
-  ROOT,
-  GAMES_DIR,
-  resolveGame,
-  ensureTmpDir,
-  parseArgs,
-  emitResult,
-  failResult,
-  isMainModule,
+  ROOT, GAMES_DIR, resolveGame, ensureTmpDir, pruneEmptyTmpDirs,
+  codedError, toRelPath, parseArgs, emitResult, failResult, isMainModule,
 } from './lib/cli.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
 
 const ASSET_LOADERS = {
-  '.glsl': 'text',
-  '.wgsl': 'text',
-  '.vert': 'text',
-  '.frag': 'text',
-  '.svg': 'text',
-  '.png': 'dataurl',
-  '.jpg': 'dataurl',
-  '.jpeg': 'dataurl',
-  '.webp': 'dataurl',
-  '.gif': 'dataurl',
-  '.ogg': 'dataurl',
-  '.mp3': 'dataurl',
-  '.wav': 'dataurl',
-  '.glb': 'dataurl',
-  '.woff2': 'dataurl',
-  '.woff': 'dataurl',
-  '.ttf': 'dataurl',
-  '.avif': 'dataurl',
+  '.glsl': 'text', '.wgsl': 'text', '.vert': 'text', '.frag': 'text', '.svg': 'text',
+  '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.webp': 'dataurl', '.gif': 'dataurl', '.avif': 'dataurl',
+  '.ogg': 'dataurl', '.mp3': 'dataurl', '.wav': 'dataurl', '.glb': 'dataurl',
+  '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl',
 };
 
 function findCartridgeExport(mod) {
@@ -64,13 +44,14 @@ export async function loadBundledCartridge(slug, gamesDir = GAMES_DIR) {
   const canonical = resolveGame(slug, gamesDir);
   const cartridgePath = path.join(gamesDir, canonical, 'src', 'cartridge.ts');
   if (!fs.existsSync(cartridgePath)) {
-    const err = new Error(`Missing cartridge entrypoint: games/${canonical}/src/cartridge.ts`);
-    err.code = 'MISSING_CARTRIDGE';
-    err.suggestedFix = `Export your GameCartridge from games/${canonical}/src/cartridge.ts.`;
-    throw err;
+    throw codedError(
+      'MISSING_CARTRIDGE',
+      `Missing cartridge entrypoint: games/${canonical}/src/cartridge.ts`,
+      `Export your GameCartridge from games/${canonical}/src/cartridge.ts.`,
+    );
   }
 
-  const relRaw = path.relative(ROOT, cartridgePath).replace(/\\/g, '/');
+  const relRaw = toRelPath(cartridgePath);
   const relCartridge = path.isAbsolute(relRaw) || /^[A-Za-z]:\//.test(relRaw)
     ? cartridgePath.replace(/\\/g, '/')
     : `./${relRaw}`;
@@ -80,21 +61,9 @@ export async function loadBundledCartridge(slug, gamesDir = GAMES_DIR) {
   ].join('\n');
 
   const built = await esbuild.build({
-    stdin: {
-      contents: entrySource,
-      resolveDir: ROOT,
-      sourcefile: 'opengames-sim-entry.ts',
-      loader: 'ts',
-    },
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'es2022',
-    external: ['three'],
-    write: false,
-    logLevel: 'silent',
-    tsconfig: path.join(ROOT, 'tsconfig.base.json'),
-    loader: ASSET_LOADERS,
+    stdin: { contents: entrySource, resolveDir: ROOT, sourcefile: 'opengames-sim-entry.ts', loader: 'ts' },
+    bundle: true, platform: 'node', format: 'esm', target: 'es2022', external: ['three'],
+    write: false, logLevel: 'silent', tsconfig: path.join(ROOT, 'tsconfig.base.json'), loader: ASSET_LOADERS,
   });
 
   const code = built.outputFiles?.[0]?.text;
@@ -109,15 +78,16 @@ export async function loadBundledCartridge(slug, gamesDir = GAMES_DIR) {
     const imported = await import(pathToFileURL(tmpFile).href);
     const cartridge = findCartridgeExport(imported.CartridgeModule);
     if (!cartridge) {
-      const err = new Error(`No GameCartridge export found in games/${canonical}/src/cartridge.ts.`);
-      err.code = 'CARTRIDGE_EXPORT_NOT_FOUND';
-      err.suggestedFix = 'Export `export const cartridge = defineGame(...)` or `export default defineGame(...)`.';
-      throw err;
+      throw codedError(
+        'CARTRIDGE_EXPORT_NOT_FOUND',
+        `No GameCartridge export found in games/${canonical}/src/cartridge.ts.`,
+        'Export `export const cartridge = defineGame(...)` or `export default defineGame(...)`.',
+      );
     }
     return { canonical, cartridge, Engine: imported.Engine };
   } finally {
     fs.rmSync(tmpFile, { force: true });
-    try { fs.rmdirSync(tmpDir); fs.rmdirSync(path.dirname(tmpDir)); } catch { /* non-empty or busy */ }
+    pruneEmptyTmpDirs();
   }
 }
 
@@ -170,26 +140,10 @@ export function verifyDeterminism(Engine, cartridge, simOpts) {
   };
 
   const single60 = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 60 }).finalSnapshot;
-
-  let split60;
-  if (typeof Engine.createHeadlessRunner === 'function') {
-    const runner = Engine.createHeadlessRunner(cartridge, baseOpts);
-    runner.stepTicks(30);
-    runner.stepTicks(30);
-    split60 = runner.snapshot();
-  } else {
-    const run30a = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 30 }).finalSnapshot;
-    const run30b = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 30 }).finalSnapshot;
-    if (snapshotDigest(run30a) !== snapshotDigest(run30b)) {
-      return {
-        deterministic: false,
-        reason: 'Two 30-step runs with identical seed diverged.',
-        runA: { score: run30a.score, player: extractPlayerCoords(run30a) },
-        runB: { score: run30b.score, player: extractPlayerCoords(run30b) },
-      };
-    }
-    split60 = Engine.runHeadlessSimulation(cartridge, { ...baseOpts, steps: 60 }).finalSnapshot;
-  }
+  const runner = Engine.createHeadlessRunner(cartridge, baseOpts);
+  runner.stepTicks(30);
+  runner.stepTicks(30);
+  const split60 = runner.snapshot();
 
   const coordsA = extractPlayerCoords(single60);
   const coordsB = extractPlayerCoords(split60);
@@ -221,30 +175,21 @@ function runSeedSweep(Engine, cartridge, count, simOpts) {
 
   for (let i = 0; i < count; i++) {
     const seed = (simOpts.seed + i) >>> 0;
-    const runner = typeof Engine.createHeadlessRunner === 'function'
-      ? Engine.createHeadlessRunner(cartridge, { ...simOpts, seed })
-      : null;
-
+    const runner = Engine.createHeadlessRunner(cartridge, { ...simOpts, seed });
     let finalSnap;
     let survivedTicks = simOpts.steps;
-
-    if (runner) {
-      let doneTicks = 0;
-      while (doneTicks < simOpts.steps) {
-        runner.stepTicks(1);
-        doneTicks += 1;
-        const outcome = cartridge.inspect(runner.world())?.outcome;
-        if (outcome === 'gameover' || outcome === 'victory') {
-          survivedTicks = doneTicks;
-          finalSnap = runner.snapshot();
-          break;
-        }
+    let doneTicks = 0;
+    while (doneTicks < simOpts.steps) {
+      runner.stepTicks(1);
+      doneTicks += 1;
+      const outcome = cartridge.inspect(runner.world())?.outcome;
+      if (outcome === 'gameover' || outcome === 'victory') {
+        survivedTicks = doneTicks;
+        finalSnap = runner.snapshot();
+        break;
       }
-      finalSnap ??= runner.snapshot();
-    } else {
-      const res = Engine.runHeadlessSimulation(cartridge, { ...simOpts, seed, steps: simOpts.steps });
-      finalSnap = res.finalSnapshot;
     }
+    finalSnap ??= runner.snapshot();
 
     const survivalSec = +(survivedTicks / tickRate).toFixed(2);
     if (finalSnap.mode === 'victory') wins++;
@@ -350,10 +295,21 @@ async function main() {
       ...(typeof args.agency === 'string' && Number(args.agency) > 0 ? { agencySeeds: Number(args.agency) } : {}),
     });
     if (!report.ok) {
+      if (!report.determinism.deterministic) {
+        failResult(
+          'NON_DETERMINISTIC_SIM',
+          report.determinism.reason || `Determinism check failed for "${report.slug}".`,
+          'Move any mutable module-level variables into createWorld() state and replace Math.random() with ctx.rng.',
+          report,
+          isJson,
+        );
+      }
+      const findings = report.agency?.findings ?? [];
+      const findingMsg = findings.map((f) => `${f.code}: ${f.message}`).join('; ');
       failResult(
-        'NON_DETERMINISTIC_SIM',
-        report.determinism.reason || `Determinism check failed for "${report.slug}".`,
-        'Move any mutable module-level variables into createWorld() state and replace Math.random() with ctx.rng.',
+        'AGENCY_PROBE_FAILED',
+        findingMsg || `Agency probe failed for "${report.slug}".`,
+        'Ensure active skilled play scores higher than novice/idle and idle input never auto-wins.',
         report,
         isJson,
       );

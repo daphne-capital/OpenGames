@@ -1,9 +1,28 @@
 /**
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
- * Generates tactile parchment, wood, stone, linen, water, and dithered pixel textures once at boot.
+ * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
+ * chalk, ceramic mosaic, and woven-felt textures once at boot.
  */
 
-export type ProceduralSurfaceKind = 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither';
+import type { ArtSurfaceKind } from '../core/art-recipes.ts';
+import { clampByte } from '../core/math.ts';
+import { hash2D } from '../core/noise.ts';
+
+export type ProceduralSurfaceKind = ArtSurfaceKind;
+
+export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
+  'parchment',
+  'wood',
+  'stone',
+  'linen',
+  'water',
+  'pixel-dither',
+  'halftone',
+  'blueprint',
+  'chalk',
+  'mosaic',
+  'woven-felt',
+] as const;
 
 export interface ProceduralSurfaceOptions {
   readonly width?: number;
@@ -15,13 +34,6 @@ export interface ProceduralSurfaceOptions {
 }
 
 const surfaceCache = new Map<string, HTMLCanvasElement>();
-
-function hash2D(x: number, y: number, seed: number): number {
-  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) | 0;
-  n = (n ^ (n >>> 13)) | 0;
-  n = Math.imul(n, 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 0xffffffff;
-}
 
 function parseHexRgb(hex: string, fallback: readonly [number, number, number]): readonly [number, number, number] {
   const clean = hex.replace('#', '').trim();
@@ -41,6 +53,11 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   linen: { base: [226, 220, 206], accent: [194, 185, 168] },
   water: { base: [44, 108, 138], accent: [96, 174, 198] },
   'pixel-dither': { base: [42, 52, 74], accent: [64, 82, 112] },
+  halftone: { base: [250, 241, 218], accent: [198, 66, 56] },
+  blueprint: { base: [11, 44, 89], accent: [218, 238, 255] },
+  chalk: { base: [30, 42, 38], accent: [226, 224, 216] },
+  mosaic: { base: [188, 122, 76], accent: [46, 86, 134] },
+  'woven-felt': { base: [232, 218, 198], accent: [172, 142, 114] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -86,6 +103,37 @@ export function synthesizeSurfacePixels(
       } else if (kind === 'water') {
         const wave = Math.sin(x * 0.14 + Math.sin(y * 0.12) * 1.8) * 0.35 + Math.cos(y * 0.18 - x * 0.05) * 0.25;
         t = 0.45 + wave + (n1 - 0.5) * 0.15;
+      } else if (kind === 'halftone') {
+        const u = ((x + y) / 7) % 1 - 0.5;
+        const v = (((x - y) % 7 + 7) % 7) / 7 - 0.5;
+        const dist = Math.hypot(u, v);
+        const rad = 0.18 + (y / Math.max(1, h - 1)) * 0.22 + (n1 - 0.5) * 0.06;
+        t = dist < rad ? 0.82 : 0.08 + (n2 - 0.5) * 0.1;
+      } else if (kind === 'blueprint') {
+        const major = (x & 31) === 0 || (y & 31) === 0;
+        const minor = (x & 7) === 0 || (y & 7) === 0;
+        const wash = Math.sin(x * 0.04 + y * 0.03 + n1 * 1.6) * 0.08;
+        t = (major ? 0.72 : minor ? 0.28 : 0.06) + wash + (n2 - 0.5) * 0.08;
+      } else if (kind === 'chalk') {
+        const smudge = Math.sin(x * 0.07 + Math.cos(y * 0.05) * 2.1 + n1 * 2.6) * 0.16;
+        const dust = hash2D(x >> 3, y >> 1, seed + 59) * 0.22;
+        t = 0.14 + Math.max(0, smudge) + dust + (n2 - 0.5) * 0.24;
+      } else if (kind === 'mosaic') {
+        const row = y >> 3;
+        const rx = (x + (row & 1 ? 4 : 0)) & 7;
+        const ry = y & 7;
+        const col = (x + (row & 1 ? 4 : 0)) >> 3;
+        const grout = rx === 0 || ry === 0;
+        const tileTone = hash2D(col, row, seed + 97);
+        t = grout ? 0.04 : 0.2 + tileTone * 0.68 + (n2 - 0.5) * 0.08;
+      } else if (kind === 'woven-felt') {
+        const tx = x >> 2;
+        const ty = y >> 2;
+        const fx = (x & 3) / 3;
+        const fy = (y & 3) / 3;
+        const over = ((tx + ty) & 1) === 0;
+        const rib = over ? Math.sin(fx * Math.PI) : Math.sin(fy * Math.PI);
+        t = 0.16 + rib * 0.52 + (n2 - 0.5) * 0.26;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);
@@ -94,9 +142,9 @@ export function synthesizeSurfacePixels(
 
       const mix = Math.max(0, Math.min(1, 0.5 + (t - 0.5) * contrast));
       const idx = (y * w + x) * 4;
-      out[idx] = Math.round(base[0] + (accent[0] - base[0]) * mix);
-      out[idx + 1] = Math.round(base[1] + (accent[1] - base[1]) * mix);
-      out[idx + 2] = Math.round(base[2] + (accent[2] - base[2]) * mix);
+      out[idx] = clampByte(base[0] + (accent[0] - base[0]) * mix);
+      out[idx + 1] = clampByte(base[1] + (accent[1] - base[1]) * mix);
+      out[idx + 2] = clampByte(base[2] + (accent[2] - base[2]) * mix);
       out[idx + 3] = 255;
     }
   }

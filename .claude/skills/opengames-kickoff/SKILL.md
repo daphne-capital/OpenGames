@@ -56,7 +56,7 @@ Quick Blueprint — reply with codes (e.g. `1a 2a 3a 4a`) or `defaults`:
 
 ## 4. Scaffold & Execute the 3-Wave Studio Pipeline (`quality` × `target`)
 
-1. **Scaffold the cartridge** using the **5-Axis Composable Game Matrix** (`docs/MATRIX.md`; inspect every valid ID with `node tools/new-game.mjs --list-matrix --json`):
+1. **Scaffold the cartridge** using the **12-Axis Composable Game Matrix** (`docs/MATRIX.md`; inspect every valid ID with `node tools/new-game.mjs --list-matrix --json`, or auto-compose via `--from-prompt "<concept>"`):
    ```bash
    node tools/new-game.mjs <slug> --title "<Title>" [--genre-id <26-genres>] [--art <21-art-styles>] [--play <14-play-styles>] [--camera <10-cameras>] [--mode <2d|canvas2d|3d|custom>] [--orientation <landscape|portrait|any>] [--archetype <action|pointer|blank>] [--profile <GenreProfile>] [--preset <style|custom>] [--music <mood|custom|none>] --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json
    ```

@@ -227,7 +227,7 @@ test('primaryViewportForMeta honors portrait orientation and runAgencyProbe flag
   assert.ok(bad.findings.some((f) => f.code === 'IDLE_WINS_AUTOPLAY'));
 });
 
-test('game-schema validates 5-axis matrix fields and matrix composer covers 6 diverse corners with portal-safe copy', () => {
+test('game-schema validates 12-axis matrix fields and matrix composer covers 6 diverse corners with portal-safe copy', () => {
   const baseMeta = {
     id: 'matrix-check',
     title: 'Matrix Check',

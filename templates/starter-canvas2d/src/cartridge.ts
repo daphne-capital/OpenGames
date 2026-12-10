@@ -1,4 +1,4 @@
-import { defineGame } from '@engine';
+import { defineGame, getAudioStyleRecipe } from '@engine';
 import { renderPointerBoard, setupPointerRenderer } from './render/view.ts';
 import { runPointerBot } from './sim/bot.ts';
 import { createPointerWorld, inspectPointerWorld, stepPointerWorld } from './sim/world.ts';
@@ -13,21 +13,8 @@ export const cartridge = defineGame({
     description: 'A tactile pointer-first board puzzle built on crisp bloom-free Canvas2D with custom parchment styling.',
     mode: 'canvas2d',
     preset: 'custom',
-    themeOverrides: {
-      accent: '#f59e0b',
-      accent2: '#34d399',
-      accentInk: '#1c140c',
-      fg: '#fffbeb',
-      muted: '#fde68a',
-      surface: 'rgba(38, 28, 19, 0.88)',
-      surfaceStrong: 'rgba(30, 22, 15, 0.95)',
-      btnBg: 'rgba(58, 43, 29, 0.95)',
-      border: 'rgba(251, 191, 36, 0.38)',
-      backdrop: 'rgba(18, 13, 8, 0.68)',
-      glow: 'rgba(245, 158, 11, 0.28)',
-      radius: '14px',
-      radiusSm: '8px',
-    },
+    artStyle: 'tabletop-wood',
+    audioStyle: 'acoustic-tabletop',
     musicMood: 'cozy-chiptune',
     quality: 'polished',
     target: 'demo',
@@ -67,9 +54,17 @@ export const cartridge = defineGame({
   mountHud: mountPointerHud,
   visualMetrics: (_world, r) => r.stage.getVisualMetrics(),
   onAudio: (events, audio) => {
+    const recipe = getAudioStyleRecipe(cartridge.meta.audioStyle);
+    const primarySfx = recipe.sfxPalette[0] ?? 'woodTap';
     for (const ev of events) {
-      if (ev.kind === 'pick') audio.sfx('coin', { pitch: 0.95 + (ev.points % 5) * 0.04 });
-      else if (ev.kind === 'clear') audio.sfx('powerup');
+      if (ev.kind === 'pick') {
+        audio.sfx(primarySfx, { pitch: 0.95 + (ev.points % 5) * 0.04 });
+        const freq = recipe.scaleHz[ev.points % recipe.scaleHz.length];
+        if (freq) audio.playTone?.(freq, { wave: 'triangle', duration: 0.14, volume: 0.14 });
+      } else if (ev.kind === 'clear') {
+        audio.sfx('chime');
+        audio.playChord?.(recipe.scaleHz.slice(0, 3), { wave: 'triangle', duration: 0.32, volume: 0.16 });
+      }
     }
   },
 });

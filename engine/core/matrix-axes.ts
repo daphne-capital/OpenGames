@@ -283,6 +283,11 @@ export function isPlayerModeId(v: string | undefined | null): v is PlayerModeId 
 export function isDifficultyCurveId(v: string | undefined | null): v is DifficultyCurveId { return typeof v === 'string' && DIFFICULTY_SET.has(v); }
 export function isWorldGenId(v: string | undefined | null): v is WorldGenId { return typeof v === 'string' && WORLDGEN_SET.has(v); }
 
+export function getAudioStyleRecipe(audioStyle?: AudioStyleId | string | null): AudioStyleRecipe {
+  if (isAudioStyleId(audioStyle)) return AUDIO_STYLE_RECIPES[audioStyle];
+  return AUDIO_STYLE_RECIPES.custom;
+}
+
 const GENRE_DEFAULT_SETTING: Partial<Record<GenreId, SettingId>> = {
   'action-survivor': 'cyberpunk-metro', 'shmup-bullet-hell': 'sci-fi-space', 'brawler-beatemup': 'modern-urban',
   'platformer-metroidvania': 'high-fantasy', 'endless-runner': 'modern-urban', 'puzzle-match-logic': 'cozy-pastoral',

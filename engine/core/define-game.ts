@@ -12,6 +12,7 @@ import { createGameShell } from '../ui/shell.ts';
 import { validateCartridge } from './diagnostics.ts';
 import { buildTextSnapshot, mountWindowHarness, PlayerStuckTracker } from './harness-bridge.ts';
 import { createJuice } from './juice.ts';
+import { getAudioStyleRecipe } from './matrix-axes.ts';
 import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
 import type {
@@ -188,6 +189,13 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
 
   let world = createFreshWorld();
 
+  const audioRecipe = cartridge.meta.audioStyle ? getAudioStyleRecipe(cartridge.meta.audioStyle) : null;
+  const baseMusicMood = cartridge.meta.musicMood ?? audioRecipe?.musicMood ?? 'arcade-drive';
+  const baseMusicBpm = audioRecipe && audioRecipe.bpm > 0 ? audioRecipe.bpm : undefined;
+  const setMusicIntensity = (intensity: number): void => {
+    audio.setMusic({ mood: baseMusicMood, ...(baseMusicBpm ? { bpm: baseMusicBpm } : {}), intensity, active: true });
+  };
+
   const shell = createGameShell({
     uiRoot,
     canvas,
@@ -202,31 +210,31 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     customScreen: Boolean(cartridge.mountScreen),
     onStart: () => {
       mode = 'playing';
-      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      setMusicIntensity(0.55);
       cartridge.lifecycle?.onGameplayStart?.();
     },
     onPause: () => {
       mode = 'paused';
-      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.2, active: true });
+      setMusicIntensity(0.2);
       cartridge.lifecycle?.onGameplayStop?.();
     },
     onResume: () => {
       mode = 'playing';
-      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      setMusicIntensity(0.55);
       cartridge.lifecycle?.onGameplayStart?.();
     },
     onRestart: () => {
       world = createFreshWorld();
       mode = 'playing';
       shell.setMode('playing', cartridge.inspect(world));
-      audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: 0.55, active: true });
+      setMusicIntensity(0.55);
       cartridge.lifecycle?.onGameplayStart?.();
     },
     onReducedMotionChange: (rm) => { juice.setReducedMotion?.(rm); },
   });
   juice.setReducedMotion?.(shell.getReducedMotion());
 
-  audio.setMusic({ mood: cartridge.meta.musicMood ?? 'arcade-drive', intensity: mode === 'playing' ? 0.55 : 0.25, active: true });
+  setMusicIntensity(mode === 'playing' ? 0.55 : 0.25);
 
   const rendererState = cartridge.setupRenderer ? cartridge.setupRenderer(canvas, overlay, cartridge.meta) : (null as TRenderer);
   document.getElementById('boot')?.remove();

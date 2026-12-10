@@ -119,7 +119,7 @@ export type ActiveDevice = 'keyboard' | 'mouse' | 'gamepad' | 'touch';
 export type EntityTag =
   | 'player' | 'enemy' | 'pickup' | 'goal' | 'hazard' | 'solid' | 'projectile' | 'prop';
 
-// Composable 5-Axis Matrix IDs (see `docs/MATRIX.md`):
+// Composable 12-Axis Matrix IDs (see `docs/MATRIX.md`):
 // `ArtStyleId` (21 art directions), `GenreId` (26 genres), `PlayStyleId` (14 play styles),
 // `CameraStyleId` (10 cameras), `ViewportOrientation` ('landscape' | 'portrait' | 'any'),
 // `TouchLayoutKind` ('stick-buttons' | 'dual-stick' | 'tap-only' | 'none').
@@ -360,7 +360,7 @@ Every CLI tool accepts `--json` for structured machine-readable diagnostics:
 
 | Command | Speed | Purpose |
 | :--- | :--- | :--- |
-| `node tools/new-game.mjs <slug> [--title "..."] [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--mode <2d\|canvas2d\|3d\|custom>] [--orientation <landscape\|portrait\|any>] [--preset <id>] [--music <mood>] [--quality prototype\|polished\|flagship] [--target demo\|production] [--i18n en,zh] [--list-matrix] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) from the 5-Axis Matrix (`docs/MATRIX.md`) or lists all valid matrix IDs via `--list-matrix` |
+| `node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "..."] [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--setting <world>] [--loop <loop>] [--audio <style>] [--physics <model>] [--players <mode>] [--difficulty <curve>] [--world-gen <gen>] [--mode <2d\|canvas2d\|3d\|custom>] [--orientation <landscape\|portrait\|any>] [--preset <id>] [--music <mood>] [--quality prototype\|polished\|flagship] [--target demo\|production] [--i18n en,zh] [--list-matrix] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) from the 12-Axis Matrix (`docs/MATRIX.md`) or lists all valid matrix IDs via `--list-matrix` |
 | `node tools/blender.mjs <probe\|run\|sheet> ... [--json]` | `1–6 s` | Runs headless Blender Python scripts importing `tools/blender/og_blender_kit.py` to build beveled `.glb.gz` 3D assets, pre-rendered multi-angle lit 2D sprite sheets, and `2048×512` 4-view proof renders |
 | `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | `< 1 s` | Bakes `1600×900` offline WebGL2 FBM backdrops (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`) and supports optional BYOK image synthesis with anti-copycat prompt hygiene |
 | `node tools/gallery.mjs <slug> [--build] [--json]` | `1–3 s` | Auto-builds if missing/stale, boots `?scene=gallery` at `1600×900`, and captures `games/<slug>/.shots/gallery.png` + `gallery.meta.json` |

@@ -1,4 +1,4 @@
-import { defineGame } from '@engine';
+import { defineGame, getAudioStyleRecipe } from '@engine';
 import { renderBlankWorld, setupBlankRenderer } from './render/view.ts';
 import { runBlankBot } from './sim/bot.ts';
 import { createBlankWorld, inspectBlankWorld, stepBlankWorld } from './sim/world.ts';
@@ -13,6 +13,8 @@ export const cartridge = defineGame({
     description: 'Theme-neutral OpenGames browser game scaffold ready for any genre, renderer, or art direction.',
     mode: 'canvas2d',
     preset: 'custom',
+    artStyle: 'custom',
+    audioStyle: 'minimal-foley',
     musicMood: 'tactical-ambient',
     quality: 'polished',
     target: 'demo',
@@ -50,8 +52,10 @@ export const cartridge = defineGame({
   mountHud: mountBlankHud,
   visualMetrics: (_world, r) => r.stage.getVisualMetrics(),
   onAudio: (events, audio) => {
+    const recipe = getAudioStyleRecipe(cartridge.meta.audioStyle);
+    const primarySfx = recipe.sfxPalette[0] ?? 'chime';
     for (const ev of events) {
-      if (ev.kind === 'act') audio.sfx('coin');
+      if (ev.kind === 'act') audio.sfx(primarySfx);
     }
   },
 });

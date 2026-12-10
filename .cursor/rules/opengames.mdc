@@ -10,7 +10,7 @@ Follow **`AGENTS.md`** as the single source of truth for bootstrapping, designin
 
 ## 1. Prompt-Slot Kickoff & `quality` × `target` Execution
 
-- **Parse the 5 Prompt Slots First**: `game`, `style` (`neon-cyber|sunny-stylized|retro-crt|tactical-clean|orbital-hdr`), `gameplay`, `quality` (`prototype` | `polished` [default] | `flagship`), `target` (`demo` [default] | `production`).
+- **Parse the 5 Prompt Slots First**: `game` (`genreId`, `playStyle`, `cameraStyle`, `mode: 2d|canvas2d|3d|custom`, `orientation`, `genreProfile`), `style` (any of the 21 art styles in `docs/MATRIX.md` or `custom` + `themeOverrides`), `gameplay`, `quality` (`prototype` | `polished` [default] | `flagship`), `target` (`demo` [default] | `production`).
 - **Never Nag When Answered**: If `game` + `style` + `gameplay` are already provided, do **NOT** ask redundant questions — default omitted minor slots (`polished`, `demo`, `en`) and build immediately. Only ask unresolved major axes (at most 5 multiple-choice questions in ONE batch via `AskQuestion` or the 4-line Quick Blueprint Card `1a 2c 3a 4a` / `defaults`; see `.agents/skills/opengames-kickoff/SKILL.md`).
 - **Automatic `production` Continuation**: When `target` is `production`, prove Stage 1 Demo FIRST, then **continue automatically without stopping** through Stage 2 (`ContentRegistry` multi-world/boss modules + `branch.mjs`), Stage 3 (`sim.mjs --sweep 100` + `SaveStore` + `i18n`), and Stage 4 (`tour.mjs` + `review.mjs` + blind `opengames-critic` + `pack.mjs`).
 
@@ -18,9 +18,9 @@ Follow **`AGENTS.md`** as the single source of truth for bootstrapping, designin
 
 1. **Mandate 1 — Zero Primitive Placeholder Art**: Never ship raw SDF circles/boxes/polygons on a wireframe grid or primitive Three.js `Box`/`Sphere`/`Cylinder`/`Cone` actor mashups. Build beveled/sculpted 3D `.glb.gz` models (`loadNormalizedGlb`) & pre-rendered 2D lit sprite sheets via `node tools/blender.mjs` (`tools/blender/og_blender_kit.py`), textured backdrops/PBR maps via `node tools/art.mjs` / `bakeTerrain` / `bakeProceduralPbrMaterial`, or multi-part (`>= 6–12` parts) per-pixel-lit `gouache`/`gloss` articulated rigs with ground contact shadows.
 2. **Mandate 2 — Asset Gallery Proof First (`node tools/gallery.mjs <slug>`)**: Implement `cartridge.gallery` and `?scene=gallery` placing every hero, enemy, boss, prop, tile, and VFX on studio pedestals. Run `node tools/gallery.mjs <slug> --json` and **open `games/<slug>/.shots/gallery.png` with `Read` BEFORE assembling gameplay**. Reject flat, untextured, or poorly proportioned assets immediately.
-3. **Mandate 3 — Framing, 5-Layer Depth, Tight HDR & Bespoke Identity (`1280×720`)**:
-   - Hero screen size **`>= 48 px`** (`>= 64–96 px` for platformers/brawlers/action) — move camera closer or tighten arena, never draw `16px` ants!
-   - 5 depth layers (atmospheric sky/backdrop, mid parallax scenery, textured playfield + contact shadows, lit actors with unmistakable hostile color family, crisp VFX with **tight HDR bloom `threshold >= 0.88`, `strength <= 0.26`** — zero muddy white blowout!).
+3. **Mandate 3 — Framing, Depth, Intentional Lighting & Bespoke Identity (`1280×720`)**:
+   - Hero screen size **`>= 48 px`** (`>= 64–96 px` for platformers/brawlers/action), or **`focalSubjectSizePx >= 36 px`** for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`) — never draw `16px` ants!
+   - **`>= 5` depth layers** for action/platformer/3D worlds (**`>= 3` layered surface/subject/FX planes** for non-avatar board/card/puzzle/narrative `genreProfile`s), with either **`bloomStrength: 0`** (crisp pixel/ink/painterly/tabletop) or **tight HDR bloom (`threshold >= 0.88`, `strength <= 0.26`)** — zero muddy white blowout!
    - **Bespoke `mountHud`**: Mount an art-directed world-themed `src/ui/hud.ts` (cockpit MFD, brass/wood frames, parchment banners) — generic fallback debug chips fail `audit.mjs` and `check.mjs`!
 4. **Mandate 4 — Multi-Wave Studio Architecture (`900` LOC Module Cap, Never 1-Shot Toy Rush)**:
    - Domain modules (`actors`, `terrain`, `shaders`, `levels`, `hud`, `audio`) may scale up to **`900` lines** per `.ts` file (strict TS, no `any`, no `@ts-ignore`), with 100% deterministic `src/sim/` & `src/content/` (`ctx.rng`, `normalizeSafe2D`/`normalizeSafe3D`, no `Math.random()`/timers/DOM).
@@ -32,10 +32,11 @@ Follow **`AGENTS.md`** as the single source of truth for bootstrapping, designin
 ## 3. Core Studio Commands
 
 ```bash
-node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d> --preset <id> --music <mood> --quality <tier> --target <scope> --description "<gameplay>" --json
+node tools/new-game.mjs <slug> --title "<Title>" [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--mode <2d|canvas2d|3d|custom>] [--orientation <landscape|portrait|any>] --quality <tier> --target <scope> --description "<gameplay>" --json
 node tools/gallery.mjs <slug> --json
 node tools/audit.mjs <slug> --json
-node tools/sim.mjs <slug> --steps 1800 --bot --json
+node tools/sim.mjs <slug> --steps 1800 --bot --agency --json
+node tools/snap.mjs <slug> --at 0,5,15 --build --json
 node tools/build.mjs <slug> --json
 node tools/review.mjs <slug> --json
 node tools/pack.mjs <slug> --target single --out <target-dir> --json

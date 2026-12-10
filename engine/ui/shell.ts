@@ -1,3 +1,4 @@
+import { resolveArtThemeOverrides } from '../core/art-recipes.ts';
 import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
 import { createMenuFocus } from '../input/menu-focus.ts';
 import type { I18nController } from './i18n.ts';
@@ -124,9 +125,10 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     writePrefs(meta.id, { master: v.master, music: v.music, sfx: v.sfx, muted: v.muted, quality, reducedMotion });
   };
 
+  const resolvedThemeOverrides = resolveArtThemeOverrides(meta.artStyle, meta.themeOverrides);
   const shellEl = mk('div', 'og-shell');
-  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot, meta.themeOverrides);
-  applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', meta.themeOverrides);
+  injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot, resolvedThemeOverrides);
+  applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', resolvedThemeOverrides);
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 
@@ -348,8 +350,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
       syncVis(mode !== 'playing');
     },
     setPreset: (p: VisualPresetId): void => {
-      applyVisualPreset(uiRoot, p, meta.themeOverrides);
-      applyVisualPreset(shellEl, p, meta.themeOverrides);
+      applyVisualPreset(uiRoot, p, resolvedThemeOverrides);
+      applyVisualPreset(shellEl, p, resolvedThemeOverrides);
     },
     setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
     openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },

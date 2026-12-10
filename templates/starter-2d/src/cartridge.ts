@@ -9,6 +9,7 @@ export const cartridge = defineGame({
     id: '__SLUG__',
     title: '__TITLE__',
     genre: '__GENRE__',
+    genreProfile: 'avatar-action',
     description: 'Dash across an armored cyber-deck, gather prismatic energy cores, and evade patrol hunter drones.',
     mode: '2d',
     preset: 'neon-cyber',

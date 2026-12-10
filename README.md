@@ -14,7 +14,8 @@ Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 Most AI-generated games ship broken programmer-art placeholders—tiny circles on a wireframe grid, unlit primitive boxes, or muddy bloom. OpenGames stops AI agents from shipping slop by pairing a deterministic 2D/3D browser engine with strict mechanical gates:
 
 - **One-Click Start Across Every AI Coding Harness**: Driven by universal Markdown studio rules ([`AGENTS.md`](./AGENTS.md), 7 harness bridges, and 6 `agentskills.io` skills)—zero MCP servers, zero CLI wizards, and zero mandatory API keys.
-- **Anti-Rubbish 2D & 3D Asset Pipeline**: Enforces sculpted `.glb.gz` 3D models & lit 2D sprite sheets (`tools/blender.mjs`), procedural PBR & terrain materials (`tools/art.mjs`, `@engine/2d`, `@engine/3d`), `>= 48–96 px` hero framing, tight HDR bloom, bespoke world-themed UI (`mountHud`), and an isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
+- **5-Axis Composable Game Matrix ([`docs/MATRIX.md`](./docs/MATRIX.md))**: Mix and match **21 art styles** (from `hand-painted-parchment`, `pixel-16bit`, `ink-cel-manga`, `dark-gothic`, `cozy-pastel`, and `tabletop-wood` to `orbital-hdr`, `neon-cyber`, and `custom`) × **26 genres** × **14 play styles** × **10 cameras** across `2d` WebGL2, crisp `canvas2d`, `3d` Three.js, and `custom` renderers (`node tools/new-game.mjs --list-matrix`).
+- **Anti-Rubbish 2D & 3D Asset Pipeline**: Enforces sculpted `.glb.gz` 3D models & lit 2D sprite sheets (`tools/blender.mjs`), procedural PBR & terrain materials (`tools/art.mjs`, `@engine/2d`, `@engine/3d`), `>= 48–96 px` hero framing (`>= 36 px` focal tiles/cards for board/puzzle/strategy genres), tight HDR bloom or crisp zero-bloom, bespoke world-themed UI (`mountHud`), and an isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
 - **20-Stage Automated Verification + Blind AI Critic**: Runs `< 200 ms` deterministic headless bot simulations (`tools/sim.mjs`), a 20-stage Chromium acceptance gate (`tools/review.mjs`), and a fresh read-only critic subagent (`opengames-critic`) before bundling standalone single-file HTML5 / PWA packages (`tools/pack.mjs`).
 
 ---
@@ -26,7 +27,7 @@ Copy and paste either prompt below into **Claude Code, Cursor, Codex, Windsurf, 
 ### Option A — One-Shot Build Prompt (Skips Questions & Builds Immediately)
 
 ```text
-Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <neon-cyber | sunny-stylized | retro-crt | tactical-clean | orbital-hdr> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.
+Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (21 styles in docs/MATRIX.md, e.g. hand-painted-parchment, pixel-16bit, dark-gothic, cozy-pastel, orbital-hdr, neon-cyber)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.
 ```
 
 > **Full Copy-Paste Example (English)**:

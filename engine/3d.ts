@@ -16,9 +16,11 @@ export {
 } from './render3d/stage3d.ts';
 
 export {
+  applyArtStyle3D,
   applyPreset3D,
   buildProceduralEnvMap3D,
   getPreset3DConfig,
+  getPreset3DConfigForArtStyle,
   PRESET_RIG_NAME,
   PRESET_KEY_LIGHT_NAME,
   type ApplyPreset3DOptions,

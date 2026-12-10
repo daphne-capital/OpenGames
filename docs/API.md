@@ -10,9 +10,9 @@ This document is the authoritative TypeScript and CLI contract reference for Ope
 
 | Import Path | Target | Purpose |
 | :--- | :--- | :--- |
-| `@engine` | `./engine/index.ts` | `defineGame`, `startGame`, `normalizeSafe2D/3D`, `findPathGrid`/`findPathHex`/`bfsReachable`, `createDeck`/`draftWeightedUnique`, `createFsm`/`springStep`, `createTurnQueue`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
-| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `bakeProceduralSurface`/`drawNineSlice`/`rasterizeSvgSprite`, `CameraRig2D`, `ParticleSystem2D`, `OverlayText2D`, 2D palettes & physics |
-| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `loadNormalizedGlb`, `bakeProceduralPbrMaterial`, tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
+| `@engine` | `./engine/index.ts` | `defineGame`, `startGame`, `composeGameBlueprint`, `getArtStyleRecipe`, `normalizeSafe2D/3D`, `findPathGrid`/`findPathHex`/`bfsReachable`, `createDeck`/`draftWeightedUnique`, `createFsm`/`springStep`, `createTurnQueue`, `createRegistry`, `createSaveStore`, math/RNG/pool helpers, and all shared types |
+| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `getPalette2DForArtStyle`, `bakeProceduralSurface`/`drawNineSlice`/`rasterizeSvgSprite`, `CameraRig2D`, `ParticleSystem2D`, `OverlayText2D`, 2D palettes & physics |
+| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `applyArtStyle3D`, `loadNormalizedGlb`, `bakeProceduralPbrMaterial`, tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
 | `@engine/*` | `./engine/*` | Submodule access when extending engine internals |
 
 ### Mandatory `tsconfig.base.json` & `audit.mjs` Rules
@@ -118,11 +118,16 @@ export type ActiveDevice = 'keyboard' | 'mouse' | 'gamepad' | 'touch';
 
 export type EntityTag =
   | 'player' | 'enemy' | 'pickup' | 'goal' | 'hazard' | 'solid' | 'projectile' | 'prop';
+
+// Composable 5-Axis Matrix IDs (see `docs/MATRIX.md`):
+// `ArtStyleId` (21 art directions), `GenreId` (26 genres), `PlayStyleId` (14 play styles),
+// `CameraStyleId` (10 cameras), `ViewportOrientation` ('landscape' | 'portrait' | 'any'),
+// `TouchLayoutKind` ('stick-buttons' | 'dual-stick' | 'tap-only' | 'none').
 ```
 
 ---
 
-## 4. `GameCartridge`, `GalleryEntrySpec`, `mountHud` & `VisualMetrics`
+## 4. `GameCartridge`, `GalleryEntrySpec`, `mountHud`, `mountScreen` & `VisualMetrics`
 
 ```ts
 export interface GameMeta {
@@ -130,9 +135,13 @@ export interface GameMeta {
   readonly title: string;
   readonly subtitle?: string;
   readonly genre?: string;
+  readonly genreId?: GenreId;
+  readonly genreProfile?: GenreProfile;
+  readonly playStyle?: PlayStyleId;
+  readonly cameraStyle?: CameraStyleId;
   readonly description?: string;
   readonly mode: GameRenderMode;
-  readonly genreProfile?: GenreProfile;
+  readonly artStyle?: ArtStyleId;
   readonly preset?: VisualPresetId;
   readonly themeOverrides?: ShellThemeOverrides;
   readonly musicMood?: MusicMoodId;
@@ -149,6 +158,8 @@ export interface GameMeta {
   readonly controlsHint?: readonly { readonly action: string; readonly keys: string }[];
   readonly languages?: readonly string[];
   readonly strings?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly touchLayout?: 'stick-buttons' | 'dual-stick' | 'tap-only' | 'none';
+  readonly pointerLock?: boolean;
 }
 
 export interface GalleryEntrySpec {
@@ -172,18 +183,36 @@ export interface BespokeHudHandle<TWorld = unknown> {
   dispose?(): void;
 }
 
+export interface ScreenMountContext {
+  readonly screenRoot: HTMLElement;
+  readonly lang: string;
+  readonly languages: readonly string[];
+  t(key: string, vars?: Readonly<Record<string, string | number>>): string;
+  setLang(lang: string): void;
+  start(): void;
+  resume(): void;
+  restart(): void;
+  openSettings(): void;
+}
+
+export interface CustomScreenHandle<TWorld = unknown> {
+  update(world: TWorld, inspection: WorldInspection, mode: GameMode): void;
+  dispose?(): void;
+}
+
 export interface VisualMetrics {
   readonly backend: '2d' | '3d' | 'custom';
   readonly heroScreenWidthPx: number;
   readonly heroScreenHeightPx: number;
-  readonly heroScreenSizePx: number;       // Must be >= 48px (>= 64-96px for action/platformers) at 1280x720
+  readonly heroScreenSizePx: number;       // >= 48px (>= 64-96px action/platformers) at 1280x720
+  readonly focalSubjectSizePx?: number;    // >= 36px for non-avatar genreProfiles (tile/card/unit)
   readonly boundTextures: number;
   readonly litMaterialsOrSubparts: number;
   readonly rawPrimitiveActors: number;     // Must be 0 for `polished` and `flagship`!
-  readonly depthLayers: number;            // Must be >= 5 for `polished` and `flagship`!
+  readonly depthLayers: number;            // >= 5 for avatar/3D worlds; >= 3 for non-avatar genreProfiles
   readonly trianglesOrInstances: number;
-  readonly bloomThreshold: number;         // Must be >= 0.88 (tight selective HDR)
-  readonly bloomStrength: number;          // Must be <= 0.26 (<= 6% white blowout)
+  readonly bloomThreshold: number;         // >= 0.88 when bloom active (ignored if bloomStrength === 0)
+  readonly bloomStrength: number;          // <= 0.26 (or 0 for crisp pixel/ink/painterly/tabletop styles)
   readonly debugGridActive: boolean;       // Must be false for `polished` and `flagship`
   readonly bespokeHudMounted: boolean;     // Must be true for `polished` and `flagship`
 }
@@ -209,15 +238,16 @@ export interface GameCartridge<
   render?(world: TWorld, frame: RenderFrameContext, renderer: TRenderer, events: readonly TEvent[]): void;
   disposeRenderer?(renderer: TRenderer): void;
   mountHud?(ctx: HudMountContext): BespokeHudHandle<TWorld>;
+  mountScreen?(ctx: ScreenMountContext): CustomScreenHandle<TWorld>;
   visualMetrics?(world: TWorld, renderer: TRenderer): Partial<VisualMetrics>;
   onAudio?(events: readonly TEvent[], audio: AudioDirectorInterface, world: TWorld): void;
   readonly lifecycle?: GameLifecycleHooks;
 }
 ```
 
-### Bespoke `mountHud` Contract (`src/ui/hud.ts`)
+### Bespoke `mountHud` & Optional `mountScreen` (`src/ui/hud.ts`)
 
-When `cartridge.mountHud` is defined, `startGame` suppresses generic fallback `.og-chip` debug pills, sets `VisualMetrics.bespokeHudMounted = true`, and invokes `bespokeHud.update(world, inspection, mode)` every frame. Build world-themed DOM/SVG chrome inside `ctx.hudRoot` (remembering `pointer-events: auto` only on interactive Pause/Settings buttons, `>= 14–16 px` font sizes, and `ctx.t(...)` for localized labels).
+When `cartridge.mountHud` is defined, `startGame` suppresses generic fallback `.og-chip` debug pills, sets `VisualMetrics.bespokeHudMounted = true`, and invokes `bespokeHud.update(world, inspection, mode)` every frame. Build world-themed DOM/SVG chrome inside `ctx.hudRoot` (remembering `pointer-events: auto` only on interactive Pause/Settings buttons, `>= 14–16 px` font sizes, and `ctx.t(...)` for localized labels). Implement optional `cartridge.mountScreen(ctx)` when replacing the engine's Title, Pause, Game Over, or Victory overlays with bespoke screens.
 
 ---
 
@@ -246,8 +276,18 @@ export interface InputSnapshot<TAction extends string = string> {
   readonly pointerY: number;
   readonly pointerNormX: number;  // Normalized 0..1
   readonly pointerNormY: number;  // Normalized 0..1
+  readonly pointerDeltaX: number; // Frame pointer delta (supports mouse-look & drag)
+  readonly pointerDeltaY: number;
+  readonly dragStartX: number;    // Normalized drag origin X
+  readonly dragStartY: number;    // Normalized drag origin Y
   readonly pointerDown: boolean;
   readonly pointerPressed: boolean;
+  readonly pointerReleased: boolean;
+  readonly secondaryDown: boolean;
+  readonly secondaryPressed: boolean;
+  readonly secondaryReleased: boolean;
+  readonly wheelDelta: number;
+  readonly pointerLocked: boolean;
   readonly activeDevice: ActiveDevice;
 }
 
@@ -256,6 +296,8 @@ export interface MutableBotInput<TAction extends string = string> {
   tap(action: TAction): void;
   setMove(x: number, y: number): void;
   setPointer(normX: number, normY: number, down?: boolean): void;
+  setSecondaryPointer?(down: boolean): void;
+  setWheel?(delta: number): void;
 }
 ```
 
@@ -291,7 +333,7 @@ export interface MutableBotInput<TAction extends string = string> {
 
 ## 7. Procedural & Custom WebAudio (`AudioDirectorInterface`) & `WindowGameHook`
 
-- **`AudioDirectorInterface`**: `sfx(preset, { pitch, volume, pan, rateLimitMs })`, `loadSfxBuffer(id, data)`, `playBuffer(id, opts)`, `startLoop(id, presetOrBufferId, opts)`, `stopLoop(id, fadeSec)`, `setMusic({ mood, bpm, intensity, active })`, `stopMusic()`, `suspend()`, `resume()`, `setVolumes(...)`, `getVolumes()`, `unlock()`.
+- **`AudioDirectorInterface`**: `sfx(preset, { pitch, volume, pan, rateLimitMs })` across all 22 `SfxPresetId` presets, `playTone(freqHz, opts?)` and `playChord(freqsHz, opts?)` (`ToneOptions`: `wave`, `duration`, `attack`, `release`, `volume`, `pan`, `detune`, `bus`), `loadSfxBuffer(id, data)`, `playBuffer(id, opts)`, `startLoop(id, presetOrBufferId, opts)`, `stopLoop(id, fadeSec)`, `setMusic({ mood, bpm, intensity, active })`, `stopMusic()`, `suspend()`, `resume()`, `setVolumes(...)`, `getVolumes()`, `unlock()`.
 - **`window.__GAME__` (`WindowGameHook`)**:
   ```ts
   export interface WindowGameHook {
@@ -318,17 +360,17 @@ Every CLI tool accepts `--json` for structured machine-readable diagnostics:
 
 | Command | Speed | Purpose |
 | :--- | :--- | :--- |
-| `node tools/new-game.mjs <slug> --title "..." --mode <2d\|3d> --preset <id> --music <mood> [--quality prototype\|polished\|flagship] [--target demo\|production] [--description "..."] [--i18n en,zh] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) with `quality` & `target` configuration |
+| `node tools/new-game.mjs <slug> [--title "..."] [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--mode <2d\|canvas2d\|3d\|custom>] [--orientation <landscape\|portrait\|any>] [--preset <id>] [--music <mood>] [--quality prototype\|polished\|flagship] [--target demo\|production] [--i18n en,zh] [--list-matrix] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) from the 5-Axis Matrix (`docs/MATRIX.md`) or lists all valid matrix IDs via `--list-matrix` |
 | `node tools/blender.mjs <probe\|run\|sheet> ... [--json]` | `1–6 s` | Runs headless Blender Python scripts importing `tools/blender/og_blender_kit.py` to build beveled `.glb.gz` 3D assets, pre-rendered multi-angle lit 2D sprite sheets, and `2048×512` 4-view proof renders |
 | `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | `< 1 s` | Bakes `1600×900` offline WebGL2 FBM backdrops (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`) and supports optional BYOK image synthesis with anti-copycat prompt hygiene |
 | `node tools/gallery.mjs <slug> [--build] [--json]` | `1–3 s` | Auto-builds if missing/stale, boots `?scene=gallery` at `1600×900`, and captures `games/<slug>/.shots/gallery.png` + `gallery.meta.json` |
 | `node tools/audit.mjs <slug\|--all> [--quality ...] [--skip-tsc] [--json]` | `< 150 ms` | Enforces `<= 900`-line domain module cap, TS-scanner `src/sim/` & `src/content/` determinism purity, bespoke `mountHud` rules, and `tsc --noEmit` |
-| `node tools/sim.mjs <slug> [--steps 1800] [--bot] [--skill 0.85] [--seed 42] [--scene <id>] [--sweep 100] [--json]` | `< 200 ms` | Deterministic headless Node simulation + `1x60` vs `2x30` full-snapshot determinism proof + 24×12 `asciiMinimap` |
+| `node tools/sim.mjs <slug> [--steps 1800] [--bot] [--agency] [--skill 0.85] [--seed 42] [--scene <id>] [--sweep 100] [--json]` | `< 200 ms` | Deterministic headless Node simulation, `--agency` AFK vs. low/high-skill balance probe, `1x60` vs `2x30` determinism proof, and 24×12 `asciiMinimap` |
+| `node tools/snap.mjs <slug> [--at 0,5,15] [--scene <id>] [--viewport 1280x720] [--thumb] [--build] [--json]` | `2–4 s` | Fast multi-moment Chromium visual inspector capturing stepped PNGs, optional `640×360` `thumb.jpg` (`--thumb`), `VisualMetrics`, and `renderToText()` |
+| `node tools/dev.mjs <slug> [--port 4173] [--host 127.0.0.1]` | Daemon | Zero-config live-reload esbuild dev server watching `src/**`, `game.json`, and `assets/**` with SSE auto-reload |
 | `node tools/build.mjs <slug\|--all> [--dev] [--split] [--out dist/index.html] [--json]` | `< 500 ms` | Bundles single-file (or split) HTML5 artifact via `esbuild` + gzipped `<script type="application/octet-stream">` asset streams |
 | `node tools/review.mjs <slug> [--json]` | `3–8 s` | Runs all **20 stages** of `check.mjs` AND captures `.shots/review/{gallery,title-1280x720,busy-play-1280x720,film-3min,lang-*}.png` + `review-packet.json` for the blind `opengames-critic` subagent |
 | `node tools/check.mjs <slug\|--all> [--quick] [--quality ...] [--target ...] [--gpu auto\|gpu\|swiftshader] [--json]` | `3–7 s` | 20-stage headless Chromium acceptance gate (`gallery-proof`, `hero-scale`, `anti-placeholder-and-bloom`, `progression-arc`, FPS, WebAudio, gamepad, 4 viewports, fuzz, i18n) |
-| `node tools/shot.mjs <slug> [--steps 2,10,30] [--thumb] [--json]` | `1–3 s` | Captures stepped PNG screenshots and optional `640×360` `thumb.jpg` |
-| `node tools/film.mjs <slug> [--every 5] [--frames 9] [--json]` | `2–4 s` | Captures a labelled 3×3 gameplay contact sheet (`games/<slug>/.shots/contact-sheet.png`) |
 | `node tools/asset-norm.mjs <file.glb\|slug> [--gzip] [--out <dir>] [--json]` | `< 1 s` | Inspects GLB v2 headers, node-transformed bounds/pivots, and writes deterministic `.glb.gz` streams + `build.data` descriptors |
 | `node tools/branch.mjs <start\|list\|merge\|discard\|clean> ... [--json]` | `< 500 ms` | Manages isolated `.opengames/` git worktrees for parallel subagent multi-wave & multi-world development |
 | `node tools/tour.mjs <slug> [--lang en,zh] [--json]` | `4–10 s` | Multi-scene & multi-language visual + WebAudio RMS tour (`game.json` `dev.tour`) |

@@ -7,8 +7,8 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
 
 - **Link Bootstrap**: If given an OpenGames repo URL outside the workspace, run `git clone <REPO_URL> opengames`, `cd opengames`, and `npm install` (`npm.cmd install` on Windows PowerShell if `.ps1` scripts are restricted), then follow this file.
 - **Parse the 5 Prompt Slots First**:
-  1. `game`: `title`, kebab-case `slug`, `mode` (`2d` | `3d` | `canvas2d` | `custom`), `genre`, and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
-  2. `style`: `VisualPresetId` (`neon-cyber` | `sunny-stylized` | `retro-crt` | `tactical-clean` | `orbital-hdr` | `custom`) + custom `themeOverrides`/palette/material direction (`bloomStrength: 0` allowed for crisp pixel/ink/painterly/tabletop)
+  1. `game`: `title`, kebab-case `slug`, `genreId` (26 genres in `docs/MATRIX.md`), `playStyle` (14 play styles), `cameraStyle` (10 cameras), `mode` (`2d` | `canvas2d` | `3d` | `custom`), `orientation` (`landscape` | `portrait` | `any`), and `genreProfile` (`avatar-action` | `platformer` | `pointer-puzzle` | `tactical-strategy` | `physics-builder` | `narrative-rpg` | `custom`)
+  2. `style`: `artStyle` (21 art directions in `docs/MATRIX.md` via `--art`, e.g. `dark-gothic`, `hand-painted-parchment`, `pixel-16bit`, `cozy-pastel`, `ink-cel-manga`, `tabletop-wood`, `sci-fi-industrial`, `neon-cyber`, `orbital-hdr`, `custom`) + `themeOverrides` (`bloomStrength: 0` allowed for crisp pixel/ink/painterly/tabletop)
   3. `gameplay`: core verb, minute-1 hook, fair telegraphed hazards/clues, win/lose rules (`games/<slug>/DESIGN.md`)
   4. `quality` (`CraftBar`): `prototype` | `polished` *(default)* | `flagship`
   5. `target` (`TargetScope`): `demo` *(default, Stage 1 / Gate 1)* | `production` *(Stages 1→4 / Gate 2 full game)*
@@ -42,7 +42,7 @@ OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@
 
 ## 3. Scaffold, `quality` × `target` Matrix & Hard Engine Invariants
 
-- **Scaffold**: `node tools/new-game.mjs <slug> --title "<Title>" --mode <2d|3d|canvas2d|custom> [--archetype action|pointer|blank] [--profile <GenreProfile>] --preset <id|custom> --music <mood|custom|none> --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json`
+- **Scaffold (5-Axis Matrix — see `docs/MATRIX.md` or `node tools/new-game.mjs --list-matrix`)**: `node tools/new-game.mjs <slug> --title "<Title>" [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--mode <2d|canvas2d|3d|custom>] [--orientation <landscape|portrait|any>] [--archetype action|pointer|blank] [--profile <GenreProfile>] [--preset <id|custom>] [--music <mood|custom|none>] --quality <prototype|polished|flagship> --target <demo|production> --description "<gameplay>" --json`
 - **`quality` × `target` Execution**:
   - `prototype`: Fast greybox mechanics test (primitives allowed), procedural audio, bot + `sim.mjs` + `check.mjs --quick`.
   - `polished` *(default)*: Full Mandates 1–5 (Blender/atlas sprites or `>= 6–12`-part lit `gouache`/`gloss` rigs, baked terrain/PBR textures, `gallery.mjs` proof, 5-layer depth, tight bloom, bespoke `mountHud`, 20-stage `review.mjs`, blind `opengames-critic` `APPROVE`).
@@ -67,7 +67,7 @@ node tools/pack.mjs <slug> --target single --out <dir> --json # Export: single |
 
 | Stage / Gate | Skill & Reference Docs | Primary CLI Tools |
 | :--- | :--- | :--- |
-| **Kickoff & Wave 1 Art** | `.agents/skills/opengames-kickoff/SKILL.md`, `docs/API.md`, `docs/genres/*.md` | `new-game.mjs`, `blender.mjs`, `art.mjs`, `gallery.mjs` |
+| **Kickoff & Wave 1 Art** | `.agents/skills/opengames-kickoff/SKILL.md`, `docs/{MATRIX,API}.md`, `docs/genres/*.md` | `new-game.mjs`, `blender.mjs`, `art.mjs`, `gallery.mjs` |
 | **Wave 2–3 Sim & Feel** | `.agents/skills/opengames-{engine,feel}/SKILL.md`, `docs/FEEL.md` | `audit.mjs`, `sim.mjs --agency`, `snap.mjs`, `dev.mjs`, `build.mjs` |
 | **Stage 2–3 Scale & Harden** | `.agents/skills/opengames-scale/SKILL.md`, `docs/{SCALING,HARDENING}.md` | `branch.mjs`, `asset-norm.mjs`, `sim.mjs --sweep 100` |
 | **Gate 1/2 Critic & Publish** | `.agents/skills/opengames-{critic,publish}/SKILL.md`, `docs/PUBLISH.md` | `review.mjs`, `check.mjs`, `tour.mjs`, `pack.mjs` |

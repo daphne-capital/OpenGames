@@ -9,6 +9,7 @@ export const cartridge = defineGame({
     id: '__SLUG__',
     title: '__TITLE__',
     genre: '__GENRE__',
+    genreProfile: 'avatar-action',
     description: 'Pilot an articulated orbital interceptor, harvest harmonic flux crystals, and evade fractured basalt meteors.',
     mode: '3d',
     preset: 'orbital-hdr',

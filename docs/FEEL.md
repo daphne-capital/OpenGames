@@ -6,27 +6,28 @@ Studio-grade browser games command instant visual authority at `1280×720` and h
 
 ## 1. `1280×720` Framing, 5-Layer Depth & Tight HDR Bloom
 
-### Hero Screen Scale (`>= 48 px`, `>= 64–96 px` Action/Platformers)
+### Hero & Focal Subject Scale (`>= 48 px`, `>= 64–96 px` Action/Platformers, `>= 36 px` Non-Avatar)
 
 The single most common amateur defect in AI-generated games is zooming the camera so far out that the player becomes a `16px` ant floating in an empty void. Both `check.mjs` (`hero-scale`) and `opengames-critic` enforce strict minimum silhouette sizes at `1280×720`:
-- **Top-Down Arena, Tactical, Flight & Bullet-Heaven**: `VisualMetrics.heroScreenSizePx >= 48` (target `52–76 px`).
+- **Top-Down Arena, Tactical Action, Flight & Bullet-Heaven**: `VisualMetrics.heroScreenSizePx >= 48` (target `52–76 px`).
 - **Side-View Platformers, Brawlers & Character Action**: `VisualMetrics.heroScreenSizePx >= 64` (target `68–96 px`).
+- **Non-Avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`)**: Report `VisualMetrics.focalSubjectSizePx >= 36` for primary interactive tiles, cards, chess/board pieces, or isometric units so board density stays comfortable and legible.
 - **How to Fix Small Scale**: Move the 3D camera closer (`fov: 42..50` with tight follow offset) or tighten 2D visible camera bounds (`stage.fitBounds(...)` with camera follow over a larger scrolled world) rather than shrinking actors to fit the whole level on one screen.
 
-### Mandatory 5 Visual Depth Layers (`depthLayers >= 5`)
+### Visual Depth Layers (`>= 5` Avatar/3D Worlds; `>= 3` Non-Avatar Board/Card/Puzzle)
 
-Never draw gameplay over a solid clear color or a raw debug grid (`debugGridActive` MUST be `false` in `polished` and `flagship` builds). Structure every scene into 5 distinct planes:
+Never draw gameplay over a solid clear color or a raw debug grid (`debugGridActive` MUST be `false` in `polished` and `flagship` builds). Structure action, platformer, and 3D scenes into **5 distinct planes** (`depthLayers >= 5`), or board/card/puzzle/narrative scenes (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`) into at least **3 layered material planes** (`depthLayers >= 3`, e.g., textured surface/tabletop, crisp interactive cards/tiles with contact shadows, foreground highlights/FX):
 1. **Layer 1 — Atmospheric Sky / Distant Vista**: Painted sky gradient, deep nebula starfield (`tools/art.mjs`), sunlit clouds, or cavernous vaulted backdrop with depth fog.
-2. **Layer 2 — Mid-Ground Parallax Scenery**: Architectural silhouettes, canyon ridges,industrial gantries, or floating dockyard structures scrolling at `0.25–0.6x` camera motion.
-3. **Layer 3 — Textured Playfield & Ground Contact Shadows**: Surface-textured floor or terrain (`bakeTerrain` in `Stage2D`, `bakeProceduralPbrMaterial` + `tools/art.mjs` maps in `Stage3D`) with subtle wear/decals AND soft dark elliptical contact shadows beneath every grounded or low-flying entity.
+2. **Layer 2 — Mid-Ground Parallax Scenery**: Architectural silhouettes, canyon ridges, industrial gantries, or floating dockyard structures scrolling at `0.25–0.6x` camera motion.
+3. **Layer 3 — Textured Playfield & Ground Contact Shadows**: Surface-textured floor or terrain (`bakeTerrain` in `Stage2D`, `bakeProceduralSurface` in `StageCanvas2D`, `bakeProceduralPbrMaterial` + `tools/art.mjs` maps in `Stage3D`) with subtle wear/decals AND soft dark elliptical contact shadows beneath every grounded or low-flying entity.
 4. **Layer 4 — Sculpted / Articulated Lit Actors**: Beveled `.glb.gz` meshes (`loadNormalizedGlb`), pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), or `>= 6–12`-part per-pixel-lit `gouache` / `gloss` articulated rigs with directional key + rim lighting.
 5. **Layer 5 — Crisp Foreground VFX & Selective HDR Accents**: Slash trails, muzzle sparks, directional hit bursts, and ground telegraph sigils.
 
-### Tight HDR Bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`)
+### Intentional Lighting & Tight HDR Bloom (`bloomStrength: 0` or `threshold >= 0.88`, `strength <= 0.26`)
 
-Loose bloom (`threshold < 0.7`, `strength > 0.5`) washes actors and text into a muddy radioactive white haze.
-- Configure `Stage2D` and `Stage3D` post-bloom with **`threshold >= 0.88`** and **`strength <= 0.26`** so **`<= 6%`** of viewport pixels clip near white.
-- Keep base material albedos in the `0.08–0.78` luminance range so shading and normal detail read clearly, pushing only compact high-energy details (thruster cores, plasma tips, parry sparks) above the `0.88` emissive threshold.
+Loose bloom (`threshold < 0.7`, `strength > 0.5`) washes actors and text into a muddy radioactive white haze. Choose one of two clean lighting modes matching your `meta.artStyle` (`docs/MATRIX.md`):
+- **Crisp Zero-Bloom (`bloomStrength: 0`)**: Ideal for `pixel-8bit`, `pixel-16bit`, `hand-painted-parchment`, `watercolor-storybook`, `ink-cel-manga`, `cozy-pastel`, `tabletop-wood`, and `minimalist-bauhaus` games where sharp outlines, paper grain, or pixel edges must never glow.
+- **Tight Selective HDR (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`)**: Ideal for `neon-cyber`, `orbital-hdr`, `synthwave-vapor`, `dark-gothic`, and `sci-fi-industrial` worlds so **`<= 6%`** of viewport pixels clip near white. Keep base material albedos in the `0.08–0.78` luminance range and push only compact high-energy details (thruster cores, plasma tips, parry sparks) above `0.88`.
 
 ---
 
@@ -74,7 +75,7 @@ export function mountHud(ctx: HudMountContext): BespokeHudHandle<World> {
 
 ### Bespoke HUD Craft Rules
 
-- **Diegetic Theme Alignment**: Angled holographic MFD brackets for `orbital-hdr`; cybernetic chamfered telemetry bars for `neon-cyber`; carved timber, brass rivets, or heraldic ribbons for `sunny-stylized`; recessed phosphor bezel counters for `retro-crt`; high-contrast mil-spec vector readouts for `tactical-clean`.
+- **Diegetic Theme Alignment (`meta.artStyle`)**: Derive typography, radii, and surface tones from `getArtStyleRecipe(meta.artStyle)` (`docs/MATRIX.md`) — e.g., angled holographic MFD brackets for `orbital-hdr`, illuminated ink-and-vellum banners for `hand-painted-parchment`, walnut-and-brass bezels for `tabletop-wood`, crisp monochrome frames for `ink-cel-manga` / `noir-monochrome`, or chamfered cybernetic telemetry bars for `neon-cyber`.
 - **Typography & Localization Headroom**: Minimum **`14–16 px`** logical font size at `1280×720`, CJK-safe font fallback stack, `30%` horizontal width headroom for localized strings (`ctx.t`), and an unobstructed center combat window.
 
 ---
@@ -144,7 +145,7 @@ Pair every `VisualPresetId` with unmistakable shape AND hue separation so `busy-
 
 ## 6. Layered WebAudio Choreography (`onAudio`)
 
-Avoid silent mixes, clipping, or monotonous single-pitch beep spam:
+Avoid silent mixes, clipping, or monotonous single-pitch beep spam. Layer all 22 `SfxPresetId` synths (arcade + tactile foley: `cardFlip`, `woodTap`, `diceRoll`, `footstep`, `splash`, `swordClash`, `chime`, `pageTurn`) and use `audio.playTone(freqHz, opts)` / `audio.playChord(freqsHz, opts)` for melodic combos, puzzle scales, or custom procedural music:
 
 ```ts
 import type { AudioDirectorInterface } from '@engine';

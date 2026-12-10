@@ -2,6 +2,22 @@
  * Schema validators for `games/<slug>/game.json` and portal `meta.json` listing payloads.
  */
 
+import {
+  ART_STYLE_IDS,
+  GENRE_IDS,
+  PLAY_STYLE_IDS,
+  CAMERA_STYLE_IDS,
+  VIEWPORT_ORIENTATIONS,
+} from './matrix.mjs';
+
+export {
+  ART_STYLE_IDS,
+  GENRE_IDS,
+  PLAY_STYLE_IDS,
+  CAMERA_STYLE_IDS,
+  VIEWPORT_ORIENTATIONS,
+};
+
 export const VISUAL_PRESETS = Object.freeze([
   'neon-cyber',
   'sunny-stylized',
@@ -125,6 +141,30 @@ export function validateGameJson(data, expectedSlug) {
 
   if (data.genreProfile !== undefined && !GENRE_PROFILES.includes(data.genreProfile)) {
     errors.push(`Optional field "genreProfile" must be one of: ${GENRE_PROFILES.join(', ')}.`);
+  }
+
+  if (data.artStyle !== undefined && !ART_STYLE_IDS.includes(data.artStyle)) {
+    errors.push(`Optional field "artStyle" must be one of: ${ART_STYLE_IDS.join(', ')}.`);
+  }
+
+  if (data.genreId !== undefined && !GENRE_IDS.includes(data.genreId)) {
+    errors.push(`Optional field "genreId" must be one of: ${GENRE_IDS.join(', ')}.`);
+  }
+
+  if (data.playStyle !== undefined && !PLAY_STYLE_IDS.includes(data.playStyle)) {
+    errors.push(`Optional field "playStyle" must be one of: ${PLAY_STYLE_IDS.join(', ')}.`);
+  }
+
+  if (data.cameraStyle !== undefined && !CAMERA_STYLE_IDS.includes(data.cameraStyle)) {
+    errors.push(`Optional field "cameraStyle" must be one of: ${CAMERA_STYLE_IDS.join(', ')}.`);
+  }
+
+  if (data.viewport !== undefined) {
+    if (!isPlainObject(data.viewport)) {
+      errors.push('Optional field "viewport" must be an object when provided.');
+    } else if (data.viewport.orientation !== undefined && !VIEWPORT_ORIENTATIONS.includes(data.viewport.orientation)) {
+      errors.push(`Optional field "viewport.orientation" must be one of: ${VIEWPORT_ORIENTATIONS.join(', ')}.`);
+    }
   }
 
   if (!GAME_MODES.includes(data.mode)) {

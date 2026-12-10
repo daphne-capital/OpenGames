@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node tools/snap.mjs <slug> [--at 0,5,15] [--scene <id>] [--query "dev=1&auto=1&bot=1"]
- *     [--viewport 1280x720] [--out games/<slug>/.shots/snap] [--build] [--gpu auto|gpu|swiftshader] [--json]
+ *     [--viewport 1280x720] [--out games/<slug>/.shots/snap] [--build] [--thumb] [--gpu auto|gpu|swiftshader] [--json]
  */
 
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ import {
   failResult,
   isMainModule,
 } from './lib/cli.mjs';
-import { launchSession, openPage, sleep } from './lib/browser-harness.mjs';
+import { launchSession, openPage, saveThumbJpeg, sleep } from './lib/browser-harness.mjs';
 import { primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { buildGame } from './build.mjs';
 
@@ -111,12 +111,19 @@ export async function captureSnap(slug, opts = {}) {
           warnings: snapshot?.warnings ?? [],
         });
       }
+      let thumb = null;
+      if (opts.thumb) {
+        const thumbPath = path.join(dir, 'thumb.jpg');
+        const saved = await saveThumbJpeg(d.page, thumbPath, 640, 360, 0.9);
+        thumb = { file: toRel(saved.outPath), width: saved.width, height: saved.height, bytes: saved.bytes };
+      }
       return {
         ok: d.errors.length === 0,
         slug: canonical,
         viewport: vp,
         query,
         captures,
+        ...(thumb ? { thumb } : {}),
         errors: [...d.errors],
       };
     } finally {
@@ -134,7 +141,7 @@ async function main() {
   if (!slug) {
     failResult(
       'MISSING_SLUG',
-      'Usage: node tools/snap.mjs <slug> [--at 0,5,15] [--scene <id>] [--query "..."] [--viewport 1280x720] [--out <dir>] [--build] [--json]',
+      'Usage: node tools/snap.mjs <slug> [--at 0,5,15] [--scene <id>] [--query "..."] [--viewport 1280x720] [--out <dir>] [--build] [--thumb] [--json]',
       'Pass a game <slug> under games/.',
       {},
       isJson,
@@ -150,13 +157,14 @@ async function main() {
       viewport: typeof args.viewport === 'string' ? args.viewport : undefined,
       out: typeof args.out === 'string' ? args.out : undefined,
       build: Boolean(args.build),
+      thumb: Boolean(args.thumb),
       gpu: typeof args.gpu === 'string' ? args.gpu : undefined,
     });
     if (!res.ok) {
       failResult('SNAP_RUNTIME_ERROR', `Snapshot captured ${res.errors.length} browser error(s).`, 'Fix runtime errors before proceeding.', res, isJson);
     }
     emitResult(res, isJson, (d) =>
-      `[snap] ${d.slug} (${d.viewport.width}x${d.viewport.height}): ${d.captures.map((c) => `t=${c.atSec}s->${c.file}`).join(', ')}`);
+      `[snap] ${d.slug} (${d.viewport.width}x${d.viewport.height}): ${d.captures.map((c) => `t=${c.atSec}s->${c.file}`).join(', ')}${d.thumb ? ` + ${d.thumb.file}` : ''}`);
   } catch (err) {
     failResult(err?.code || 'SNAP_ERROR', err?.message || String(err), err?.suggestedFix || '', {}, isJson);
   }

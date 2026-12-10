@@ -4,6 +4,9 @@
  * and browser runtime. Pure TypeScript types — zero DOM or browser globals executed at import.
  */
 
+import type { ArtStyleId } from './art-recipes.ts';
+import type { CameraStyleId, GenreId, PlayStyleId } from './genre-catalog.ts';
+
 export type GameMode = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 
 export type VisualPresetId =
@@ -297,10 +300,14 @@ export interface GameMeta {
   readonly title: string;
   readonly subtitle?: string;
   readonly genre?: string;
+  readonly genreId?: GenreId;
   readonly genreProfile?: GenreProfile;
+  readonly playStyle?: PlayStyleId;
+  readonly cameraStyle?: CameraStyleId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;
+  readonly artStyle?: ArtStyleId;
   readonly themeOverrides?: ShellThemeOverrides;
   readonly musicMood?: MusicMoodId;
   readonly quality?: CraftBar;

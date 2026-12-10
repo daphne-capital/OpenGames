@@ -159,8 +159,8 @@ Ensure normal gameplay exhibits a **clear 3-minute dramatic arc** (`film-3min.pn
   1. Freeze shared types in `DESIGN.md`, `src/sim/types.ts`, and `cartridge.gallery` on main.
   2. Create isolated `.opengames/` git worktrees:
      ```bash
-     node tools/branch.mjs create <slug>-wave1-art --json
-     node tools/branch.mjs create <slug>-wave2-sim --json
-     node tools/branch.mjs create <slug>-wave3-hud-audio --json
+     node tools/branch.mjs start <slug>-wave1-art --json
+     node tools/branch.mjs start <slug>-wave2-sim --json
+     node tools/branch.mjs start <slug>-wave3-hud-audio --json
      ```
   3. Assign disjoint file ownership per subagent and require each worker to pass `audit.mjs` + `sim.mjs` before merging via `node tools/branch.mjs merge <name> --json` and `node tools/branch.mjs clean --json`.

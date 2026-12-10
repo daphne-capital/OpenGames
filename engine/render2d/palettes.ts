@@ -1,3 +1,4 @@
+import { getArtStyleRecipe, type ArtStyleId } from '../core/art-recipes.ts';
 import type { VisualPresetId } from '../core/types.ts';
 
 export interface Palette2D {
@@ -181,6 +182,37 @@ export const PALETTES_2D: Record<VisualPresetId, Palette2D> = {
 
 export function getPalette2D(preset: VisualPresetId = 'neon-cyber'): Palette2D {
   return PALETTES_2D[preset];
+}
+
+export function getPalette2DForArtStyle(artStyle: ArtStyleId): Palette2D {
+  const recipe = getArtStyleRecipe(artStyle);
+  const base = getPalette2D(recipe.basePreset);
+  const p = recipe.palette2d;
+  return {
+    id: recipe.basePreset,
+    bgTop: p.bgTop,
+    bgBottom: p.bgBottom,
+    grid: base.grid,
+    gridAlpha: 0,
+    accent: p.accent,
+    player: p.player,
+    playerGlow: p.playerGlow,
+    enemy: p.enemy,
+    enemyGlow: p.enemyGlow,
+    pickupGold: p.pickupGold,
+    pickupCyan: p.pickupCyan,
+    solidFill: p.solidFill,
+    solidStroke: p.solidStroke,
+    hazard: p.hazard,
+    hazardGlow: p.hazardGlow,
+    projectile: p.projectile,
+    textPrimary: p.textPrimary,
+    textMuted: p.textMuted,
+    bloomIntensity: Math.max(0, Math.min(0.26, recipe.bloomStrength)),
+    bloomThreshold: Math.max(0.88, Math.min(1.0, recipe.bloomThreshold)),
+    vignette: p.vignette,
+    scanlines: p.scanlines,
+  };
 }
 
 /**

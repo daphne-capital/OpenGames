@@ -49,9 +49,9 @@ Fan out multi-wave and multi-world work across parallel subagents without merge 
 1. Lock shared contracts in `DESIGN.md`, `src/sim/types.ts`, and `cartridge.gallery` on main first.
 2. Create isolated worktrees under `.opengames/`:
    ```bash
-   node tools/branch.mjs create <slug>-assets-world2 --json
-   node tools/branch.mjs create <slug>-boss-sim --json
-   node tools/branch.mjs create <slug>-hud-audio --json
+   node tools/branch.mjs start <slug>-assets-world2 --json
+   node tools/branch.mjs start <slug>-boss-sim --json
+   node tools/branch.mjs start <slug>-hud-audio --json
    ```
 3. Assign strictly disjoint module ownership (e.g., Worker A: `assets/` + `src/render/actors.ts`; Worker B: `src/content/levels/` + `src/sim/entities.ts`; Worker C: `src/ui/hud.ts` + `src/audio.ts`).
 4. Require every worker to pass `node tools/audit.mjs <slug> --json` and `node tools/sim.mjs <slug> --steps 1800 --bot --json` before merging with `node tools/branch.mjs merge <branch> --json` and `node tools/branch.mjs clean --json`.

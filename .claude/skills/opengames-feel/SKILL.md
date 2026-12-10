@@ -10,14 +10,15 @@ A studio-grade browser game reads instantaneously at `1280×720`, feels crisp wi
 
 ## 1. `1280×720` Hero Framing, 5-Layer Depth & Tight HDR Bloom
 
-- **Hero Screen Scale (`>= 48 px`, `>= 64–96 px` Action/Platformers)**: Never render `16px` ants lost in a zoomed-out void! Frame your camera or arena bounds so `VisualMetrics.heroScreenSizePx` is **`>= 48 px`** for top-down/tactical/flight games and **`>= 64–96 px`** for platformers, brawlers, and character-action titles.
-- **Mandatory 5 Visual Depth Layers (`depthLayers >= 5`)**:
+- **Hero & Focal Subject Scale (`>= 48 px`, `>= 64–96 px` Action/Platformers, `>= 36 px` Non-Avatar)**: Never render `16px` ants lost in a zoomed-out void! Frame your camera or arena bounds so `VisualMetrics.heroScreenSizePx` is **`>= 48 px`** for top-down/tactical/flight games and **`>= 64–96 px`** for platformers, brawlers, and character-action titles — or `VisualMetrics.focalSubjectSizePx >= 36` for primary tiles, cards, or units in non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`).
+- **Visual Depth Layers (`depthLayers >= 5` Avatar/3D Worlds; `>= 3` Non-Avatar Board/Card/Puzzle)**:
   1. **Layer 1 — Atmospheric Sky / Vista**: Rich gradient skybox, starfield nebula, subterranean cavern glow, or architectural horizon.
   2. **Layer 2 — Mid-Ground Parallax Scenery**: Silhouetted towers, drifting asteroid belts, forest canopy, or industrial catwalks moving at `0.25–0.6x` camera parallax.
-  3. **Layer 3 — Textured Playfield & Contact Shadows**: Baked terrain/floor tiles (`tools/art.mjs`, `Stage2D` `bakeTerrain`, `Stage3D` `bakeProceduralPbrMaterial`) with soft dark ground contact shadows anchoring every actor.
+  3. **Layer 3 — Textured Playfield & Contact Shadows**: Baked terrain/floor tiles (`tools/art.mjs`, `Stage2D` `bakeTerrain`, `StageCanvas2D` `bakeProceduralSurface`, `Stage3D` `bakeProceduralPbrMaterial`) with soft dark ground contact shadows anchoring every actor.
   4. **Layer 4 — Lit Articulated / Sculpted Actors**: Blender `.glb.gz` meshes, pre-rendered lit sprite sheets, or `>= 6–12`-part per-pixel-lit `gouache`/`gloss` rigs with clear rim/key lighting.
   5. **Layer 5 — Crisp Foreground VFX & Selective HDR Accents**: Muzzle flashes, slash arcs, thruster plumes, and telegraph sigils.
-- **Tight HDR Bloom (Zero Muddy White Blowout!)**: Keep `bloomThreshold >= 0.88` and `bloomStrength <= 0.26` so fewer than `6%` of pixels clip near white. Reserve emissive HDR values (`> 0.9`) strictly for small high-energy accents (laser cores, engine nozzles, pickup gems)—never full actor bodies or floor tiles!
+  *(Non-avatar board/card/puzzle/narrative `genreProfile`s may use **`>= 3`** distinct material/subject/FX layers.)*
+- **Intentional Lighting & Tight HDR Bloom (`bloomStrength: 0` or `threshold >= 0.88`, `strength <= 0.26`)**: Set **`bloomStrength: 0`** for crisp pixel-art, ink, painterly, watercolor, pastel, Bauhaus, or matte tabletop aesthetics (`docs/MATRIX.md`). When HDR bloom is enabled, keep `bloomThreshold >= 0.88` and `bloomStrength <= 0.26` so fewer than `6%` of pixels clip near white, reserving emissive values (`> 0.9`) strictly for small high-energy accents!
 
 ## 2. Bespoke World-Themed `mountHud` (`src/ui/hud.ts`)
 
@@ -47,5 +48,5 @@ Drive `frame.juice` from simulation `events` (`squash`, `flash`, `hitstop(28..55
 
 ## 5. Layered WebAudio Choreography (`onAudio`)
 
-Avoid monotonous single-beep spam! Combine pitch ladders, stereo panning, `rateLimitMs` anti-clip throttling, and dynamic music intensity across all 14 `SfxPresetId` synths (`jump`, `land`, `shoot`, `laser`, `hit`, `explosion`, `coin`, `powerup`, `dash`, `alarm`, `victory`, `gameover`, `uiClick`, `uiHover`) and custom audio stems:
+Avoid monotonous single-beep spam! Combine pitch ladders, stereo panning, `rateLimitMs` anti-clip throttling, and dynamic music intensity across all **22 `SfxPresetId` synths** (`jump`, `land`, `shoot`, `laser`, `hit`, `explosion`, `coin`, `powerup`, `dash`, `alarm`, `victory`, `gameover`, `uiClick`, `uiHover`, `cardFlip`, `woodTap`, `diceRoll`, `footstep`, `splash`, `swordClash`, `chime`, `pageTurn`), melodic **`audio.playTone(freqHz, opts)`** / **`audio.playChord(freqsHz, opts)`**, and custom audio stems:
 - Vary pitch slightly per shot/combo (`pitch: 0.94 + (world.combo % 6) * 0.025`), pan spatially (`pan: clamp(ev.x / 520, -0.85, 0.85)`), throttle rapid triggers (`rateLimitMs: 45..80`), and scale `audio.setMusic({ mood, intensity: 0.3 + danger * 0.7, active: mode === 'playing' })` so calm waves breathe and boss phases surge. See `docs/FEEL.md` for full recipes.

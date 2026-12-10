@@ -37,10 +37,10 @@ node tools/sim.mjs <slug> --sweep 100 --steps 3600 --bot --json
 2. **Bounded Pools & Stable Iteration**: Cap active projectiles, decals, and enemies deterministically and iterate arrays in index order (`for (let i = 0; i < list.length; i++)`).
 3. **`ctx.godMode` Compliance**: When `ctx.godMode` is `true`, clamp player HP at `>= 1` while still emitting hit/telegraph events so 3-minute `review.mjs` films and `tour.mjs` runs capture intense late-game combat without dying early.
 4. **`VisualMetrics` Studio Targets (`polished` & `flagship`)**:
-   - `heroScreenSizePx >= 48` (`>= 64–96` for platformers, brawlers, and character action) at `1280×720`
+   - `heroScreenSizePx >= 48` (`>= 64–96` for platformers, brawlers, and character action) at `1280×720`, OR `focalSubjectSizePx >= 36` for non-avatar `genreProfile`s (`pointer-puzzle`, `tactical-strategy`, `physics-builder`, `narrative-rpg`, `custom`)
    - `rawPrimitiveActors === 0`
-   - `depthLayers >= 5`
-   - `bloomThreshold >= 0.88` and `bloomStrength <= 0.26` (`<= 6%` white pixel blowout)
+   - `depthLayers >= 5` (`>= 3` layered surface/material/FX planes for non-avatar `genreProfile`s)
+   - `bloomStrength === 0` (clean zero-bloom opt-out for crisp pixel/ink/painterly/tabletop styles) OR tight selective HDR (`bloomThreshold >= 0.88` and `bloomStrength <= 0.26`, `<= 6%` white pixel blowout)
    - `debugGridActive === false`
    - `bespokeHudMounted === true`
 

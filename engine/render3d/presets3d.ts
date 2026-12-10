@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getArtStyleRecipe, type ArtStyleId } from '../core/art-recipes.ts';
 import type { VisualPresetId } from '../core/types.ts';
 import { bakeProceduralPbrMaterial, type ProceduralPbrKind } from './materials3d.ts';
 
@@ -115,6 +116,19 @@ const PRESET_CONFIGS: Readonly<Record<VisualPresetId, Preset3DConfig>> = {
 
 export function getPreset3DConfig(presetId: VisualPresetId): Preset3DConfig {
   return PRESET_CONFIGS[presetId] ?? PRESET_CONFIGS['custom'];
+}
+
+export function getPreset3DConfigForArtStyle(artStyle: ArtStyleId): Preset3DConfig {
+  const recipe = getArtStyleRecipe(artStyle);
+  const baseCfg = getPreset3DConfig(recipe.basePreset);
+  const rawStrength = recipe.preset3dOverrides.bloomStrength ?? recipe.bloomStrength;
+  const rawThreshold = recipe.preset3dOverrides.bloomThreshold ?? recipe.bloomThreshold;
+  return {
+    ...baseCfg,
+    ...recipe.preset3dOverrides,
+    bloomStrength: Math.max(0, Math.min(0.26, rawStrength)),
+    bloomThreshold: Math.max(0.88, Math.min(1.0, rawThreshold)),
+  };
 }
 
 function nextDeterministic(state: { s: number }): number {
@@ -391,4 +405,20 @@ export function applyPreset3D(
 
   scene.add(rig);
   return cfg;
+}
+
+export function applyArtStyle3D(
+  scene: THREE.Scene,
+  artStyle: ArtStyleId,
+  opts?: ApplyPreset3DOptions,
+): Preset3DConfig {
+  const recipe = getArtStyleRecipe(artStyle);
+  const artCfg = getPreset3DConfigForArtStyle(artStyle);
+  const overrides: Partial<Preset3DConfig> = opts?.overrides
+    ? { ...artCfg, ...opts.overrides }
+    : artCfg;
+  return applyPreset3D(scene, recipe.basePreset, {
+    ...opts,
+    overrides,
+  });
 }

@@ -15,7 +15,13 @@ import { resolveSafeStaticPath } from './lib/static-server.mjs';
 import { inspectGlbBuffer } from './asset-norm.mjs';
 import { packGame } from './pack.mjs';
 import { resolveBranchTarget } from './branch.mjs';
-import { validateGameJson } from './lib/game-schema.mjs';
+import { validateGameJson, validatePortalMeta } from './lib/game-schema.mjs';
+import {
+  composeGameBlueprint,
+  buildControlsAndHowTo,
+  buildMatrixDesignMd,
+  formatMatrixSummary,
+} from './lib/matrix.mjs';
 import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
 
@@ -219,4 +225,66 @@ test('primaryViewportForMeta honors portrait orientation and runAgencyProbe flag
   const bad = runAgencyProbe(autoplayEngine, {}, { steps: 600, seed: 1, agencySeeds: 2 });
   assert.equal(bad.ok, false);
   assert.ok(bad.findings.some((f) => f.code === 'IDLE_WINS_AUTOPLAY'));
+});
+
+test('game-schema validates 5-axis matrix fields and matrix composer covers 6 diverse corners with portal-safe copy', () => {
+  const baseMeta = {
+    id: 'matrix-check',
+    title: 'Matrix Check',
+    description: 'Cross-genre verification title exercising composable art, genre, play style, camera, and orientation fields cleanly.',
+    genre: 'Card Deckbuilder',
+    genreId: 'card-deckbuilder',
+    genreProfile: 'pointer-puzzle',
+    artStyle: 'hand-painted-parchment',
+    playStyle: 'drag-and-drop',
+    cameraStyle: 'fixed-board',
+    mode: 'canvas2d',
+    preset: 'custom',
+    musicMood: 'tactical-ambient',
+    stage: 'demo',
+    quality: 'polished',
+    viewport: { width: 1280, height: 720, orientation: 'landscape' },
+    howToPlay: ['Drag cards from your hand onto enemy targets using available energy.', 'Draft stronger cards after each battle to overcome bosses.'],
+    controls: [{ action: 'Drag & Place', keys: 'Left Click Drag' }],
+    inputs: ['mouse', 'touch', 'keyboard'],
+    languages: ['en'],
+    dev: { playQuery: 'dev=1&auto=1&bot=1' },
+  };
+  assert.equal(validateGameJson(baseMeta, 'matrix-check').valid, true);
+  assert.equal(validateGameJson({ ...baseMeta, artStyle: 'invalid-art' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, genreId: 'invalid-genre' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, playStyle: 'invalid-play' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, cameraStyle: 'invalid-cam' }, 'matrix-check').valid, false);
+  assert.equal(validateGameJson({ ...baseMeta, viewport: { width: 720, height: 1280, orientation: 'diagonal' } }, 'matrix-check').valid, false);
+
+  const corners = [
+    { name: '8-bit pixel platformer', input: { art: 'pixel-8bit', genre: 'platformer-metroidvania' }, check: (b) => assert.equal(b.craftTargets.pixelArt, true) },
+    { name: 'parchment card deckbuilder', input: { art: 'hand-painted-parchment', genre: 'card-deckbuilder' }, check: (b) => { assert.equal(b.mode, 'canvas2d'); assert.equal(b.craftTargets.bloomStrength, 0); } },
+    { name: 'dark-gothic 3D FPS', input: { art: 'dark-gothic', genre: 'fps-tps-shooter' }, check: (b) => { assert.equal(b.mode, '3d'); assert.equal(b.pointerLock, true); } },
+    { name: 'vertical portrait bullet-hell', input: { genre: 'shmup-bullet-hell', camera: 'vertical-scroll', orientation: 'portrait' }, check: (b) => { assert.equal(b.viewport.width, 720); assert.equal(b.viewport.height, 1280); } },
+    { name: 'ink-cel tactical SRPG', input: { art: 'ink-cel-manga', genre: 'tactical-srpg' }, check: (b) => { assert.equal(b.play, 'turn-based'); assert.equal(b.craftTargets.bloomStrength, 0); } },
+    { name: 'cozy pastel idle tycoon', input: { art: 'cozy-pastel', genre: 'tycoon-idle' }, check: (b) => { assert.equal(b.play, 'idle-incremental'); assert.equal(b.mode, 'canvas2d'); } },
+  ];
+
+  for (const c of corners) {
+    const bp = composeGameBlueprint(c.input);
+    c.check(bp);
+    const { howToPlay, controls } = buildControlsAndHowTo(bp);
+    assert.equal(howToPlay.length, 3, `${c.name}: expected 3 howToPlay steps`);
+    for (const step of howToPlay) {
+      assert.ok(step.length >= 25 && step.length <= 180, `${c.name}: step length ${step.length} out of 25-180 range`);
+    }
+    const portal = validatePortalMeta({
+      id: 'corner-test',
+      title: 'Corner Test',
+      genre: bp.genreLabel,
+      description: `Corner verification game for ${c.name} exercising matrix defaults, controls, and portal-compliant instructional metadata cleanly.`,
+      howToPlay,
+      controls,
+    });
+    assert.equal(portal.valid, true, `${c.name} failed portal meta: ${portal.errors.join('; ')}`);
+    const md = buildMatrixDesignMd({ slug: 'corner-test', title: 'Corner Test', description: 'Matrix test brief.', quality: 'polished', target: 'demo', blueprint: bp });
+    assert.ok(md.includes(bp.playbook) && md.includes(bp.art));
+  }
+  assert.match(formatMatrixSummary(), /Art Styles \(21\)/);
 });

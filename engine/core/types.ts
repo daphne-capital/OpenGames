@@ -218,6 +218,8 @@ export interface MusicState {
   readonly bpm?: number;
   readonly intensity?: number;
   readonly active?: boolean;
+  /** Optional harmonic scale in Hz (e.g. from `AudioStyleRecipe.scaleHz`) to retune procedural music. */
+  readonly scaleHz?: readonly number[];
 }
 
 export interface VolumeSettings {

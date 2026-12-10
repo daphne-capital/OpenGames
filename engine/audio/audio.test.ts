@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES } from '../core/matrix-axes.ts';
 import type { SfxPresetId } from '../core/types.ts';
 import { createAudioDirector } from './audio-director.ts';
-import { MUSIC_MOOD_IDS } from './music-sequencer.ts';
+import { MUSIC_MOOD_IDS, resolveSequencerNoteHz } from './music-sequencer.ts';
 import { SFX_PRESET_IDS, synthesizeSfxBuffer } from './sfx-presets.ts';
 
 const EXPECTED_PRESETS: readonly SfxPresetId[] = [
@@ -89,7 +90,7 @@ describe('createAudioDirector in Node', () => {
     audio.sfx('cardFlip', { volume: 0.6 });
     audio.playTone?.(440, { duration: 0.2, wave: 'triangle' });
     audio.playChord?.([261.63, 329.63, 392.0], { duration: 0.3, bus: 'music' });
-    audio.setMusic({ mood: 'arcade-drive', intensity: 0.7, active: true });
+    audio.setMusic({ mood: 'arcade-drive', intensity: 0.7, active: true, scaleHz: AUDIO_STYLE_RECIPES['lofi-cozy'].scaleHz });
     audio.setVolumes({ master: 0.6, music: 0.5, sfx: 0.8 });
     assert.deepEqual(audio.getVolumes(), {
       master: 0.6,
@@ -99,5 +100,15 @@ describe('createAudioDirector in Node', () => {
     });
     audio.stopMusic();
     audio.dispose();
+
+    // Every AudioStyleId harmonic scale resolves to audible finite frequencies
+    for (const id of AUDIO_STYLE_IDS) {
+      const scale = AUDIO_STYLE_RECIPES[id].scaleHz;
+      for (let i = 0; i < 4; i++) {
+        const hz = resolveSequencerNoteHz(scale, i, 1, 69);
+        assert.ok(Number.isFinite(hz) && hz >= 36 && hz <= 12000, `${id} scaleHz[${i}] out of range: ${hz}`);
+      }
+    }
+    assert.equal(Math.round(resolveSequencerNoteHz(null, 0, 1, 69)), 440);
   });
 });

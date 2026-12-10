@@ -56,6 +56,24 @@ export interface MusicSequencer {
 const midiToHz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
 const clamp = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v);
 
+/**
+ * Resolve a procedural sequencer voice frequency from either a custom `scaleHz` array
+ * (e.g. `AudioStyleRecipe.scaleHz`) or the fallback MIDI root + semitone offset.
+ */
+export function resolveSequencerNoteHz(
+  scaleHz: readonly number[] | null,
+  degreeIdx: number,
+  octaveMult: number,
+  fallbackMidi: number,
+): number {
+  if (scaleHz && scaleHz.length >= 2) {
+    const idx = ((degreeIdx % scaleHz.length) + scaleHz.length) % scaleHz.length;
+    const base = scaleHz[idx] ?? 220;
+    if (Number.isFinite(base) && base > 0) return clamp(base * octaveMult, 36, 12000);
+  }
+  return clamp(midiToHz(fallbackMidi), 36, 12000);
+}
+
 export function createMusicSequencer(ctx: AudioContext, destination: AudioNode): MusicSequencer {
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
@@ -80,6 +98,7 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
 
   let mood: BuiltInMoodId = 'arcade-drive';
   let bpm = MOODS[mood].bpm;
+  let customScaleHz: readonly number[] | null = null;
   let intensity = 0.5;
   let active = false;
   let stepIndex = 0;
@@ -108,10 +127,10 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     }
   };
 
-  const ensurePad = (cfg: MoodConfig, barRootMidi: number): void => {
+  const ensurePad = (cfg: MoodConfig, bar: number, barRootMidi: number): void => {
     const now = ctx.currentTime;
-    const f1 = midiToHz(barRootMidi + 12);
-    const f2 = midiToHz(barRootMidi + 12 + (cfg.chordOffsets[2] ?? 7));
+    const f1 = resolveSequencerNoteHz(customScaleHz, bar, 0.5, barRootMidi + 12);
+    const f2 = resolveSequencerNoteHz(customScaleHz, bar + 2, 0.5, barRootMidi + 12 + (cfg.chordOffsets[2] ?? 7));
     if (!pad1 || !pad2 || !padGain) {
       padGain = ctx.createGain();
       padGain.gain.setValueAtTime(0.001, now);
@@ -188,16 +207,18 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
     const sub = step % 16;
     const bit = 1 << (15 - sub);
     const root = cfg.rootsMidi[bar] ?? 45;
-    if (sub === 0) ensurePad(cfg, root);
+    if (sub === 0) ensurePad(cfg, bar, root);
 
     if ((cfg.bassMask & bit) !== 0 || (intensity > 0.6 && sub % 2 === 1 && sub > 11)) {
       const oct = sub % 4 === 2 && intensity > 0.4 ? 12 : 0;
-      scheduleTone(cfg.bassWave, midiToHz(root + oct), t, stepDuration * 0.9, 0.23);
+      const bassHz = resolveSequencerNoteHz(customScaleHz, bar, oct > 0 ? 0.5 : 0.25, root + oct);
+      scheduleTone(cfg.bassWave, bassHz, t, stepDuration * 0.9, 0.23);
     }
     if (sub % 4 === 0 || (intensity > 0.25 && sub % 2 === 0) || (intensity > 0.65 && sub % 2 === 1)) {
       const deg = cfg.chordOffsets[(sub + bar) % 4] ?? 0;
       const highShift = intensity > 0.7 && sub % 4 === 3 ? 12 : 0;
-      scheduleTone(cfg.arpWave, midiToHz(root + 24 + deg + highShift), t, stepDuration * 0.78, 0.13 + intensity * 0.05);
+      const arpHz = resolveSequencerNoteHz(customScaleHz, sub + bar, highShift > 0 ? 2 : 1, root + 24 + deg + highShift);
+      scheduleTone(cfg.arpWave, arpHz, t, stepDuration * 0.78, 0.13 + intensity * 0.05);
     }
     if ((cfg.kickMask & bit) !== 0) scheduleKick(t, 0.24 + intensity * 0.06);
     if ((cfg.hatMask & bit) !== 0 || (intensity > 0.55 && sub % 2 === 1)) scheduleHat(t, 0.05 + intensity * 0.04);
@@ -238,6 +259,10 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
         if (state.bpm === undefined) bpm = MOODS[mood].bpm;
       }
       if (state.bpm !== undefined) bpm = clamp(state.bpm, 60, 200);
+      if (state.scaleHz !== undefined) {
+        const clean = state.scaleHz.filter((hz) => Number.isFinite(hz) && hz > 0);
+        customScaleHz = clean.length >= 2 ? clean : null;
+      }
       if (state.intensity !== undefined) intensity = clamp(state.intensity, 0, 1);
 
       const cfg = MOODS[mood];
@@ -249,7 +274,8 @@ export function createMusicSequencer(ctx: AudioContext, destination: AudioNode):
       }
       outGain.gain.cancelScheduledValues(now);
       outGain.gain.setTargetAtTime(1.2, now, 0.05);
-      ensurePad(cfg, cfg.rootsMidi[Math.floor(stepIndex / 16) % 4] ?? 45);
+      const curBar = Math.floor(stepIndex / 16) % 4;
+      ensurePad(cfg, curBar, cfg.rootsMidi[curBar] ?? 45);
       if (!active) {
         active = true;
         nextNoteTime = now;

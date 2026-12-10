@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import * as THREE from 'three';
 
@@ -335,4 +337,12 @@ test('10-axis expansion: setting, progression loop, audio soundscape, physics mo
   assert.equal(deck.physics, 'card-rule-engine');
   assert.equal(deck.players, 'solo-campaign');
   assert.ok(deck.recipes.audio.sfxPalette.includes('cardFlip'));
+
+  // Every single one of the 26 genres must map to an existing playbook file on disk
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..');
+  for (const id of GENRE_IDS) {
+    const pb = GENRE_RECIPES[id].playbook;
+    const abs = path.join(repoRoot, pb);
+    assert.equal(fs.existsSync(abs), true, `Genre "${id}" playbook not found on disk: ${pb}`);
+  }
 });

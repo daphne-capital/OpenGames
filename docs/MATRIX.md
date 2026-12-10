@@ -48,9 +48,9 @@ Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth
 
 | `GenreId` (`--genre-id`) | `GenreProfile` | Default Play Style | Default Camera | Default Art Style | Mode | Orient | Min Focal / Layers | Playbook |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `action-survivor` | `avatar-action` | `twin-stick-aim` | `top-down` | `neon-cyber` | `2d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
-| `shmup-bullet-hell` | `avatar-action` | `realtime-action` | `vertical-scroll` | `synthwave-vapor` | `2d` | `portrait` | `48px / 5` | `docs/genres/3d-action-flight.md` |
-| `brawler-beatemup` | `avatar-action` | `realtime-action` | `2.5d-oblique` | `ink-cel-manga` | `2d` | `landscape` | `64px / 5` | `docs/genres/platformer.md` |
+| `action-survivor` | `avatar-action` | `twin-stick-aim` | `top-down` | `neon-cyber` | `2d` | `landscape` | `48px / 5` | `docs/genres/action-shooter.md` |
+| `shmup-bullet-hell` | `avatar-action` | `realtime-action` | `vertical-scroll` | `synthwave-vapor` | `2d` | `portrait` | `48px / 5` | `docs/genres/action-shooter.md` |
+| `brawler-beatemup` | `avatar-action` | `realtime-action` | `2.5d-oblique` | `ink-cel-manga` | `2d` | `landscape` | `64px / 5` | `docs/genres/brawler-fighting.md` |
 | `platformer-metroidvania` | `platformer` | `precision-platformer` | `side-view` | `sunny-stylized` | `2d` | `landscape` | `64px / 5` | `docs/genres/platformer.md` |
 | `endless-runner` | `platformer` | `precision-platformer` | `side-view` | `sunny-stylized` | `2d` | `landscape` | `64px / 5` | `docs/genres/platformer.md` |
 | `puzzle-match-logic` | `pointer-puzzle` | `pointer-tactile` | `fixed-board` | `cozy-pastel` | `canvas2d` | `any` | `36px / 3` | `docs/genres/puzzle-board.md` |
@@ -60,19 +60,19 @@ Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth
 | `tower-defense` | `tactical-strategy` | `realtime-with-pause` | `isometric` | `tactical-clean` | `3d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
 | `tactical-srpg` | `tactical-strategy` | `turn-based` | `isometric` | `isometric-diorama` | `2d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
 | `rts-4x` | `tactical-strategy` | `realtime-with-pause` | `isometric` | `tactical-clean` | `2d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
-| `physics-contraption` | `physics-builder` | `drag-and-drop` | `side-view` | `lowpoly-clay` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/puzzle-board.md` |
+| `physics-contraption` | `physics-builder` | `drag-and-drop` | `side-view` | `lowpoly-clay` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/physics-sandbox.md` |
 | `city-base-builder` | `physics-builder` | `realtime-with-pause` | `isometric` | `isometric-diorama` | `3d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
-| `tycoon-idle` | `physics-builder` | `idle-incremental` | `fixed-board` | `cozy-pastel` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/puzzle-board.md` |
+| `tycoon-idle` | `physics-builder` | `idle-incremental` | `fixed-board` | `cozy-pastel` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/tycoon-idle.md` |
 | `topdown-rpg-roguelike` | `narrative-rpg` | `realtime-action` | `2.5d-oblique` | `pixel-16bit` | `2d` | `landscape` | `36px / 3` | `docs/genres/narrative-rpg.md` |
 | `visual-novel-narrative` | `narrative-rpg` | `narrative-choice` | `fixed-board` | `watercolor-storybook` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/narrative-rpg.md` |
-| `racing-driving` | `avatar-action` | `vehicle-steering` | `third-person-chase` | `synthwave-vapor` | `3d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
+| `racing-driving` | `avatar-action` | `vehicle-steering` | `third-person-chase` | `synthwave-vapor` | `3d` | `landscape` | `48px / 5` | `docs/genres/racing-driving.md` |
 | `flight-space-sim` | `avatar-action` | `vehicle-steering` | `third-person-chase` | `orbital-hdr` | `3d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
 | `fps-tps-shooter` | `avatar-action` | `first-person-look` | `first-person` | `sci-fi-industrial` | `3d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
-| `rhythm-music` | `avatar-action` | `rhythm-timing` | `vertical-scroll` | `neon-cyber` | `2d` | `landscape` | `48px / 5` | `docs/genres/puzzle-board.md` |
-| `sports-arcade` | `avatar-action` | `realtime-action` | `top-down` | `sunny-stylized` | `2d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
-| `sandbox-creative` | `physics-builder` | `physics-sandbox` | `orbital-3d` | `voxel-blocky` | `3d` | `landscape` | `36px / 3` | `docs/genres/tactics-td.md` |
-| `horror-stealth` | `avatar-action` | `realtime-action` | `top-down` | `dark-gothic` | `2d` | `landscape` | `48px / 5` | `docs/genres/narrative-rpg.md` |
-| `fighting-duel` | `avatar-action` | `realtime-action` | `side-view` | `ink-cel-manga` | `2d` | `landscape` | `64px / 5` | `docs/genres/platformer.md` |
+| `rhythm-music` | `avatar-action` | `rhythm-timing` | `vertical-scroll` | `neon-cyber` | `2d` | `landscape` | `48px / 5` | `docs/genres/rhythm-music.md` |
+| `sports-arcade` | `avatar-action` | `realtime-action` | `top-down` | `sunny-stylized` | `2d` | `landscape` | `48px / 5` | `docs/genres/action-shooter.md` |
+| `sandbox-creative` | `physics-builder` | `physics-sandbox` | `orbital-3d` | `voxel-blocky` | `3d` | `landscape` | `36px / 3` | `docs/genres/physics-sandbox.md` |
+| `horror-stealth` | `avatar-action` | `realtime-action` | `top-down` | `dark-gothic` | `2d` | `landscape` | `48px / 5` | `docs/genres/stealth-horror.md` |
+| `fighting-duel` | `avatar-action` | `realtime-action` | `side-view` | `ink-cel-manga` | `2d` | `landscape` | `64px / 5` | `docs/genres/brawler-fighting.md` |
 | `custom` | `custom` | `custom` | `custom` | `custom` | `canvas2d` | `landscape` | `36px / 3` | `docs/API.md` |
 
 ---

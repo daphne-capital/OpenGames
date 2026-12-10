@@ -17,11 +17,14 @@ import { packGame } from './pack.mjs';
 import { resolveBranchTarget } from './branch.mjs';
 import { validateGameJson, validatePortalMeta } from './lib/game-schema.mjs';
 import {
+  ART_STYLE_IDS,
+  SETTING_IDS,
   composeGameBlueprint,
   buildControlsAndHowTo,
   buildMatrixDesignMd,
   formatMatrixSummary,
 } from './lib/matrix.mjs';
+import { BACKDROP_PRESETS, resolveBackdropPreset } from './art.mjs';
 import { previewGameBlueprint } from './new-game.mjs';
 import { evaluateCraftMetrics, primaryViewportForMeta } from './lib/craft-stages.mjs';
 import { runAgencyProbe } from './lib/agency-probe.mjs';
@@ -315,4 +318,16 @@ test('game-schema validates 14-axis matrix fields, --preview dry-run, and 6 dive
   }
   assert.match(formatMatrixSummary(), /HUD & UI Styles \(9\)/);
   assert.match(formatMatrixSummary(), /Narrative Tones \(8\)/);
+
+  // Every ArtStyleId (21) and SettingId (16) maps to a valid offline WebGL2 backdrop preset
+  assert.equal(BACKDROP_PRESETS.length, 8);
+  for (const art of ART_STYLE_IDS) {
+    assert.ok(BACKDROP_PRESETS.includes(resolveBackdropPreset({ art })), `Art style "${art}" missing backdrop mapping`);
+  }
+  for (const setting of SETTING_IDS) {
+    assert.ok(BACKDROP_PRESETS.includes(resolveBackdropPreset({ setting })), `Setting "${setting}" missing backdrop mapping`);
+  }
+  assert.equal(resolveBackdropPreset({ art: 'dark-gothic' }), 'gothic-cathedral');
+  assert.equal(resolveBackdropPreset({ setting: 'underwater-abyss' }), 'abyssal-ocean');
+  assert.equal(resolveBackdropPreset({ preset: 'deep-nebula', art: 'cozy-pastel' }), 'deep-nebula');
 });

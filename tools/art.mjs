@@ -4,7 +4,7 @@
  * Usage:
  *   node tools/art.mjs status [--json]
  *   node tools/art.mjs image --prompt "... no text, no watermark" --out <file.png> [--size 1024x1024] [--transparent] [--json]
- *   node tools/art.mjs bake-backdrop --preset <twilight-sky|deep-nebula|parchment-map|forest-canopy> --out <file.png> [--w 1600 --h 900] [--seed 1] [--json]
+ *   node tools/art.mjs bake-backdrop (--preset <id> | --art <ArtStyleId> | --setting <SettingId>) --out <file.png> [--w 1600 --h 900] [--seed 1] [--json]
  */
 
 import fs from 'node:fs';
@@ -17,15 +17,10 @@ import {
   isMainModule,
 } from './lib/cli.mjs';
 import { findBrowserExecutable, launchSession } from './lib/browser-harness.mjs';
-import { BACKDROP_GLSL } from './lib/backdrop-shader.mjs';
+import { BACKDROP_GLSL, BACKDROP_PRESETS, resolveBackdropPreset } from './lib/backdrop-shader.mjs';
 import { findBlenderExecutable } from './blender.mjs';
 
-export const BACKDROP_PRESETS = Object.freeze([
-  'twilight-sky',
-  'deep-nebula',
-  'parchment-map',
-  'forest-canopy',
-]);
+export { BACKDROP_PRESETS, resolveBackdropPreset };
 
 const COPYCAT_RE = /\b(?:mario|zelda|pokemon|pikachu|nintendo|minecraft|fortnite|roblox|genshin|overwatch|valorant|call\s+of\s+duty|warcraft|diablo|elden\s+ring|hollow\s+knight|cuphead|celeste|undertale|stardew\s+valley|disney|pixar|marvel|star\s+wars|mickey\s+mouse|sonic\s+the\s+hedgehog)\b|(?:\bcopycat\b|\bclone\s+of\b|\bripoff\s+of\b|\bscreenshot\s+from\b)/i;
 
@@ -196,12 +191,12 @@ export async function generateArtImage(opts = {}) {
 
 /** Render a `1600x900` multi-layered atmospheric backdrop PNG offline via headless Chromium WebGL2. */
 export async function bakeBackdrop(opts = {}) {
-  const preset = String(opts.preset || '').trim().toLowerCase();
+  const preset = resolveBackdropPreset({ preset: opts.preset, art: opts.art, setting: opts.setting });
   const presetIdx = BACKDROP_PRESETS.indexOf(preset);
   if (presetIdx === -1) {
-    const err = new Error(`Invalid backdrop preset "${preset}". Allowed: ${BACKDROP_PRESETS.join(', ')}`);
+    const err = new Error(`Invalid backdrop preset "${opts.preset || opts.art || opts.setting || ''}". Allowed: ${BACKDROP_PRESETS.join(', ')}`);
     err.code = 'INVALID_BACKDROP_PRESET';
-    err.suggestedFix = `Pass --preset <${BACKDROP_PRESETS.join('|')}>.`;
+    err.suggestedFix = `Pass --preset <${BACKDROP_PRESETS.join('|')}>, or --art <ArtStyleId>, or --setting <SettingId>.`;
     throw err;
   }
   if (!opts.out) {
@@ -324,6 +319,8 @@ async function main() {
     if (sub === 'bake-backdrop') {
       const res = await bakeBackdrop({
         preset: typeof args.preset === 'string' ? args.preset : '',
+        art: typeof args.art === 'string' ? args.art : '',
+        setting: typeof args.setting === 'string' ? args.setting : '',
         out: typeof args.out === 'string' ? args.out : '',
         w: args.w ? Number(args.w) : 1600,
         h: args.h ? Number(args.h) : 900,

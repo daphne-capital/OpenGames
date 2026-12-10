@@ -1,7 +1,74 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets: 0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy.
+ * Presets:
+ *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
+ *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow.
  */
+
+export const BACKDROP_PRESETS = Object.freeze([
+  'twilight-sky',
+  'deep-nebula',
+  'parchment-map',
+  'forest-canopy',
+  'gothic-cathedral',
+  'synthwave-horizon',
+  'abyssal-ocean',
+  'watercolor-meadow',
+]);
+
+const ART_TO_BACKDROP = Object.freeze({
+  'neon-cyber': 'synthwave-horizon',
+  'sunny-stylized': 'watercolor-meadow',
+  'retro-crt': 'synthwave-horizon',
+  'tactical-clean': 'twilight-sky',
+  'orbital-hdr': 'deep-nebula',
+  'pixel-8bit': 'twilight-sky',
+  'pixel-16bit': 'forest-canopy',
+  'hand-painted-parchment': 'parchment-map',
+  'watercolor-storybook': 'watercolor-meadow',
+  'ink-cel-manga': 'parchment-map',
+  'dark-gothic': 'gothic-cathedral',
+  'cozy-pastel': 'watercolor-meadow',
+  'tabletop-wood': 'parchment-map',
+  'noir-monochrome': 'gothic-cathedral',
+  'synthwave-vapor': 'synthwave-horizon',
+  'voxel-blocky': 'forest-canopy',
+  'lowpoly-clay': 'watercolor-meadow',
+  'sci-fi-industrial': 'twilight-sky',
+  'isometric-diorama': 'forest-canopy',
+  'minimalist-bauhaus': 'parchment-map',
+  custom: 'twilight-sky',
+});
+
+const SETTING_TO_BACKDROP = Object.freeze({
+  'sci-fi-space': 'deep-nebula',
+  'cyberpunk-metro': 'synthwave-horizon',
+  'high-fantasy': 'twilight-sky',
+  'dark-medieval': 'gothic-cathedral',
+  'modern-urban': 'twilight-sky',
+  'post-apocalyptic': 'twilight-sky',
+  'historical-ancient': 'parchment-map',
+  'steampunk-clockwork': 'parchment-map',
+  'cozy-pastoral': 'watercolor-meadow',
+  'underwater-abyss': 'abyssal-ocean',
+  'microscopic-bio': 'abyssal-ocean',
+  'mythic-eastern': 'forest-canopy',
+  'western-frontier': 'twilight-sky',
+  'horror-eldritch': 'gothic-cathedral',
+  'abstract-geometric': 'parchment-map',
+  custom: 'twilight-sky',
+});
+
+/** Resolve a backdrop shader preset from explicit `--preset`, `--art` (ArtStyleId), or `--setting` (SettingId). */
+export function resolveBackdropPreset({ preset, art, setting } = {}) {
+  const p = String(preset || '').trim().toLowerCase();
+  if (p) return p;
+  const a = String(art || '').trim().toLowerCase();
+  if (a && a in ART_TO_BACKDROP) return ART_TO_BACKDROP[a];
+  const s = String(setting || '').trim().toLowerCase();
+  if (s && s in SETTING_TO_BACKDROP) return SETTING_TO_BACKDROP[s];
+  return '';
+}
 
 export const BACKDROP_GLSL = `#version 300 es
 precision highp float;
@@ -109,12 +176,95 @@ vec3 renderForestCanopy(vec2 uv) {
   return col;
 }
 
+vec3 renderGothicCathedral(vec2 uv) {
+  vec3 col = mix(vec3(0.04, 0.03, 0.075), vec3(0.11, 0.085, 0.175), smoothstep(0.0, 0.9, uv.y));
+  vec2 moonPos = vec2(0.72, 0.74);
+  float dMoon = length((uv - moonPos) * vec2(uRes.x / uRes.y, 1.0));
+  col += vec3(0.32, 0.28, 0.42) * exp(-dMoon * 4.2) * 0.7;
+  col += vec3(0.68, 0.64, 0.74) * smoothstep(0.068, 0.055, dMoon) * 0.85;
+  float mist = fbm(vec2(uv.x * 3.8 + uSeed * 0.9, uv.y * 5.2));
+  col = mix(col, vec3(0.24, 0.16, 0.30), smoothstep(0.42, 0.82, mist) * smoothstep(0.0, 0.55, 1.0 - uv.y) * 0.58);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float freq = 5.5 + fi * 4.0;
+    float spire = 0.22 - fi * 0.045 + abs(sin(uv.x * freq + fi * 1.9 + uSeed)) * (0.14 - fi * 0.03)
+      + (fbm(vec2(uv.x * (3.0 + fi * 2.0) + uSeed, fi * 3.1)) - 0.5) * 0.06;
+    if (uv.y < spire) {
+      vec3 stone = mix(vec3(0.085, 0.065, 0.125), vec3(0.03, 0.024, 0.045), fi / 2.0);
+      col = mix(col, stone, 0.92);
+    }
+  }
+  col += vec3(0.32, 0.06, 0.12) * exp(-abs(uv.y - 0.16) * 9.0) * 0.35;
+  return col;
+}
+
+vec3 renderSynthwaveHorizon(vec2 uv) {
+  vec3 skyTop = vec3(0.055, 0.035, 0.165);
+  vec3 skyMid = vec3(0.31, 0.075, 0.36);
+  vec3 skyLow = vec3(0.86, 0.28, 0.44);
+  vec3 col = mix(skyLow, skyMid, smoothstep(0.28, 0.62, uv.y));
+  col = mix(col, skyTop, smoothstep(0.55, 0.98, uv.y));
+  vec2 sunUv = (uv - vec2(0.5, 0.44)) * vec2(uRes.x / uRes.y, 1.0);
+  float sunD = length(sunUv);
+  float stripes = step(0.18, fract(uv.y * 28.0)) + step(0.46, uv.y);
+  if (sunD < 0.19 && stripes > 0.5) {
+    col = mix(vec3(0.95, 0.32, 0.42), vec3(0.98, 0.80, 0.30), smoothstep(0.28, 0.62, uv.y));
+  }
+  col += vec3(0.45, 0.12, 0.38) * exp(-sunD * 3.2) * 0.55;
+  float star = hash21(floor(uv * vec2(360.0, 200.0)));
+  if (star > 0.996 && uv.y > 0.56) col += vec3(0.65, 0.85, 0.95);
+  float mesa = 0.30 + (fbm(vec2(uv.x * 4.2 + uSeed, 1.7)) - 0.5) * 0.16;
+  if (uv.y < mesa) {
+    float groundGrad = smoothstep(0.0, mesa, uv.y);
+    col = mix(vec3(0.06, 0.025, 0.12), vec3(0.16, 0.055, 0.24), groundGrad);
+    col += vec3(0.0, 0.42, 0.52) * fbm(vec2(uv.x * 12.0, uv.y * 24.0)) * (1.0 - groundGrad) * 0.24;
+  }
+  return col;
+}
+
+vec3 renderAbyssalOcean(vec2 uv) {
+  vec3 col = mix(vec3(0.02, 0.055, 0.125), vec3(0.055, 0.24, 0.34), pow(uv.y, 1.15));
+  col = mix(col, vec3(0.16, 0.48, 0.54), smoothstep(0.72, 1.0, uv.y));
+  float shaftCoord = (uv.x - 0.48) * 3.4 + (1.0 - uv.y) * 0.65;
+  float shafts = pow(clamp(fbm(vec2(shaftCoord * 3.6 + uSeed, uv.y * 1.1)), 0.0, 1.0), 2.1);
+  col += vec3(0.18, 0.44, 0.48) * shafts * smoothstep(0.12, 0.98, uv.y) * 0.72;
+  float caustic = fbm(vec2(uv.x * 10.0 + uSeed, uv.y * 6.0));
+  col += vec3(0.10, 0.32, 0.38) * smoothstep(0.56, 0.84, caustic) * uv.y * 0.35;
+  float reef = 0.20 + (fbm(vec2(uv.x * 3.2 + uSeed * 1.7, 2.3)) - 0.5) * 0.14;
+  if (uv.y < reef) col = mix(col, vec3(0.025, 0.06, 0.11), 0.82);
+  float mote = hash21(floor(uv * vec2(260.0, 150.0)));
+  if (mote > 0.9945) col += vec3(0.32, 0.68, 0.74) * fract(mote * 711.3) * 0.6;
+  return col;
+}
+
+vec3 renderWatercolorMeadow(vec2 uv) {
+  float paper = fbm(uv * 32.0 + uSeed) * 0.5 + fbm(uv * 8.0) * 0.5;
+  vec3 sky = mix(vec3(0.92, 0.85, 0.76), vec3(0.72, 0.85, 0.91), smoothstep(0.28, 0.96, uv.y));
+  float cloud = fbm(vec2(uv.x * 3.2 + uSeed, uv.y * 6.4));
+  sky = mix(sky, vec3(0.96, 0.93, 0.88), smoothstep(0.48, 0.76, cloud) * smoothstep(0.35, 0.92, uv.y) * 0.55);
+  vec3 col = sky;
+  for (int h = 0; h < 3; h++) {
+    float fh = float(h);
+    float ridge = 0.38 - fh * 0.095 + (fbm(vec2(uv.x * (2.2 + fh * 1.1) + fh * 5.7 + uSeed, fh * 2.1)) - 0.5) * 0.13;
+    if (uv.y < ridge) {
+      vec3 hill = h == 0 ? vec3(0.58, 0.72, 0.60) : (h == 1 ? vec3(0.46, 0.64, 0.48) : vec3(0.35, 0.54, 0.38));
+      col = mix(col, hill, 0.88);
+    }
+  }
+  col *= mix(0.92, 1.04, paper);
+  return col;
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec3 col = uPreset == 0 ? renderTwilightSky(uv)
            : uPreset == 1 ? renderDeepNebula(uv)
            : uPreset == 2 ? renderParchmentMap(uv)
-           : renderForestCanopy(uv);
+           : uPreset == 3 ? renderForestCanopy(uv)
+           : uPreset == 4 ? renderGothicCathedral(uv)
+           : uPreset == 5 ? renderSynthwaveHorizon(uv)
+           : uPreset == 6 ? renderAbyssalOcean(uv)
+           : renderWatercolorMeadow(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

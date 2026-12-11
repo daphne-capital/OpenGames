@@ -1,8 +1,8 @@
 /**
  * Lean Browser-Runtime Matrix Lookup Tables (`runtime-recipes.ts`).
  * Contains ONLY minimal runtime data needed by browser game bundles (audio tuning, tone juice scale,
- * lighting mood deltas, meta progression defaults, Axes 17-24 runtime knobs, and type guards)
- * without importing heavy CLI catalogs (`matrix-axes*`, `genre-catalog`, `matrix`, `matrix-prompt`).
+ * lighting mood deltas, meta progression defaults, Axes 17-28 runtime knobs, and type guards)
+ * without importing heavy CLI catalogs (`matrix-axes*`, `genre-catalog`, `matrix`, `matrix-prompt*`).
  */
 
 import type {
@@ -21,7 +21,9 @@ export const AUDIO_STYLE_IDS = [
   'chiptune-16bit-fm', 'synthwave-arp', 'cathedral-organ', 'bossa-lounge', 'celtic-tavern',
   'ambient-space-drone', 'funk-groove-bass',
   'chamber-strings', 'desert-oud-percussion', 'surf-rock-twang', 'glitch-idm-breaks',
-  'vaporwave-slowed', 'sonar-submerged-ping', 'custom',
+  'vaporwave-slowed', 'sonar-submerged-ping',
+  'zen-koto-chimes', 'colosseum-brass-drums', 'tropical-steel-pan', 'dub-bass-echo',
+  'mallsoft-muzak', 'clockwork-music-box', 'custom',
 ] as const;
 export type AudioStyleId = (typeof AUDIO_STYLE_IDS)[number];
 
@@ -31,7 +33,8 @@ export const HUD_STYLE_IDS = [
   'rpg-spellbook', 'broadcast-scoreboard', 'crt-terminal', 'minimal-floating-pips',
   'art-deco-marquee', 'hand-drawn-sketch', 'glass-frosted-card', 'retro-lcd-bezel',
   'sonar-scope-dial', 'courtroom-evidence-bar', 'potion-shelf-ribbon', 'railroad-timetable',
-  'brutalist-monolith-bar', 'custom',
+  'brutalist-monolith-bar', 'camera-viewfinder-hud', 'atc-radar-strip', 'zen-calligraphy-bar',
+  'gladiator-banner-crest', 'custom',
 ] as const;
 export type HudStyleId = (typeof HUD_STYLE_IDS)[number];
 
@@ -40,7 +43,8 @@ export const TONE_IDS = [
   'melancholic-poetic', 'arcade-kinetic', 'satirical-absurd', 'cerebral-clinical', 'campy-pulp',
   'bittersweet-nostalgic', 'mythic-solemn', 'mischievous-heist', 'surreal-dreamlike',
   'hardboiled-cynical', 'cozy-pastoral-warm', 'frantic-slapstick', 'occult-esoteric',
-  'hopeful-solarpunk', 'custom',
+  'hopeful-solarpunk', 'serene-contemplative', 'triumphant-sporting', 'eccentric-whimsy',
+  'investigative-cerebral', 'custom',
 ] as const;
 export type ToneId = (typeof TONE_IDS)[number];
 
@@ -48,14 +52,17 @@ export const LIGHTING_MOOD_IDS = [
   'golden-hour', 'noir-chiaroscuro', 'overcast-mist', 'neon-night', 'candlelit-warm', 'harsh-desert',
   'abyssal-biolum', 'moonlit-silver', 'storm-electric', 'dawn-pastel', 'studio-flat',
   'aurora-polar', 'volcanic-ember', 'underwater-caustics', 'eclipse-crimson',
-  'foggy-gaslamp', 'neon-rain-wet', 'sunlit-dust-motes', 'biolum-cavern-indigo', 'custom',
+  'foggy-gaslamp', 'neon-rain-wet', 'sunlit-dust-motes', 'biolum-cavern-indigo',
+  'zen-morning-mist', 'fluorescent-mall-haze', 'torchlit-colosseum', 'savanna-golden-dust', 'custom',
 ] as const satisfies readonly LightingMoodId[];
 
 export const META_PROGRESSION_IDS = [
   'score-only', 'star-rating-mastery', 'meta-currency-shop', 'unlock-codex', 'skill-tree-rpg',
   'ability-gate-keys', 'branching-endings', 'prestige-reset', 'daily-streak-calendar',
   'town-hub-rebuild', 'deck-relic-collection', 'season-ladder-elo',
-  'museum-artifact-gallery', 'recipe-grimoire-book', 'fleet-garage-hangar', 'custom',
+  'museum-artifact-gallery', 'recipe-grimoire-book', 'fleet-garage-hangar',
+  'photo-field-journal', 'knowledge-clue-board', 'gladiator-hall-of-fame', 'blueprint-tech-tree',
+  'custom',
 ] as const satisfies readonly MetaProgressionId[];
 
 export const PACING_IDS = [
@@ -113,6 +120,33 @@ export const SESSION_LENGTH_IDS = [
 ] as const;
 export type SessionLengthId = (typeof SESSION_LENGTH_IDS)[number];
 
+export const ECONOMY_MODEL_IDS = [
+  'none-pure-skill', 'score-multiplier-chain', 'single-gold-shop', 'multi-resource-gather',
+  'energy-action-points', 'ammo-scarcity-survival', 'deck-mana-curve', 'market-supply-demand',
+  'gacha-loot-drops', 'custom',
+] as const;
+export type EconomyModelId = (typeof ECONOMY_MODEL_IDS)[number];
+
+export const NARRATIVE_DELIVERY_IDS = [
+  'none-pure-arcade', 'environmental-props', 'bark-floating-bubbles', 'visual-novel-portraits',
+  'codex-lore-entries', 'radio-codec-comms', 'branching-choice-tree', 'procedural-chronicle-log',
+  'custom',
+] as const;
+export type NarrativeDeliveryId = (typeof NARRATIVE_DELIVERY_IDS)[number];
+
+export const PHYSICS_FEEL_IDS = [
+  'snappy-instant', 'weighty-momentum', 'floaty-low-gravity', 'drifty-ice-arc',
+  'tank-heavy-turn', 'elastic-bouncy', 'grid-step-crisp', 'tactile-board-snap',
+  'custom',
+] as const;
+export type PhysicsFeelId = (typeof PHYSICS_FEEL_IDS)[number];
+
+export const CAMERA_JUICE_IDS = [
+  'locked-static', 'gentle-follow', 'dynamic-lookahead', 'cinematic-dolly-zoom',
+  'punched-impact-shake', 'tactical-pan-zoom', 'motion-safe-reduced', 'custom',
+] as const;
+export type CameraJuiceId = (typeof CAMERA_JUICE_IDS)[number];
+
 const AUDIO_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(AUDIO_STYLE_IDS);
 const HUD_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(HUD_STYLE_IDS);
 const TONE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(TONE_IDS);
@@ -126,6 +160,10 @@ const COMBAT_STYLE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(COMBAT_STYLE
 const AI_BEHAVIOR_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(AI_BEHAVIOR_IDS);
 const VFX_DENSITY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(VFX_DENSITY_IDS);
 const SESSION_LENGTH_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(SESSION_LENGTH_IDS);
+const ECONOMY_MODEL_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(ECONOMY_MODEL_IDS);
+const NARRATIVE_DELIVERY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(NARRATIVE_DELIVERY_IDS);
+const PHYSICS_FEEL_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(PHYSICS_FEEL_IDS);
+const CAMERA_JUICE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(CAMERA_JUICE_IDS);
 
 export function isAudioStyleId(v: string | undefined | null): v is AudioStyleId { return typeof v === 'string' && AUDIO_SET.has(v); }
 export function isHudStyleId(v: string | undefined | null): v is HudStyleId { return typeof v === 'string' && HUD_SET.has(v); }
@@ -140,6 +178,10 @@ export function isCombatStyleId(v: string | undefined | null): v is CombatStyleI
 export function isAiBehaviorId(v: string | undefined | null): v is AiBehaviorId { return typeof v === 'string' && AI_BEHAVIOR_SET.has(v); }
 export function isVfxDensityId(v: string | undefined | null): v is VfxDensityId { return typeof v === 'string' && VFX_DENSITY_SET.has(v); }
 export function isSessionLengthId(v: string | undefined | null): v is SessionLengthId { return typeof v === 'string' && SESSION_LENGTH_SET.has(v); }
+export function isEconomyModelId(v: string | undefined | null): v is EconomyModelId { return typeof v === 'string' && ECONOMY_MODEL_SET.has(v); }
+export function isNarrativeDeliveryId(v: string | undefined | null): v is NarrativeDeliveryId { return typeof v === 'string' && NARRATIVE_DELIVERY_SET.has(v); }
+export function isPhysicsFeelId(v: string | undefined | null): v is PhysicsFeelId { return typeof v === 'string' && PHYSICS_FEEL_SET.has(v); }
+export function isCameraJuiceId(v: string | undefined | null): v is CameraJuiceId { return typeof v === 'string' && CAMERA_JUICE_SET.has(v); }
 
 export interface RuntimeAudioStyle {
   readonly musicMood: MusicMoodId;
@@ -234,6 +276,37 @@ export interface RuntimeSessionLength {
   readonly sessionSummary: string;
 }
 
+export interface RuntimeEconomyModel {
+  readonly usesCurrency: boolean;
+  readonly usesInventory: boolean;
+  readonly usesMarket: boolean;
+  readonly currencyLabel: string;
+  readonly economyNote: string;
+}
+
+export interface RuntimeNarrativeDelivery {
+  readonly usesDialogue: boolean;
+  readonly usesSpeechBubbles: boolean;
+  readonly usesCodex: boolean;
+  readonly usesBranching: boolean;
+  readonly deliveryNote: string;
+}
+
+export interface RuntimePhysicsFeel {
+  readonly accelScale: number;
+  readonly frictionScale: number;
+  readonly gravityScale: number;
+  readonly turnRateScale: number;
+  readonly coyoteBonusSec: number;
+}
+
+export interface RuntimeCameraJuice {
+  readonly shakeScale: number;
+  readonly zoomPunchScale: number;
+  readonly lookaheadScale: number;
+  readonly reducedMotionDefault: boolean;
+}
+
 export const RUNTIME_AUDIO_STYLES: Readonly<Record<AudioStyleId, RuntimeAudioStyle>> = {
   'arcade-synth': { musicMood: 'arcade-drive', bpm: 132, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['shoot', 'hit', 'explosion', 'coin', 'powerup', 'dash', 'alarm'] },
   'chiptune-8bit': { musicMood: 'cozy-chiptune', bpm: 124, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['jump', 'land', 'coin', 'powerup', 'hit', 'victory', 'gameover'] },
@@ -263,6 +336,12 @@ export const RUNTIME_AUDIO_STYLES: Readonly<Record<AudioStyleId, RuntimeAudioSty
   'glitch-idm-breaks': { musicMood: 'synthwave-pulse', bpm: 138, timbre: 'glitch-bitcrush', scaleHz: [220.0, 246.94, 261.63, 311.13, 329.63, 440.0], sfxPalette: ['laser', 'shoot', 'alarm', 'dash', 'uiClick', 'explosion'] },
   'vaporwave-slowed': { musicMood: 'synthwave-pulse', bpm: 78, timbre: 'space-pad', scaleHz: [196.0, 220.0, 246.94, 293.66, 329.63, 392.0], sfxPalette: ['chime', 'uiHover', 'uiClick', 'coin', 'powerup', 'splash'] },
   'sonar-submerged-ping': { musicMood: 'tactical-ambient', bpm: 68, timbre: 'sonar-pulse', scaleHz: [146.83, 174.61, 220.0, 261.63, 293.66, 349.23], sfxPalette: ['chime', 'alarm', 'splash', 'hit', 'explosion', 'uiClick'] },
+  'zen-koto-chimes': { musicMood: 'tactical-ambient', bpm: 76, timbre: 'koto-shamisen', scaleHz: [261.63, 277.18, 349.23, 392.0, 415.3, 523.25], sfxPalette: ['chime', 'woodTap', 'splash', 'pageTurn', 'uiHover', 'uiClick'] },
+  'colosseum-brass-drums': { musicMood: 'arcade-drive', bpm: 120, timbre: 'brass-fanfare', scaleHz: [146.83, 164.81, 174.61, 220.0, 246.94, 293.66], sfxPalette: ['swordClash', 'hit', 'land', 'victory', 'alarm', 'powerup'] },
+  'tropical-steel-pan': { musicMood: 'cozy-chiptune', bpm: 112, timbre: 'steel-drum', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['splash', 'coin', 'chime', 'jump', 'woodTap', 'victory'] },
+  'dub-bass-echo': { musicMood: 'synthwave-pulse', bpm: 84, timbre: 'sub-bass-dub', scaleHz: [130.81, 155.56, 174.61, 196.0, 233.08, 261.63], sfxPalette: ['dash', 'hit', 'splash', 'chime', 'alarm', 'explosion'] },
+  'mallsoft-muzak': { musicMood: 'cozy-chiptune', bpm: 90, timbre: 'electric-piano', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 493.88], sfxPalette: ['chime', 'coin', 'uiClick', 'uiHover', 'pageTurn', 'cardFlip'] },
+  'clockwork-music-box': { musicMood: 'tactical-ambient', bpm: 98, timbre: 'harpsichord', scaleHz: [293.66, 329.63, 349.23, 440.0, 466.16, 587.33], sfxPalette: ['chime', 'woodTap', 'uiClick', 'pageTurn', 'powerup', 'victory'] },
   custom: { musicMood: 'custom', bpm: 110, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0], sfxPalette: ['uiClick', 'chime', 'hit', 'victory', 'gameover'] },
 };
 
@@ -272,7 +351,9 @@ export const RUNTIME_TONE_SCALES: Readonly<Record<ToneId, number>> = {
   'cerebral-clinical': 0.7, 'campy-pulp': 1.18, 'bittersweet-nostalgic': 0.76, 'mythic-solemn': 0.85,
   'mischievous-heist': 1.08, 'surreal-dreamlike': 0.68,
   'hardboiled-cynical': 0.86, 'cozy-pastoral-warm': 0.74, 'frantic-slapstick': 1.22,
-  'occult-esoteric': 0.82, 'hopeful-solarpunk': 0.94, custom: 1.0,
+  'occult-esoteric': 0.82, 'hopeful-solarpunk': 0.94,
+  'serene-contemplative': 0.62, 'triumphant-sporting': 1.16, 'eccentric-whimsy': 1.1,
+  'investigative-cerebral': 0.78, custom: 1.0,
 };
 
 export const RUNTIME_LIGHTING_MOODS: Readonly<Record<LightingMoodId, RuntimeLightingMood>> = {
@@ -295,6 +376,10 @@ export const RUNTIME_LIGHTING_MOODS: Readonly<Record<LightingMoodId, RuntimeLigh
   'neon-rain-wet': { keyTintHex: 0x38e8ff, keyIntensityScale: 1.02, hemiTintHex: 0x1e1b4b, hemiIntensityScale: 0.76, rimTintHex: 0xff2a85, rimIntensityScale: 1.48, fogTintHex: 0x0d1126, fogDensityScale: 1.32, vignetteDelta: 0.12, exposureDelta: 0.0, ambient2dHex: 0x0f1936, ambient2dAlpha: 0.22 },
   'sunlit-dust-motes': { keyTintHex: 0xffe4a8, keyIntensityScale: 1.1, hemiTintHex: 0xd9c29c, hemiIntensityScale: 1.04, rimTintHex: 0xffd27d, rimIntensityScale: 1.12, fogTintHex: 0xd8c39e, fogDensityScale: 1.12, vignetteDelta: 0.02, exposureDelta: 0.05, ambient2dHex: 0xf7d89c, ambient2dAlpha: 0.14 },
   'biolum-cavern-indigo': { keyTintHex: 0x64f4d8, keyIntensityScale: 0.9, hemiTintHex: 0x1a1446, hemiIntensityScale: 0.74, rimTintHex: 0xa855f7, rimIntensityScale: 1.42, fogTintHex: 0x0e0a29, fogDensityScale: 1.5, vignetteDelta: 0.15, exposureDelta: -0.04, ambient2dHex: 0x1b1448, ambient2dAlpha: 0.24 },
+  'zen-morning-mist': { keyTintHex: 0xfff2dc, keyIntensityScale: 0.94, hemiTintHex: 0xdce8e6, hemiIntensityScale: 1.12, rimTintHex: 0xcbe4dc, rimIntensityScale: 0.88, fogTintHex: 0xdae4e0, fogDensityScale: 1.38, vignetteDelta: -0.02, exposureDelta: 0.02, ambient2dHex: 0xdbe8e2, ambient2dAlpha: 0.14 },
+  'fluorescent-mall-haze': { keyTintHex: 0xe6f8ff, keyIntensityScale: 1.04, hemiTintHex: 0xf4c2e8, hemiIntensityScale: 1.06, rimTintHex: 0x6ef0ff, rimIntensityScale: 1.22, fogTintHex: 0xd8c6e8, fogDensityScale: 1.14, vignetteDelta: 0.04, exposureDelta: 0.03, ambient2dHex: 0xebc8f0, ambient2dAlpha: 0.16 },
+  'torchlit-colosseum': { keyTintHex: 0xffb35c, keyIntensityScale: 1.16, hemiTintHex: 0x703b22, hemiIntensityScale: 0.74, rimTintHex: 0xff7b39, rimIntensityScale: 1.38, fogTintHex: 0x3b2016, fogDensityScale: 1.26, vignetteDelta: 0.14, exposureDelta: -0.02, ambient2dHex: 0xff9238, ambient2dAlpha: 0.18 },
+  'savanna-golden-dust': { keyTintHex: 0xffd584, keyIntensityScale: 1.22, hemiTintHex: 0xe8c48d, hemiIntensityScale: 1.02, rimTintHex: 0xffa647, rimIntensityScale: 1.18, fogTintHex: 0xdcb880, fogDensityScale: 1.18, vignetteDelta: 0.03, exposureDelta: 0.06, ambient2dHex: 0xf0be70, ambient2dAlpha: 0.15 },
   custom: { keyTintHex: 0xffffff, keyIntensityScale: 1.0, hemiTintHex: 0xffffff, hemiIntensityScale: 1.0, rimTintHex: 0xffffff, rimIntensityScale: 1.0, fogTintHex: 0xffffff, fogDensityScale: 1.0, vignetteDelta: 0.0, exposureDelta: 0.0, ambient2dHex: 0xffffff, ambient2dAlpha: 0.0 },
 };
 
@@ -314,6 +399,10 @@ export const RUNTIME_META_DEFAULTS: Readonly<Record<MetaProgressionId, RuntimeMe
   'museum-artifact-gallery': { persistKeys: ['exhibitedArtifacts', 'wingCompleteness', 'donorTier'], hudBadgeFormat: 'EXHIBITS {count}/{total}', usesSaveStore: true },
   'recipe-grimoire-book': { persistKeys: ['knownRecipes', 'brewMastery', 'reagentNotes'], hudBadgeFormat: 'GRIMOIRE {count}/{total}', usesSaveStore: true },
   'fleet-garage-hangar': { persistKeys: ['unlockedVehicles', 'chassisUpgrades', 'activeLoadout'], hudBadgeFormat: 'HANGAR {count}/{total}', usesSaveStore: true },
+  'photo-field-journal': { persistKeys: ['capturedSpecies', 'albumRatings', 'lensUnlocks'], hudBadgeFormat: 'ALBUM {count}/{total}', usesSaveStore: true },
+  'knowledge-clue-board': { persistKeys: ['knownFacts', 'loopCount', 'deductions'], hudBadgeFormat: 'CLUES {count}/{total}', usesSaveStore: true },
+  'gladiator-hall-of-fame': { persistKeys: ['champions', 'seasonTrophies', 'arenaRenown'], hudBadgeFormat: 'RENOWN {renown} · {trophies}🏆', usesSaveStore: true },
+  'blueprint-tech-tree': { persistKeys: ['unlockedBlueprints', 'researchPoints', 'chassisParts'], hudBadgeFormat: 'TECH {count}/{total}', usesSaveStore: true },
   custom: { persistKeys: ['progress'], hudBadgeFormat: 'RANK {rank}', usesSaveStore: false },
 };
 
@@ -431,6 +520,54 @@ export const RUNTIME_SESSION_LENGTHS: Readonly<Record<SessionLengthId, RuntimeSe
   custom: { targetDurationSec: 360, escalationMultiplier: 1.0, checkpointCadenceSec: 90, sessionSummary: 'Custom session cadence documented in DESIGN.md' },
 };
 
+export const RUNTIME_ECONOMY_MODELS: Readonly<Record<EconomyModelId, RuntimeEconomyModel>> = {
+  'none-pure-skill': { usesCurrency: false, usesInventory: false, usesMarket: false, currencyLabel: '', economyNote: 'Pure skill progression with zero currency or shop friction' },
+  'score-multiplier-chain': { usesCurrency: false, usesInventory: false, usesMarket: false, currencyLabel: 'PTS', economyNote: 'Combo chains, streak multipliers, and medal rank thresholds' },
+  'single-gold-shop': { usesCurrency: true, usesInventory: true, usesMarket: false, currencyLabel: 'GOLD', economyNote: 'Single primary currency spent at clear between-wave upgrade shops' },
+  'multi-resource-gather': { usesCurrency: true, usesInventory: true, usesMarket: false, currencyLabel: 'MATS', economyNote: 'Harvest multiple raw materials and refine them into upgrades or structures' },
+  'energy-action-points': { usesCurrency: true, usesInventory: false, usesMarket: false, currencyLabel: 'AP', economyNote: 'Per-turn or regenerating energy/AP budget governing tactical actions' },
+  'ammo-scarcity-survival': { usesCurrency: false, usesInventory: true, usesMarket: false, currencyLabel: 'AMMO', economyNote: 'Tight finite ammo, fuel, or ration budget rewarding conservation' },
+  'deck-mana-curve': { usesCurrency: true, usesInventory: true, usesMarket: false, currencyLabel: 'MANA', economyNote: 'Hand-cycle mana curve and relic synergies driving combo turns' },
+  'market-supply-demand': { usesCurrency: true, usesInventory: true, usesMarket: true, currencyLabel: 'CREDITS', economyNote: 'Dynamic commodity prices shifting with supply, demand, and trade routes' },
+  'gacha-loot-drops': { usesCurrency: true, usesInventory: true, usesMarket: false, currencyLabel: 'SHARDS', economyNote: 'Seeded rarity loot tables, relic rolls, and collection pity timers' },
+  custom: { usesCurrency: false, usesInventory: false, usesMarket: false, currencyLabel: 'RES', economyNote: 'Custom economy rules defined in DESIGN.md' },
+};
+
+export const RUNTIME_NARRATIVE_DELIVERIES: Readonly<Record<NarrativeDeliveryId, RuntimeNarrativeDelivery>> = {
+  'none-pure-arcade': { usesDialogue: false, usesSpeechBubbles: false, usesCodex: false, usesBranching: false, deliveryNote: 'Zero narrative text interrupts; pure immediate arcade flow' },
+  'environmental-props': { usesDialogue: false, usesSpeechBubbles: false, usesCodex: false, usesBranching: false, deliveryNote: 'Wordless storytelling through architecture, landmarks, and set-piece props' },
+  'bark-floating-bubbles': { usesDialogue: false, usesSpeechBubbles: true, usesCodex: false, usesBranching: false, deliveryNote: 'Punchy diegetic one-liner barks and speech bubbles over active actors' },
+  'visual-novel-portraits': { usesDialogue: true, usesSpeechBubbles: false, usesCodex: false, usesBranching: true, deliveryNote: 'Expressive character portraits, dialogue box scenes, and emotional beats' },
+  'codex-lore-entries': { usesDialogue: false, usesSpeechBubbles: false, usesCodex: true, usesBranching: false, deliveryNote: 'Discoverable field notes, artifacts, and encyclopedia lore unlocks' },
+  'radio-codec-comms': { usesDialogue: true, usesSpeechBubbles: true, usesCodex: false, usesBranching: false, deliveryNote: 'Non-blocking cockpit radio briefings and tactical callout transmissions' },
+  'branching-choice-tree': { usesDialogue: true, usesSpeechBubbles: false, usesCodex: true, usesBranching: true, deliveryNote: 'Consequential dialogue trees tracking flags, alliances, and endings' },
+  'procedural-chronicle-log': { usesDialogue: false, usesSpeechBubbles: false, usesCodex: true, usesBranching: false, deliveryNote: 'Emergent event chronicle logging hero deeds, lineages, and world history' },
+  custom: { usesDialogue: false, usesSpeechBubbles: false, usesCodex: false, usesBranching: false, deliveryNote: 'Custom narrative framing defined in DESIGN.md' },
+};
+
+export const RUNTIME_PHYSICS_FEELS: Readonly<Record<PhysicsFeelId, RuntimePhysicsFeel>> = {
+  'snappy-instant': { accelScale: 1.5, frictionScale: 1.45, gravityScale: 1.05, turnRateScale: 1.5, coyoteBonusSec: 0.08 },
+  'weighty-momentum': { accelScale: 0.78, frictionScale: 0.82, gravityScale: 1.15, turnRateScale: 0.85, coyoteBonusSec: 0.1 },
+  'floaty-low-gravity': { accelScale: 0.82, frictionScale: 0.7, gravityScale: 0.58, turnRateScale: 0.9, coyoteBonusSec: 0.14 },
+  'drifty-ice-arc': { accelScale: 0.72, frictionScale: 0.28, gravityScale: 1.0, turnRateScale: 0.75, coyoteBonusSec: 0.08 },
+  'tank-heavy-turn': { accelScale: 0.65, frictionScale: 1.2, gravityScale: 1.2, turnRateScale: 0.55, coyoteBonusSec: 0.0 },
+  'elastic-bouncy': { accelScale: 1.15, frictionScale: 0.55, gravityScale: 0.95, turnRateScale: 1.2, coyoteBonusSec: 0.1 },
+  'grid-step-crisp': { accelScale: 2.0, frictionScale: 2.0, gravityScale: 0.0, turnRateScale: 2.0, coyoteBonusSec: 0.0 },
+  'tactile-board-snap': { accelScale: 1.8, frictionScale: 1.8, gravityScale: 0.0, turnRateScale: 1.8, coyoteBonusSec: 0.0 },
+  custom: { accelScale: 1.0, frictionScale: 1.0, gravityScale: 1.0, turnRateScale: 1.0, coyoteBonusSec: 0.08 },
+};
+
+export const RUNTIME_CAMERA_JUICES: Readonly<Record<CameraJuiceId, RuntimeCameraJuice>> = {
+  'locked-static': { shakeScale: 0.0, zoomPunchScale: 0.0, lookaheadScale: 0.0, reducedMotionDefault: false },
+  'gentle-follow': { shakeScale: 0.45, zoomPunchScale: 0.35, lookaheadScale: 0.4, reducedMotionDefault: false },
+  'dynamic-lookahead': { shakeScale: 0.85, zoomPunchScale: 0.75, lookaheadScale: 1.15, reducedMotionDefault: false },
+  'cinematic-dolly-zoom': { shakeScale: 0.7, zoomPunchScale: 1.15, lookaheadScale: 0.85, reducedMotionDefault: false },
+  'punched-impact-shake': { shakeScale: 1.35, zoomPunchScale: 1.2, lookaheadScale: 0.9, reducedMotionDefault: false },
+  'tactical-pan-zoom': { shakeScale: 0.3, zoomPunchScale: 0.4, lookaheadScale: 0.25, reducedMotionDefault: false },
+  'motion-safe-reduced': { shakeScale: 0.0, zoomPunchScale: 0.0, lookaheadScale: 0.15, reducedMotionDefault: true },
+  custom: { shakeScale: 1.0, zoomPunchScale: 1.0, lookaheadScale: 1.0, reducedMotionDefault: false },
+};
+
 export function getRuntimeAudioStyle(id?: AudioStyleId | string | null): RuntimeAudioStyle {
   return isAudioStyleId(id) ? RUNTIME_AUDIO_STYLES[id] : RUNTIME_AUDIO_STYLES.custom;
 }
@@ -470,4 +607,16 @@ export function getRuntimeVfxDensity(id?: VfxDensityId | string | null): Runtime
 }
 export function getRuntimeSessionLength(id?: SessionLengthId | string | null): RuntimeSessionLength {
   return isSessionLengthId(id) ? RUNTIME_SESSION_LENGTHS[id] : RUNTIME_SESSION_LENGTHS.custom;
+}
+export function getRuntimeEconomyModel(id?: EconomyModelId | string | null): RuntimeEconomyModel {
+  return isEconomyModelId(id) ? RUNTIME_ECONOMY_MODELS[id] : RUNTIME_ECONOMY_MODELS.custom;
+}
+export function getRuntimeNarrativeDelivery(id?: NarrativeDeliveryId | string | null): RuntimeNarrativeDelivery {
+  return isNarrativeDeliveryId(id) ? RUNTIME_NARRATIVE_DELIVERIES[id] : RUNTIME_NARRATIVE_DELIVERIES.custom;
+}
+export function getRuntimePhysicsFeel(id?: PhysicsFeelId | string | null): RuntimePhysicsFeel {
+  return isPhysicsFeelId(id) ? RUNTIME_PHYSICS_FEELS[id] : RUNTIME_PHYSICS_FEELS.custom;
+}
+export function getRuntimeCameraJuice(id?: CameraJuiceId | string | null): RuntimeCameraJuice {
+  return isCameraJuiceId(id) ? RUNTIME_CAMERA_JUICES[id] : RUNTIME_CAMERA_JUICES.custom;
 }

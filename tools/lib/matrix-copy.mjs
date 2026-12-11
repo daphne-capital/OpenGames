@@ -1,5 +1,5 @@
 /**
- * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (30 styles)
+ * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (36 styles)
  * and select GenreId overrides, split out of `tools/lib/matrix.mjs` for modularity.
  */
 
@@ -150,6 +150,36 @@ const PLAY_COPY = {
     'Press vague testimony for extra details, then present decisive evidence to expose lies.',
     'Keep your credibility meter intact across rebuttals to reveal the culprit and win the trial.',
   ], [['Advance / Select', 'Left Click / Tap / Space / Enter'], ['Press Testimony', 'Q / Left Arrow / Gamepad X'], ['Present Evidence', 'E / Tab / Gamepad Y']]],
+  'gravity-invert-switch': [[
+    'Invert gravity at the right instant to flip between floors and ceilings past spikes.',
+    'Time mid-air flips and switches cleanly to thread narrow passages and grab emblems.',
+    'Chain fluid ceiling-to-floor runs through faster hazards to reach each room goal.',
+  ], [['Move', 'A/D / Left/Right Arrows / Left Stick'], ['Invert Gravity', 'Space / W / Up / Left Click / Gamepad A']]],
+  'camera-viewfinder-snap': [[
+    'Frame wildlife or landmarks through your lens and adjust zoom to lock crisp focus.',
+    'Wait for rare poses and clean lighting before snapping the shutter for high scores.',
+    'Fill your field journal with top-rated shots to unlock new expedition zones and gear.',
+  ], [['Pan & Aim Lens', 'Mouse / WASD / Arrow Keys / Left Stick'], ['Zoom In / Out', 'Scroll / Q/E / Triggers'], ['Snap Photo', 'Left Click / Space / Gamepad A']]],
+  'tile-rotate-connect': [[
+    'Click or tap grid tiles to rotate conduits, pipes, or mirrors into continuous paths.',
+    'Trace energy flow from source nodes to every receiver before turns or timers expire.',
+    'Solve multi-circuit layouts with minimal rotations to earn mastery stars on every board.',
+  ], [['Rotate Tile', 'Left Click / Tap / Space / Enter'], ['Move Cursor', 'Mouse / WASD / Arrow Keys'], ['Undo / Reset', 'Z / R']]],
+  'merge-drag-stack': [[
+    'Drag matching items, units, or tiers onto each other to fuse higher-value evolutions.',
+    'Manage tight board space cleanly to trigger chain merges and clear target orders.',
+    'Unlock rare upper tiers and keep the board clear to climb endless mastery ranks.',
+  ], [['Drag & Merge', 'Left Click Drag / Touch Drag'], ['Tap Generator', 'Left Click / Space / Enter'], ['Undo / Sort', 'Z / R']]],
+  'swarm-rally-beacon': [[
+    'Place or steer rally beacons so your growing swarm flows together toward key objectives.',
+    'Split or gather units around telegraphed hazards to overwhelm defenses without heavy losses.',
+    'Capture strongholds and recruit reinforcements to overpower escalating enemy formations.',
+  ], [['Set Rally Beacon', 'Left Click / Tap / Mouse Aim'], ['Move Cursor / View', 'WASD / Arrow Keys / Left Stick'], ['Split / Charge', 'Right Click / Space / Shift']]],
+  'airspace-vector-draw': [[
+    'Drag smooth flight vectors from incoming aircraft to guide each craft onto its runway.',
+    'Separate altitudes and turn arcs early so crisscrossing routes never trigger collisions.',
+    'Land escalating traffic waves safely and on schedule to earn top controller ratings.',
+  ], [['Draw Flight Path', 'Left Click Drag / Touch Drag'], ['Select / Hold Pattern', 'Right Click / Space'], ['Fast Forward / Pause', 'F / P']]],
   custom: [[
     'Interact with the playfield using pointer, keyboard, gamepad, or touch controls.',
     'Follow on-screen cues and telegraphs to build score and advance through each stage.',

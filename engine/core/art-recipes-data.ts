@@ -9,7 +9,7 @@ import type {
   ArtOutlineHint,
   ArtPbrGroundKind,
   ArtPreset3DOverrides,
-  ArtStyleId,
+  ArtStyleBaseId,
   ArtSurfaceKind,
   ArtTerrain2DKind,
   ArtTypographyKind,
@@ -38,7 +38,7 @@ export interface CompactArtDef {
 
 export const DEFAULT_OUTLINE_NONE: ArtOutlineHint = { widthPx: 0, style: 'none' };
 
-export const RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = {
+export const RAW_ART: Readonly<Record<ArtStyleBaseId, CompactArtDef>> = {
   'neon-cyber': {
     label: 'Neon Cyber', basePreset: 'neon-cyber', preferCanvas2d: false, pixelArt: false,
     bloomStrength: 0.24, bloomThreshold: 0.89, surfaceKind: 'pixel-dither', terrain2dKind: 'dark-metal-deck', pbrGroundKind: 'panel-armor',

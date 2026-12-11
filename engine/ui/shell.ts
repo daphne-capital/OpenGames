@@ -173,6 +173,10 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   if (meta.aiBehavior) shellEl.dataset['ogAi'] = meta.aiBehavior;
   if (meta.vfxDensity) shellEl.dataset['ogVfx'] = meta.vfxDensity;
   if (meta.sessionLength) shellEl.dataset['ogSession'] = meta.sessionLength;
+  if (meta.economyModel) shellEl.dataset['ogEconomy'] = meta.economyModel;
+  if (meta.narrativeDelivery) shellEl.dataset['ogNarrative'] = meta.narrativeDelivery;
+  if (meta.physicsFeel) shellEl.dataset['ogFeel'] = meta.physicsFeel;
+  if (meta.cameraJuice) shellEl.dataset['ogCamJuice'] = meta.cameraJuice;
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 

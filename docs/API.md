@@ -11,9 +11,9 @@ This document is the authoritative TypeScript and CLI contract reference for Ope
 | Import Path | Target | Purpose |
 | :--- | :--- | :--- |
 | `@engine` | `./engine/index.ts` | Lean game runtime: `defineGame`, `startGame`, `getArtStyleRecipe`/`getAudioStyleRecipe`/`getHudStyleRecipe`/`getToneRecipe`/`getRuntimeLightingMood`/`getRuntimeMetaDefaults`/`getRuntimePacing`/`getRuntimeControlScheme`/`getRuntimeColorPaletteMood`/`getRuntimeFailStateStyle`, `resolveTelegraphSec`, `applyHudStyleTokens`/`applyColorPaletteMoodTokens`, `normalizeSafe2D/3D`, `createMulberry32`/`valueNoiseTileable2D`/`fbmTileable2D`/`worleyTileable2D` (`noise.ts`), `findPathGrid`/`findPathHex`/`bfsReachable`, `createDeck`/`draftWeightedUnique`, `createFsm`/`springStep`, `createTweenManager`, `createDialogueRunner`, `createHistoryStack`, `createInventory`, `createActionBuffer`, `createJuice`, `createTurnQueue`, `createRegistry`, `createSaveStore`/`createMetaSaveStore`, math/RNG/pool helpers, and all shared types (`steering.ts`, `status-effects.ts`, `worldgen.ts`, `director.ts` live under `engine/core/` / `@engine/core/*`) |
-| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `getPalette2DForArtStyle`, `applyColorPaletteMood2D`, `bakeTerrainTexture2D` (20 terrains), `bakeProceduralSurface` (16 surfaces)/`drawNineSlice`/`rasterizeSvgSprite`, `createSpriteAnimator2D`, `createCanvas2DFx`, `canvas2d-kit` drawing helpers (`drawRoundedRect`, `drawBeveledCard`, `drawBadge`, `drawSegmentedBar`, `drawSpeechBubble`), `CameraRig2D`, `ParticleSystem2D`, `resolveCircleCircleBounce2D`/`resolveCircleAABBBounce2D`/`computeSeparation2D`, 2D palettes & physics |
-| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `applyArtStyle3D`, `loadNormalizedGlb`, `bakeProceduralPbrMaterial` (19 PBR materials), tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
-| `@engine/matrix` | `./engine/matrix.ts` | Design-time & CLI 24-axis matrix barrel: `composeGameBlueprint`, `suggestMatrixFromPrompt`, `listMatrixAxes`, `GENRE_RECIPES`, `SETTING_RECIPES`, `LOOP_STYLE_RECIPES`, `LIGHTING_MOOD_RECIPES`, `META_PROGRESSION_RECIPES`, `PACING_RECIPES`, `CONTROL_SCHEME_RECIPES`, `COLOR_PALETTE_MOOD_RECIPES`, `FAIL_STATE_STYLE_RECIPES`, `COMBAT_STYLE_RECIPES`, `AI_BEHAVIOR_RECIPES`, `VFX_DENSITY_RECIPES`, `SESSION_LENGTH_RECIPES`, `getRuntimeCombatStyle`/`getRuntimeAiBehavior`/`getRuntimeVfxDensity`/`getRuntimeSessionLength` (kept separate from `@engine` so game bundles stay lean) |
+| `@engine/2d` | `./engine/2d.ts` | `createStage2D` / `Stage2D`, `createStageCanvas2D` / `StageCanvas2D`, `getPalette2DForArtStyle`, `applyColorPaletteMood2D`, `bakeTerrainTexture2D` (23 terrains), `bakeProceduralSurface` (19 surfaces)/`drawNineSlice`/`rasterizeSvgSprite`, `createSpriteAnimator2D`, `createCanvas2DFx`, `canvas2d-kit` drawing helpers (`drawRoundedRect`, `drawBeveledCard`, `drawBadge`, `drawSegmentedBar`, `drawSpeechBubble`), `CameraRig2D`, `ParticleSystem2D`, `resolveCircleCircleBounce2D`/`resolveCircleAABBBounce2D`/`computeSeparation2D`, 2D palettes & physics |
+| `@engine/3d` | `./engine/3d.ts` | `createStage3D` / `Stage3D` Three.js HDR stage, `applyArtStyle3D`, `loadNormalizedGlb`, `bakeProceduralPbrMaterial` (22 PBR materials), tight post-bloom, `TacticalOverlay3D`, `QualityGovernor`, asset loaders, `THREE` |
+| `@engine/matrix` | `./engine/matrix.ts` | Design-time & CLI 28-axis matrix barrel: `composeGameBlueprint`, `suggestMatrixFromPrompt`, `listMatrixAxes`, `GENRE_RECIPES`, `SETTING_RECIPES`, `LOOP_STYLE_RECIPES`, `LIGHTING_MOOD_RECIPES`, `META_PROGRESSION_RECIPES`, `PACING_RECIPES`, `CONTROL_SCHEME_RECIPES`, `COLOR_PALETTE_MOOD_RECIPES`, `FAIL_STATE_STYLE_RECIPES`, `COMBAT_STYLE_RECIPES`, `AI_BEHAVIOR_RECIPES`, `VFX_DENSITY_RECIPES`, `SESSION_LENGTH_RECIPES`, `ECONOMY_MODEL_RECIPES`, `NARRATIVE_DELIVERY_RECIPES`, `PHYSICS_FEEL_RECIPES`, `CAMERA_JUICE_RECIPES`, `getRuntimeCombatStyle`/`getRuntimeAiBehavior`/`getRuntimeVfxDensity`/`getRuntimeSessionLength`/`getRuntimeEconomyModel`/`getRuntimeNarrativeDelivery`/`getRuntimePhysicsFeel`/`getRuntimeCameraJuice` (kept separate from `@engine` so game bundles stay lean) |
 | `@engine/*` | `./engine/*` | Submodule access when extending engine internals |
 
 ### Mandatory `tsconfig.base.json` & `audit.mjs` Rules
@@ -71,7 +71,7 @@ ship.vz = dir3.z * THRUST;
 ### `ContentRegistry`, `createSaveStore`, `createMetaSaveStore` & Pure Genre Primitives
 
 - **`createRegistry<T>(kind)`**: Typed Stage 2 registry for modular biomes, enemy archetypes, weapons, bosses, and upgrades; throws structured `OpenGamesDiagnosticError` on missing or duplicate IDs.
-- **`createSaveStore({ gameId, version, defaults, migrate })` & `createMetaSaveStore(gameId, metaProgression, extraDefaults?, opts?)`**: Versioned browser save persistence (placed in `src/persistence.ts` outside `src/sim/`) with automatic in-memory fallback in Node, `?dev=1`, and restricted portal iframes; `createMetaSaveStore` seeds canonical defaults for all **16 `MetaProgressionId` schemas** (`score-only`, `star-rating-mastery`, `meta-currency-shop`, `unlock-codex`, `skill-tree-rpg`, `ability-gate-keys`, `branching-endings`, `prestige-reset`, `daily-streak-calendar`, `town-hub-rebuild`, `deck-relic-collection`, `season-ladder-elo`, `museum-artifact-gallery`, `recipe-grimoire-book`, `fleet-garage-hangar`, `custom`).
+- **`createSaveStore({ gameId, version, defaults, migrate })` & `createMetaSaveStore(gameId, metaProgression, extraDefaults?, opts?)`**: Versioned browser save persistence (placed in `src/persistence.ts` outside `src/sim/`) with automatic in-memory fallback in Node, `?dev=1`, and restricted portal iframes; `createMetaSaveStore` seeds canonical defaults for all **20 `MetaProgressionId` schemas** (`score-only`, `star-rating-mastery`, `meta-currency-shop`, `unlock-codex`, `skill-tree-rpg`, `ability-gate-keys`, `branching-endings`, `prestige-reset`, `daily-streak-calendar`, `town-hub-rebuild`, `deck-relic-collection`, `season-ladder-elo`, `museum-artifact-gallery`, `recipe-grimoire-book`, `fleet-garage-hangar`, `photo-field-journal`, `knowledge-clue-board`, `gladiator-hall-of-fame`, `blueprint-tech-tree`, `custom`).
 - **Pure Simulation Primitives (`src/sim/`-safe)**:
   - **`createHistoryStack<T>(initial, { maxDepth?, clone? })`**: Deterministic immutable undo/redo stack (`push`, `undo`, `redo`, `canUndo`, `canRedo`, `current`) for puzzles, tactics, builders, and `undo-turn-rewind` / `no-fail-cozy` fail-state economies.
   - **`createInventory({ maxStack?, initial? })`**: Deterministic stackable inventory & atomic crafting (`add`, `remove`, `count`, `has`, `spend`, `canCraft`, `craft`, `snapshot`, `restore`).
@@ -84,6 +84,12 @@ ship.vz = dir3.z * THRUST;
   - **`status-effects.ts` (`@engine/core/status-effects.ts`)**: Pure deterministic buff/debuff, DoT/HoT, and stat-multiplier manager `createStatusEffectManager()` (`apply`, `step`, `getStatMultiplier`, `has`, `hasTag`, `stacksOf`, `get`, `list`, `setImmunity`, `isImmune`, `cleanse`, `dispel`, `clear`, `snapshot`, `restore`; `StatusStackMode`: `'stack' | 'refresh' | 'replace' | 'ignore'`).
   - **`worldgen.ts` (`@engine/core/worldgen.ts`)**: Deterministic `GridMap2D` procedural map generators aligned with `Tilemap2D` and `findPathGrid`: `generateBspDungeon(rng, opts?)` (returns `rooms`, `spawn`, `bossRoom`, `treasureRooms`), `generateCellularCave(rng, opts?)` (connected caverns with geodesic `spawn`/`goal`), and `generateIslandMap(rng, opts?)` (`IslandBiome` `0..5` with `elevation`, `moisture`, `spawn`, `peak`).
   - **`director.ts` (`@engine/core/director.ts`)**: Deterministic wave & escalation director `createWaveDirector(config?)` (`step(dt, rng?)`, `notifyBossDefeated()`, `reset()`, `snapshot()`) across `'telegraph' | 'active' | 'breather' | 'boss' | 'complete'` phases and `'linear' | 'ease-in' | 's-curve' | 'steep'` curves, emitting `'waveStart' | 'spawnBudget' | 'breather' | 'bossWarning' | 'complete'` while enforcing `resolveTelegraphSec` `>= 0.50s` wind-up floors.
+  - **`economy.ts` (`@engine/core/economy.ts`)**: Pure deterministic commodity market & cost-basis simulation `createMarketEconomy(specs, opts?)` (`quote`, `quotes`, `buy`, `sell`, `adjustSupply`, `adjustDemand`, `tick(rng?)`, `history`, `holding`, `avgCost`, `netProfit`, `snapshot`, `restore`) with power-law elasticity, bid-ask spreads, mean reversion, and volatility.
+  - **`quests.ts` (`@engine/core/quests.ts`)**: Pure deterministic multi-step quest & objective tracker `createQuestTracker<TReward>(specs, options?)` (`get`, `getStatus`, `list`, `listByStatus`, `canActivate`, `activate`, `advanceObjective`, `recordEvent`, `fail`, `abandon`, `step`, `snapshot`, `restore`, `reset`) across `'locked' | 'available' | 'active' | 'completed' | 'failed'` statuses with prerequisite auto-unlocking, sequential/parallel objectives, optional steps, and deterministic time limits.
+  - **`grid-algo.ts` (`@engine/core/grid-algo.ts`)**: Pure deterministic 2D grid algorithms (`floodFill2D`, `lineOfSightBresenham2D`, `computeShadowcastFov2D`, `dijkstraMap2D`) using `GridPoint` / `GridCell` for 4/8-way BFS flood-fill, Bresenham LOS, 8-octant recursive shadowcast FOV, and multi-goal Dijkstra distance/downhill flow maps.
+  - **`combo-score.ts` (`@engine/core/combo-score.ts`)**: Pure deterministic score, combo multiplier, decay timer, medal grading (`'S' | 'A' | 'B' | 'C' | 'D'`), par-split evaluation, and personal-best delta tracker `createScoreTracker(config?)` (`addPoints`/`add`, `step`, `recordMove`, `breakCombo`, `multiplier`, `evaluateGrade`/`rank`, `evaluatePar`, `recordSplit`, `setPersonalBest`, `bestDelta`, `reset`, `snapshot`, `restore`).
+  - **`noise-3d.ts` (`@engine/core/noise-3d.ts`)**: Pure deterministic 3D volumetric noise (`hash3D`, `valueNoise3D`, `fbm3D`, `ridgeNoise3D`, `Noise3DOptions`, `RidgeNoise3DOptions`) with optional periodic `period >= 1` tiling for volumetric worlds, caves, clouds, and 3D terrain.
+  - **`timeline.ts` (`@engine/core/timeline.ts`)**: Pure deterministic event & telegraph sequencer `createTimeline<TPayload>(config)` (`step`, `seek`, `pause`, `resume`, `setSpeed`, `activeTelegraphs`, `reset`) supporting `'once' | 'loop'` modes, `EASINGS`, and cue wind-ups enforced via `resolveTelegraphSec(..., config.pacing)` (`>= 0.50s` floor).
 
 ---
 
@@ -136,7 +142,8 @@ export type MusicTimbreId =
   | 'synth' | 'lofi-keys' | 'acoustic-pluck' | 'dark-drone' | 'industrial'
   | 'jazz-brush' | 'harpsichord' | 'tribal-drums' | 'fm-16bit'
   | 'synth-arp' | 'cathedral-organ' | 'electric-piano' | 'space-pad'
-  | 'bowed-strings' | 'muted-twang' | 'glitch-bitcrush' | 'sonar-pulse'; // 17 adaptive music timbres
+  | 'bowed-strings' | 'muted-twang' | 'glitch-bitcrush' | 'sonar-pulse'
+  | 'koto-shamisen' | 'brass-fanfare' | 'steel-drum' | 'sub-bass-dub'; // 21 adaptive music timbres
 
 export type CombatStyleId =
   | 'non-violent-puzzle' | 'melee-combo-parry' | 'projectile-ranged' | 'turn-tactical-grid'
@@ -156,6 +163,25 @@ export type SessionLengthId =
   | 'micro-2min' | 'coffee-break-5min' | 'arcade-10min' | 'roguelike-25min'
   | 'campaign-episodic' | 'endless-chill' | 'daily-one-shot' | 'custom';
 
+export type EconomyModelId =
+  | 'none-pure-skill' | 'score-multiplier-chain' | 'single-gold-shop' | 'multi-resource-gather'
+  | 'energy-action-points' | 'ammo-scarcity-survival' | 'deck-mana-curve' | 'market-supply-demand'
+  | 'gacha-loot-drops' | 'custom';
+
+export type NarrativeDeliveryId =
+  | 'none-pure-arcade' | 'environmental-props' | 'bark-floating-bubbles' | 'visual-novel-portraits'
+  | 'codex-lore-entries' | 'radio-codec-comms' | 'branching-choice-tree' | 'procedural-chronicle-log'
+  | 'custom';
+
+export type PhysicsFeelId =
+  | 'snappy-instant' | 'weighty-momentum' | 'floaty-low-gravity' | 'drifty-ice-arc'
+  | 'tank-heavy-turn' | 'elastic-bouncy' | 'grid-step-crisp' | 'tactile-board-snap'
+  | 'custom';
+
+export type CameraJuiceId =
+  | 'locked-static' | 'gentle-follow' | 'dynamic-lookahead' | 'cinematic-dolly-zoom'
+  | 'punched-impact-shake' | 'tactical-pan-zoom' | 'motion-safe-reduced' | 'custom';
+
 export interface MusicState {
   readonly mood?: MusicMoodId;
   readonly bpm?: number;
@@ -166,13 +192,14 @@ export interface MusicState {
   readonly timbre?: MusicTimbreId;
 }
 
-// Composable 24-Axis Matrix IDs (see `docs/MATRIX.md`):
-// `ArtStyleId` (65 art directions), `GenreId` (72 genres), `PlayStyleId` (30 play styles),
-// `CameraStyleId` (24 cameras), `SettingId` (38), `LoopStyleId` (26), `AudioStyleId` (29),
-// `PhysicsModelId` (28), `PlayerModeId` (16), `DifficultyCurveId` (15), `WorldGenId` (20),
-// `HudStyleId` (24), `ToneId` (20), `LightingMoodId` (20), `MetaProgressionId` (16),
+// Composable 28-Axis Matrix IDs (see `docs/MATRIX.md`):
+// `ArtStyleId` (80 art directions), `GenreId` (88 genres), `PlayStyleId` (36 play styles),
+// `CameraStyleId` (28 cameras), `SettingId` (46), `LoopStyleId` (31), `AudioStyleId` (35),
+// `PhysicsModelId` (33), `PlayerModeId` (19), `DifficultyCurveId` (18), `WorldGenId` (24),
+// `HudStyleId` (28), `ToneId` (24), `LightingMoodId` (24), `MetaProgressionId` (20),
 // `PacingId` (12), `ControlSchemeId` (13), `ColorPaletteMoodId` (15), `FailStateStyleId` (12),
 // `CombatStyleId` (11), `AiBehaviorId` (11), `VfxDensityId` (8), `SessionLengthId` (8),
+// `EconomyModelId` (10), `NarrativeDeliveryId` (9), `PhysicsFeelId` (9), `CameraJuiceId` (8),
 // `ViewportOrientation`, `TouchLayoutKind`.
 ```
 
@@ -209,6 +236,10 @@ export interface GameMeta {
   readonly aiBehavior?: AiBehaviorId;
   readonly vfxDensity?: VfxDensityId;
   readonly sessionLength?: SessionLengthId;
+  readonly economyModel?: EconomyModelId;
+  readonly narrativeDelivery?: NarrativeDeliveryId;
+  readonly physicsFeel?: PhysicsFeelId;
+  readonly cameraJuice?: CameraJuiceId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly artStyle?: ArtStyleId;
@@ -386,9 +417,9 @@ export interface MutableBotInput<TAction extends string = string> {
 
 `createStage2D(canvas, overlayCanvas, meta)` provides a dependency-free WebGL2 studio 2D renderer:
 - **Sprites & Texture Atlases**: Load pre-rendered multi-angle/multi-frame lit sprite sheets generated by `node tools/blender.mjs` or `node tools/art.mjs` via `loadImageAsset`, bind textures/atlases onto `Stage2D`, and draw textured sprites with normal/rim lighting, rotation, tint, and automatic `frame.juice.getEntityModifier(entityId)` squash/flash modifiers.
-- **Palettes & Accessibility Modulation (`getPalette2DForArtStyle` & `applyColorPaletteMood2D`)**: Derive a full `Palette2D` from any of the **65 `ArtStyleId`s** + **20 `LightingMoodId`s**, then pass it through `applyColorPaletteMood2D(palette, colorPaletteMood)` (`style-native` = zero-op; `colorblind-okabe-ito`, `colorblind-deuteranopia-safe` & `high-contrast-accessible` remap actor/hazard/safe contrast cleanly).
-- **Procedural Textured Playfields (`stage.bakeTerrain` / `bakeTerrainTexture2D`)**: Bake multi-octave noise, normal-lit tiles, and ambient occlusion into cached GPU textures across **20 terrain kinds** (`'meadow-grass'`, `'cobblestone'`, `'dark-metal-deck'`, `'desert-sand'`, `'deep-space-nebula'`, `'wood-planks'`, `'water-ripples'`, `'snow-ice'`, `'paper-grain'`, `'halftone-paper'`, `'blueprint-grid'`, `'mosaic-tile'`, `'woven-fabric'`, `'brass-rivets'`, `'dither-matrix'`, `'voxel-grid'`, `'concrete-slabs'`, `'porcelain-tile'`, `'fresco-plaster'`, `'circuit-trace'`).
-- **Canvas2D Tactile Surfaces & UI Kit (`bakeProceduralSurface` & `canvas2d-kit`)**: Synthesize **16 procedural surfaces** (`'parchment'`, `'wood'`, `'stone'`, `'linen'`, `'water'`, `'pixel-dither'`, `'halftone'`, `'blueprint'`, `'chalk'`, `'mosaic'`, `'woven-felt'`, `'concrete'`, `'frosted-glass'`, `'porcelain'`, `'fresco'`, `'circuit'`), plus `drawNineSlice`, `rasterizeSvgSprite`, and Canvas2D drawing primitives (`canvas2d-kit`).
+- **Palettes & Accessibility Modulation (`getPalette2DForArtStyle` & `applyColorPaletteMood2D`)**: Derive a full `Palette2D` from any of the **80 `ArtStyleId`s** + **24 `LightingMoodId`s**, then pass it through `applyColorPaletteMood2D(palette, colorPaletteMood)` (`style-native` = zero-op; `colorblind-okabe-ito`, `colorblind-deuteranopia-safe` & `high-contrast-accessible` remap actor/hazard/safe contrast cleanly).
+- **Procedural Textured Playfields (`stage.bakeTerrain` / `bakeTerrainTexture2D`)**: Bake multi-octave noise, normal-lit tiles, and ambient occlusion into cached GPU textures across **23 terrain kinds** (`'meadow-grass'`, `'cobblestone'`, `'dark-metal-deck'`, `'desert-sand'`, `'deep-space-nebula'`, `'wood-planks'`, `'water-ripples'`, `'snow-ice'`, `'paper-grain'`, `'halftone-paper'`, `'blueprint-grid'`, `'mosaic-tile'`, `'woven-fabric'`, `'brass-rivets'`, `'dither-matrix'`, `'voxel-grid'`, `'concrete-slabs'`, `'porcelain-tile'`, `'fresco-plaster'`, `'circuit-trace'`, `'sand-zen-rake'`, `'marble-vein'`, `'copper-plate'`).
+- **Canvas2D Tactile Surfaces & UI Kit (`bakeProceduralSurface` & `canvas2d-kit`)**: Synthesize **19 procedural surfaces** (`'parchment'`, `'wood'`, `'stone'`, `'linen'`, `'water'`, `'pixel-dither'`, `'halftone'`, `'blueprint'`, `'chalk'`, `'mosaic'`, `'woven-felt'`, `'concrete'`, `'frosted-glass'`, `'porcelain'`, `'fresco'`, `'circuit'`, `'zen-sand'`, `'marble'`, `'copper'`), plus `drawNineSlice`, `rasterizeSvgSprite`, and Canvas2D drawing primitives (`canvas2d-kit`).
 - **5-Layer Depth, Camera Rig, Tilemap Renderer & Lit `gouache` / `gloss` Materials**: Call `stage.markLayer()` for each depth plane (sky/parallax, terrain, contact shadows, actors, VFX), use `CameraRig2D` + `computeSpriteFrameUV` + `drawTilemap2D`, and construct articulated rigs from **`>= 6–12` subparts** shaded with `gouache` or `gloss` plus soft dark ground contact shadows—never flat unlit SDF circles or boxes!
 - **Tight HDR Post-Bloom, Particles (`densityScale`) & Overlay**: Configure tight selective bloom (`bloomThreshold >= 0.88`, `bloomStrength <= 0.26`), `ParticleSystem2D` (scale burst `count` and `densityScale` from `getRuntimeVfxDensity(meta.vfxDensity).particleScale` and `reducedMotion`), `OverlayText2D`, and `getVisualMetrics()`.
 
@@ -396,7 +427,7 @@ export interface MutableBotInput<TAction extends string = string> {
 
 `createStage3D(canvas, overlayCanvas, meta)` wraps Three.js with studio lighting, procedural PMREM environment IBL, asset streaming, and dynamic quality control:
 - **`loadNormalizedGlb(assetIdOrUrl, opts?)`, `createInstancedGlbBatch`, `createAnimationController3D`**: Stream `.glb` / `.glb.gz` 3D models seamlessly across HTTP servers and single-file `file://` builds, render swarms with single-draw-call instanced batches, and drive `THREE.AnimationMixer` clip crossfades.
-- **`bakeProceduralPbrMaterial(kind, opts?)`**: Generates deterministic GPU/Canvas `MeshStandardMaterial` texture sets (`map`, `normalMap`, `roughnessMap`, `metalnessMap`, `aoMap`, optional `emissiveMap`) across **19 PBR materials**: `'panel-armor'`, `'weathered-basalt'`, `'verdant-terrain'`, `'brushed-alloy'`, `'energy-shield'`, `'wood-planks'`, `'stone-masonry'`, `'snow-ice'`, `'volcanic-rock'`, `'terracotta-clay'`, `'ceramic-mosaic'`, `'riveted-brass'`, `'woven-textile'`, `'drafting-grid'`, `'voxel-grid'`, `'concrete-slabs'`, `'porcelain-tile'`, `'fresco-plaster'`, and `'circuit-trace'`.
+- **`bakeProceduralPbrMaterial(kind, opts?)`**: Generates deterministic GPU/Canvas `MeshStandardMaterial` texture sets (`map`, `normalMap`, `roughnessMap`, `metalnessMap`, `aoMap`, optional `emissiveMap`) across **22 PBR materials**: `'panel-armor'`, `'weathered-basalt'`, `'verdant-terrain'`, `'brushed-alloy'`, `'energy-shield'`, `'wood-planks'`, `'stone-masonry'`, `'snow-ice'`, `'volcanic-rock'`, `'terracotta-clay'`, `'ceramic-mosaic'`, `'riveted-brass'`, `'woven-textile'`, `'drafting-grid'`, `'voxel-grid'`, `'concrete-slabs'`, `'porcelain-tile'`, `'fresco-plaster'`, `'circuit-trace'`, `'sand-zen-rake'`, `'marble-vein'`, and `'copper-plate'`.
 - **Hero Tracking & Shadow Focus (`stage.setHeroObject(obj)`, `stage.focusShadows(target, radius)`)**: Register the hero mesh for `VisualMetrics.heroScreenSizePx` telemetry and keep directional shadow frustums crisp around the player.
 - **Tight HDR Post-Pipeline (`PostPipeline3D` / `BloomSettings3D`)**: Keep `threshold >= 0.88` and `strength <= 0.26` so metallic speculars and engine plumes sparkle without washing out scene contrast.
 - **`TacticalOverlay3D`, `BurstParticles3D`, `TrailRibbon3D` & `QualityGovernor`**: Crisp DPR-scaled 3D-to-2D projected brackets/telegraphs, pooled GPU burst particles (scalable via `densityScale` / `particleScale`), `disposeObject3D` cleanup, and automatic 60 FPS quality tier governance.
@@ -405,7 +436,7 @@ export interface MutableBotInput<TAction extends string = string> {
 
 ## 7. Procedural & Custom WebAudio (`AudioDirectorInterface`) & `WindowGameHook`
 
-- **`AudioDirectorInterface`**: `sfx(preset, { pitch, volume, pan, rateLimitMs })` across all 22 `SfxPresetId` presets, `playTone(freqHz, opts?)` and `playChord(freqsHz, opts?)` (`ToneOptions`: `wave`, `duration`, `attack`, `release`, `volume`, `pan`, `detune`, `bus`), `loadSfxBuffer(id, data)`, `playBuffer(id, opts)`, `startLoop(id, presetOrBufferId, opts)`, `stopLoop(id, fadeSec)`, `setMusic({ mood, bpm, bpmScale, intensity, active, scaleHz, timbre })` across all **17 `MusicTimbreId`s**, `stopMusic()`, `suspend()`, `resume()`, `setVolumes(...)`, `getVolumes()`, `unlock()`.
+- **`AudioDirectorInterface`**: `sfx(preset, { pitch, volume, pan, rateLimitMs })` across all 22 `SfxPresetId` presets, `playTone(freqHz, opts?)` and `playChord(freqsHz, opts?)` (`ToneOptions`: `wave`, `duration`, `attack`, `release`, `volume`, `pan`, `detune`, `bus`), `loadSfxBuffer(id, data)`, `playBuffer(id, opts)`, `startLoop(id, presetOrBufferId, opts)`, `stopLoop(id, fadeSec)`, `setMusic({ mood, bpm, bpmScale, intensity, active, scaleHz, timbre })` across all **21 `MusicTimbreId`s**, `stopMusic()`, `suspend()`, `resume()`, `setVolumes(...)`, `getVolumes()`, `unlock()`.
 - **`window.__GAME__` (`WindowGameHook`)**:
   ```ts
   export interface WindowGameHook {
@@ -432,9 +463,9 @@ Every CLI tool accepts `--json` for structured machine-readable diagnostics:
 
 | Command | Speed | Purpose |
 | :--- | :--- | :--- |
-| `node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "..."] [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--setting <world>] [--loop <loop>] [--audio <style>] [--physics <model>] [--players <mode>] [--difficulty <curve>] [--world-gen <gen>] [--hud-style <hud>] [--tone <tone>] [--lighting <mood>] [--meta-prog <meta>] [--pacing <id>] [--controls <id>] [--palette <id>] [--fail-state <id>] [--combat <id>] [--ai <id>] [--vfx <id>] [--session <id>] [--mode <2d\|canvas2d\|3d\|custom>] [--orientation <landscape\|portrait\|any>] [--preset <id>] [--music <mood>] [--quality prototype\|polished\|flagship] [--target demo\|production] [--i18n en,zh] [--preview] [--list-matrix] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) from the 24-Axis Matrix (`docs/MATRIX.md`), dry-runs blueprints via `--preview`, or lists all valid IDs via `--list-matrix` |
+| `node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "..."] [--genre-id <id>] [--art <style>] [--play <style>] [--camera <cam>] [--setting <world>] [--loop <loop>] [--audio <style>] [--physics <model>] [--players <mode>] [--difficulty <curve>] [--world-gen <gen>] [--hud-style <hud>] [--tone <tone>] [--lighting <mood>] [--meta-prog <meta>] [--pacing <id>] [--controls <id>] [--palette <id>] [--fail-state <id>] [--combat <id>] [--ai <id>] [--vfx <id>] [--session <id>] [--economy <id>] [--narrative <id>] [--feel <id>] [--cam-juice <id>] [--mode <2d\|canvas2d\|3d\|custom>] [--orientation <landscape\|portrait\|any>] [--preset <id>] [--music <mood>] [--quality prototype\|polished\|flagship] [--target demo\|production] [--i18n en,zh] [--preview] [--list-matrix] [--json]` | `< 100 ms` | Scaffolds `games/<slug>/` (`game.json`, `DESIGN.md`, `src/`) from the 28-Axis Matrix (`docs/MATRIX.md`), dry-runs blueprints via `--preview`, or lists all valid IDs via `--list-matrix` |
 | `node tools/blender.mjs <probe\|run\|sheet> ... [--json]` | `1–6 s` | Runs headless Blender Python scripts importing `tools/blender/og_blender_kit.py` to build beveled `.glb.gz` 3D assets, pre-rendered multi-angle lit 2D sprite sheets, and `2048×512` 4-view proof renders |
-| `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | `< 1 s` | Bakes `1600×900` offline WebGL2 FBM backdrops across **20 presets** (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`, `gothic-cathedral`, `synthwave-horizon`, `abyssal-ocean`, `watercolor-meadow`, `art-deco-sunburst`, `sumi-ink-mountains`, `blueprint-grid`, `halftone-comic`, `chalkboard-slate`, `desert-mosaic`, `vector-grid`, `aurora-glass`, `sunlit-ocean`, `neon-rain-alley`, `foggy-gaslamp`, `crystalline-cavern`, or auto-matched via `--art` / `--setting`) and supports optional BYOK image synthesis with anti-copycat prompt hygiene |
+| `node tools/art.mjs <status\|bake-backdrop\|image> ... [--json]` | `< 1 s` | Bakes `1600×900` offline WebGL2 FBM backdrops across **23 presets** (`twilight-sky`, `deep-nebula`, `parchment-map`, `forest-canopy`, `gothic-cathedral`, `synthwave-horizon`, `abyssal-ocean`, `watercolor-meadow`, `art-deco-sunburst`, `sumi-ink-mountains`, `blueprint-grid`, `halftone-comic`, `chalkboard-slate`, `desert-mosaic`, `vector-grid`, `aurora-glass`, `sunlit-ocean`, `neon-rain-alley`, `foggy-gaslamp`, `crystalline-cavern`, `zen-garden-mist`, `neoclassical-sky`, `submerged-sonar`, or auto-matched via `--art` / `--setting`) and supports optional BYOK image synthesis with anti-copycat prompt hygiene |
 | `node tools/gallery.mjs <slug> [--build] [--json]` | `1–3 s` | Auto-builds if missing/stale, boots `?scene=gallery` at `1600×900`, and captures `games/<slug>/.shots/gallery.png` + `gallery.meta.json` |
 | `node tools/audit.mjs <slug\|--all> [--quality ...] [--skip-tsc] [--json]` | `< 150 ms` | Enforces `<= 900`-line domain module cap, TS-scanner `src/sim/` & `src/content/` determinism purity, bespoke `mountHud` rules, and `tsc --noEmit` |
 | `node tools/sim.mjs <slug> [--steps 1800] [--bot] [--agency] [--skill 0.85] [--seed 42] [--scene <id>] [--sweep 100] [--json]` | `< 200 ms` | Deterministic headless Node simulation, `--agency` AFK vs. low/high-skill balance probe, `1x60` vs `2x30` determinism proof, and 24×12 `asciiMinimap` |
@@ -445,7 +476,7 @@ Every CLI tool accepts `--json` for structured machine-readable diagnostics:
 | `node tools/check.mjs <slug\|--all> [--quick] [--quality ...] [--target ...] [--gpu auto\|gpu\|swiftshader] [--json]` | `3–7 s` | 20-stage headless Chromium acceptance gate (`gallery-proof`, `hero-scale`, `anti-placeholder-and-bloom`, `progression-arc`, FPS, WebAudio, gamepad, 4 viewports, fuzz, i18n) |
 | `node tools/asset-norm.mjs <file.glb\|slug> [--gzip] [--out <dir>] [--json]` | `< 1 s` | Inspects GLB v2 headers, node-transformed bounds/pivots, and writes deterministic `.glb.gz` streams + `build.data` descriptors |
 | `node tools/branch.mjs <start\|list\|merge\|discard\|clean> ... [--json]` | `< 500 ms` | Manages isolated `.opengames/` git worktrees for parallel subagent multi-wave & multi-world development |
-| `node tools/e2e-smoke.mjs [--gpu auto\|gpu\|swiftshader] [--json]` | `6–15 s` | Opt-in browser E2E smoke test (`npm run test:e2e`): scaffolds, builds, and boots all 4 starters (2D, Canvas2D, 3D, Blank) with 24-axis flags in isolated `os.tmpdir()` via headless Chromium |
+| `node tools/e2e-smoke.mjs [--gpu auto\|gpu\|swiftshader] [--json]` | `6–15 s` | Opt-in browser E2E smoke test (`npm run test:e2e`): scaffolds, builds, and boots all 4 starters (2D, Canvas2D, 3D, Blank) with 28-axis flags in isolated `os.tmpdir()` via headless Chromium |
 | `node tools/tour.mjs <slug> [--lang en,zh] [--json]` | `4–10 s` | Multi-scene & multi-language visual + WebAudio RMS tour (`game.json` `dev.tour`) |
 | `node tools/pack.mjs <slug> --target <all\|single\|pages\|itch\|portal\|pwa> [--out <dir>] [--allow-prototype] [--json]` | `< 2 s` | Exports standalone single-file HTML, static site, itch.io zip, portal bundle, or offline PWA + zip |
 | `node tools/catalog.mjs [--json]` | `< 100 ms` | Scans `games/*/game.json` and regenerates root `catalog.js` |

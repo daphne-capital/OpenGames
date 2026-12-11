@@ -29,6 +29,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   'muted-twang': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.06, arpDecay: 0.40, hatGainScale: 0.78, kickGainScale: 0.88 },
   'glitch-bitcrush': { bassWave: 'square', arpWave: 'square', padWave: 'square', cutoffScale: 1.28, arpDecay: 0.30, hatGainScale: 1.38, kickGainScale: 1.30 },
   'sonar-pulse': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.52, arpDecay: 1.55, hatGainScale: 0.22, kickGainScale: 0.45 },
+  'koto-shamisen': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'sine', cutoffScale: 0.96, arpDecay: 0.34, hatGainScale: 0.32, kickGainScale: 0.42 },
+  'brass-fanfare': { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.08, arpDecay: 1.12, hatGainScale: 0.68, kickGainScale: 1.28 },
+  'steel-drum': { bassWave: 'triangle', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.94, arpDecay: 0.64, hatGainScale: 0.92, kickGainScale: 0.78 },
+  'sub-bass-dub': { bassWave: 'sine', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.46, arpDecay: 0.88, hatGainScale: 0.74, kickGainScale: 1.38 },
 };
 
 interface MoodConfig {

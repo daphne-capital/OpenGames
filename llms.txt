@@ -6,28 +6,21 @@
 - GitHub Repository: https://github.com/daphne-capital/OpenGames
 - License: MIT
 
-## Supported AI Coding Harnesses (Zero MCP, Paste Link & Go)
+## Supported AI Coding Harnesses (Single-Source `AGENTS.md`, Zero MCP)
 
-- Claude Code (`CLAUDE.md` + `.claude/skills/`)
-- OpenAI Codex (`AGENTS.md` + `.agents/skills/`)
-- Cursor (`.cursor/rules/opengames.mdc`)
-- Windsurf (`.windsurf/rules/opengames.md`)
-- Cline (`.clinerules/opengames.md`)
-- GitHub Copilot (`.github/copilot-instructions.md`)
-- Gemini CLI & Google Antigravity (`GEMINI.md` + `.agents/skills/`)
-- Aider (`.aider.conf.yml`)
+- Works out of the box across Claude Code, OpenAI Codex, Cursor, Windsurf, Cline, GitHub Copilot, Gemini CLI, Google Antigravity, and Aider via single-source `AGENTS.md` (< 140 lines) and 6 `agentskills.io` skills in `.agents/skills/`.
 
 ## One-Click Prompt Grammar
 
 - **One-Shot Build**:
-  `Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (24 styles in docs/MATRIX.md)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in <en | en,zh | en,de | en,ko | en,fr | en,es | en,ru>.`
+  `Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (80 styles in docs/MATRIX.md)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in en.` *(Supports `zh,en` or any locale code like `en,ja`.)*
 - **Guided 5-Question Co-Design**:
   `Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.`
 
 ## Key Studio Guides
 
-- [README.md](https://github.com/daphne-capital/OpenGames/blob/main/README.md): How to use, multi-language one-click prompts, sample games on antgames.ai, and platform adaptation notes.
+- [README.md](https://github.com/daphne-capital/OpenGames/blob/main/README.md): How to use, English & Chinese copy-paste prompts, sample games on antgames.ai, and platform adaptation notes.
 - [AGENTS.md](https://github.com/daphne-capital/OpenGames/blob/main/AGENTS.md): Universal 5-mandate anti-rubbish studio rules and multi-wave workflow.
-- [docs/MATRIX.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/MATRIX.md): 14-Axis Composable Universal Game Matrix (24 art styles × 30 genres × 14 play styles × 10 cameras × 16 settings × 11 loops × 11 audio soundscapes × 12 physics models × 7 player modes × 7 difficulty curves × 8 world structures × 9 HUD styles × 8 narrative tones × 4 render modes × 3 orientations + `--from-prompt` / `--preview`).
+- [docs/MATRIX.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/MATRIX.md): 28-Axis Composable Universal Game Matrix (80 art styles × 88 genres across 35 genre playbooks × 36 play styles × 28 cameras × 46 settings × 31 loops × 35 audio soundscapes [21 timbres] × 33 physics models × 19 player modes × 18 difficulty curves × 24 world structures × 28 HUD styles × 24 tones × 24 lighting moods × 20 meta-progressions × 12 pacings × 13 control schemes × 15 color palette moods × 12 fail-state economies × 11 combat styles × 11 AI behaviors × 8 VFX densities × 8 session lengths × 10 economy models × 9 narrative deliveries × 9 physics feels × 8 camera juices × 4 render modes × 3 orientations + `--from-prompt` / `--preview`).
 - [docs/API.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/API.md): `GameCartridge`, `@engine`, `@engine/2d`, `@engine/3d`, `mountHud`, and `VisualMetrics` contracts.
 - [docs/PUBLISH.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/PUBLISH.md): 20-stage Chromium gate (`review.mjs`), blind adversarial critic (`opengames-critic`), and HTML5/PWA export (`pack.mjs`).

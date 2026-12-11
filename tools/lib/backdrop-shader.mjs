@@ -1,12 +1,13 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets (20):
+ * Presets (23):
  *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
  *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow,
  *   8 = art-deco-sunburst, 9 = sumi-ink-mountains, 10 = blueprint-grid,
  *   11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
  *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
- *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern.
+ *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern,
+ *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar.
  */
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
@@ -18,6 +19,7 @@ export const BACKDROP_PRESETS = Object.freeze([
   'art-deco-sunburst', 'sumi-ink-mountains', 'blueprint-grid', 'halftone-comic',
   'chalkboard-slate', 'desert-mosaic', 'vector-grid', 'aurora-glass', 'sunlit-ocean',
   'neon-rain-alley', 'foggy-gaslamp', 'crystalline-cavern',
+  'zen-garden-mist', 'neoclassical-sky', 'submerged-sonar',
 ]);
 
 const SETTING_TO_BACKDROP = Object.freeze({
@@ -40,6 +42,10 @@ const SETTING_TO_BACKDROP = Object.freeze({
   'arabian-desert-bazaar': 'desert-mosaic', 'retro-1970s-space-age': 'deep-nebula',
   'deep-cave-crystalline': 'crystalline-cavern', 'volcanic-forge-citadel': 'gothic-cathedral',
   'haunted-mansion-estate': 'gothic-cathedral', 'cozy-train-express': 'watercolor-meadow',
+  'zen-kyoto-garden': 'zen-garden-mist', 'roman-colosseum-arena': 'neoclassical-sky',
+  'retro-1980s-mall': 'synthwave-horizon', 'subterranean-mine-shaft': 'crystalline-cavern',
+  'safari-savanna-reserve': 'desert-mosaic', 'airspace-control-tower': 'vector-grid',
+  'clockwork-observatory': 'art-deco-sunburst', 'coral-lagoon-atoll': 'submerged-sonar',
   custom: 'twilight-sky',
 });
 
@@ -248,7 +254,9 @@ void main() {
            : uPreset == 12 ? renderChalkboardSlate(uv) : uPreset == 13 ? renderDesertMosaic(uv)
            : uPreset == 14 ? renderVectorGrid(uv) : uPreset == 15 ? renderAuroraGlass(uv)
            : uPreset == 16 ? renderSunlitOcean(uv) : uPreset == 17 ? renderNeonRainAlley(uv)
-           : uPreset == 18 ? renderFoggyGaslamp(uv) : renderCrystallineCavern(uv);
+           : uPreset == 18 ? renderFoggyGaslamp(uv) : uPreset == 19 ? renderCrystallineCavern(uv)
+           : uPreset == 20 ? renderZenGardenMist(uv) : uPreset == 21 ? renderNeoclassicalSky(uv)
+           : renderSubmergedSonar(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

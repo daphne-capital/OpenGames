@@ -1,7 +1,8 @@
 /**
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
  * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
- * chalk, ceramic mosaic, woven-felt, concrete, frosted-glass, porcelain, fresco, and circuit textures once at boot.
+ * chalk, ceramic mosaic, woven-felt, concrete, frosted-glass, porcelain, fresco, circuit,
+ * zen-sand, marble, and copper textures once at boot.
  */
 
 import type { ArtSurfaceKind } from '../core/art-recipes.ts';
@@ -27,6 +28,9 @@ export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
   'porcelain',
   'fresco',
   'circuit',
+  'zen-sand',
+  'marble',
+  'copper',
 ] as const;
 
 export interface ProceduralSurfaceOptions {
@@ -68,6 +72,9 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   porcelain: { base: [242, 246, 250], accent: [36, 78, 156] },
   fresco: { base: [232, 218, 194], accent: [176, 116, 76] },
   circuit: { base: [16, 48, 38], accent: [216, 168, 56] },
+  'zen-sand': { base: [236, 232, 222], accent: [186, 178, 162] },
+  marble: { base: [242, 240, 236], accent: [132, 128, 124] },
+  copper: { base: [186, 108, 72], accent: [74, 38, 24] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -187,6 +194,24 @@ export function synthesizeSurfacePixels(
         const vDist = Math.hypot(rx - 8, ry - 8);
         const pad = vDist >= 1.5 && vDist <= 3.1;
         t = vDist < 1.5 ? 0.02 : pad ? 0.94 : trace ? 0.58 : 0.08 + (n2 - 0.5) * 0.12;
+      } else if (kind === 'zen-sand') {
+        const groove = 0.5 + 0.5 * Math.sin(y * 0.68 + Math.sin(x * 0.08 + seed) * 2.1);
+        const pebble = n2 > 0.965 ? 0.34 : (n2 - 0.5) * 0.14;
+        t = 0.14 + groove * 0.64 + pebble;
+      } else if (kind === 'marble') {
+        const swirl = Math.sin(x * 0.045 - y * 0.035 + n1 * 2.6) * 2.2;
+        const v1 = Math.pow(1 - Math.abs(Math.sin(x * 0.075 + y * 0.09 + swirl)), 4);
+        const v2 = Math.pow(1 - Math.abs(Math.sin(x * 0.14 - y * 0.06 + swirl * 1.4)), 7);
+        t = 0.06 + v1 * 0.68 + v2 * 0.24 + (n2 - 0.5) * 0.06;
+      } else if (kind === 'copper') {
+        const rx = x & 31;
+        const ry = y & 31;
+        const seam = rx === 0 || ry === 0;
+        const h1 = 0.5 + 0.5 * Math.sin((x + y) * 0.85 + n1 * 1.6);
+        const h2 = 0.5 + 0.5 * Math.sin((x - y) * 0.85);
+        const hatch = (h1 < 0.24 ? 0.58 : 0) + (n1 < 0.52 && h2 < 0.2 ? 0.28 : 0);
+        const brush = Math.sin(y * 0.45 + n1 * 1.8) * 0.09;
+        t = seam ? 0.9 : 0.12 + hatch + brush + (n2 - 0.5) * 0.1;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);

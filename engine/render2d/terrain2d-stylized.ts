@@ -23,7 +23,9 @@ export type StylizedTerrainKind2D =
   | 'concrete-slabs'
   | 'porcelain-tile'
   | 'fresco-plaster'
-  | 'circuit-trace';
+  | 'circuit-trace'
+  | 'marble-vein'
+  | 'copper-plate';
 
 export function paintDarkMetalDeck(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -507,6 +509,63 @@ export function paintCircuitTrace(ctx: CanvasRenderingContext2D, w: number, h: n
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintMarbleVein(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const wx = periodicFbm(u, v, 4, 3, seed + 43) - 0.5;
+      const wy = periodicFbm(u + 0.31, v + 0.19, 4, 3, seed + 127) - 0.5;
+      const warp = periodicFbm((u + wx * 0.24 + 1) % 1, (v + wy * 0.24 + 1) % 1, 5, 4, seed + 251);
+      const v1 = Math.pow(1 - Math.abs(Math.sin((u * 2 + v * 3 + warp * 2.4) * Math.PI)), 5);
+      const v2 = Math.pow(1 - Math.abs(Math.sin((u * 5 - v * 2 + warp * 3.1) * Math.PI)), 9);
+      const cloud = periodicFbm(u, v, 3, 3, seed + 409);
+      const grain = (hashGrid(x, y, w, seed + 719) - 0.5) * 5;
+      const [br, bg, bb] = mix3(226, 222, 215, 248, 246, 242, cloud);
+      const [mr, mg, mb] = mix3(br, bg, bb, 128, 124, 120, Math.min(0.86, v1 * 0.78));
+      const [r, g, b] = mix3(mr, mg, mb, 166, 152, 134, Math.min(0.65, v2 * 0.6));
+      const sheen = 0.96 + (1 - u) * 0.03 + (1 - v) * 0.03;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * sheen + grain);
+      d[i + 1] = clampByte(g * sheen + grain);
+      d[i + 2] = clampByte(b * sheen + grain);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintCopperPlate(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 2;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const sv = (v * tiles) % 1;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const su = (u * tiles) % 1;
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const tone = periodicFbm(u, v, 5, 3, seed + 71);
+      const brush = periodicNoise(u * 0.5, v, 48, seed + 197);
+      const h1 = 0.5 + 0.5 * Math.sin((u * 36 + v * 36 + (tone - 0.5) * 2.2) * Math.PI * 2);
+      const h2 = 0.5 + 0.5 * Math.sin((u * 36 - v * 36) * Math.PI * 2);
+      const etch = Math.min(0.86, (h1 < 0.22 ? 0.68 : 0) + (tone < 0.56 && h2 < 0.2 ? 0.42 : 0));
+      const [cr, cg, cb] = mix3(148, 78, 48, 218, 138, 94, tone * 0.65 + brush * 0.35);
+      const [r, g, b] = mix3(cr, cg, cb, 50, 25, 18, etch);
+      const bevel = edge < 0.022 ? 0.56 : edge < 0.048 ? (su < 0.05 || sv < 0.05 ? 1.18 : 0.78) : 1.0;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * bevel);
+      d[i + 1] = clampByte(g * bevel);
+      d[i + 2] = clampByte(b * bevel);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D, TerrainPainter2D>> = {
   'dark-metal-deck': paintDarkMetalDeck,
   'paper-grain': paintPaperGrain,
@@ -521,4 +580,6 @@ export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D
   'porcelain-tile': paintPorcelainTile,
   'fresco-plaster': paintFrescoPlaster,
   'circuit-trace': paintCircuitTrace,
+  'marble-vein': paintMarbleVein,
+  'copper-plate': paintCopperPlate,
 };

@@ -13,7 +13,7 @@ Opt-in craft guide for portrait pinball tables, brick-breaker paddles, and elast
 
 ## Visual & Feel Checklist
 - **Portrait Framing (`720×1280`)**: Set `meta.viewport: { width: 720, height: 1280, orientation: 'portrait' }`, keep primary hero paddle/flipper span `>= 48 px` (`>= 96–140 px` table width), `>= 5` lit cabinet/playfield depth layers, and tight bloom (`strength <= 0.24`).
-- **Tactile Impact Feedback**: Layer `20–35 ms` `juice.hitstop`, `juice.flash`, `ParticleSystem2D` spark bursts, `>= 0.5s` lane/hazard telegraphs, and pitch-ascending `playTone` / `playSfx` cues (`hit`, `coin`, `powerup`).
+- **Tactile Impact Feedback**: Layer `20–35 ms` `juice.hitstop`, `juice.flash`, `ParticleSystem2D` spark bursts, `>= 0.5s` lane/hazard telegraphs, and pitch-ascending `audio.playTone` / `audio.sfx` cues (`hit`, `coin`, `powerup`).
 
 ## Bot / Sim Contract
 - Teach `botInput` to predict ball `(x, y, vx, vy)` crossing at the flipper/paddle plane (`skill=0.9` times directional flipper shots and tracks rebounds; `skill=0.25` reacts late with slight jitter via `ctx.rng`).

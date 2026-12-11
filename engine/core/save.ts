@@ -201,6 +201,10 @@ export type MetaProgressionSchemaId =
   | 'museum-artifact-gallery'
   | 'recipe-grimoire-book'
   | 'fleet-garage-hangar'
+  | 'photo-field-journal'
+  | 'knowledge-clue-board'
+  | 'gladiator-hall-of-fame'
+  | 'blueprint-tech-tree'
   | 'custom';
 
 export interface MetaSaveBase {
@@ -248,6 +252,19 @@ export interface MetaSaveBase {
   readonly activeVesselId?: string | null;
   readonly loadouts?: Record<string, string[]>;
   readonly hangarSlots?: number;
+  readonly photosTaken?: string[];
+  readonly speciesCatalog?: Record<string, number>;
+  readonly albumScore?: number;
+  readonly discoveredClues?: string[];
+  readonly solvedLoops?: string[];
+  readonly deductionLinks?: Record<string, string[]>;
+  readonly champions?: string[];
+  readonly trophies?: string[];
+  readonly seasonPrestige?: number;
+  readonly arenaRenown?: number;
+  readonly unlockedBlueprints?: string[];
+  readonly techTiers?: Record<string, number>;
+  readonly researchPoints?: number;
 }
 
 export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
@@ -346,6 +363,39 @@ function buildMetaDefaults(metaProgression: string): MetaSaveBase {
         activeVesselId: null,
         loadouts: {},
         hangarSlots: 1,
+      };
+    case 'photo-field-journal':
+      return {
+        schema: 'photo-field-journal',
+        ...base,
+        photosTaken: [],
+        speciesCatalog: {},
+        albumScore: 0,
+      };
+    case 'knowledge-clue-board':
+      return {
+        schema: 'knowledge-clue-board',
+        ...base,
+        discoveredClues: [],
+        solvedLoops: [],
+        deductionLinks: {},
+      };
+    case 'gladiator-hall-of-fame':
+      return {
+        schema: 'gladiator-hall-of-fame',
+        ...base,
+        champions: [],
+        trophies: [],
+        seasonPrestige: 0,
+        arenaRenown: 0,
+      };
+    case 'blueprint-tech-tree':
+      return {
+        schema: 'blueprint-tech-tree',
+        ...base,
+        unlockedBlueprints: [],
+        techTiers: {},
+        researchPoints: 0,
       };
     default:
       return { schema: 'custom', ...base };

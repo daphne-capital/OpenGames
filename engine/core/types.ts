@@ -232,7 +232,11 @@ export type MusicTimbreId =
   | 'bowed-strings'
   | 'muted-twang'
   | 'glitch-bitcrush'
-  | 'sonar-pulse';
+  | 'sonar-pulse'
+  | 'koto-shamisen'
+  | 'brass-fanfare'
+  | 'steel-drum'
+  | 'sub-bass-dub';
 
 export type LightingMoodId =
   | 'golden-hour'
@@ -254,6 +258,10 @@ export type LightingMoodId =
   | 'neon-rain-wet'
   | 'sunlit-dust-motes'
   | 'biolum-cavern-indigo'
+  | 'zen-morning-mist'
+  | 'fluorescent-mall-haze'
+  | 'torchlit-colosseum'
+  | 'savanna-golden-dust'
   | 'custom';
 
 export type MetaProgressionId =
@@ -272,6 +280,10 @@ export type MetaProgressionId =
   | 'museum-artifact-gallery'
   | 'recipe-grimoire-book'
   | 'fleet-garage-hangar'
+  | 'photo-field-journal'
+  | 'knowledge-clue-board'
+  | 'gladiator-hall-of-fame'
+  | 'blueprint-tech-tree'
   | 'custom';
 
 export type PacingId =
@@ -351,6 +363,25 @@ export type VfxDensityId =
 export type SessionLengthId =
   | 'micro-2min' | 'coffee-break-5min' | 'arcade-10min' | 'roguelike-25min'
   | 'campaign-episodic' | 'endless-chill' | 'daily-one-shot' | 'custom';
+
+export type EconomyModelId =
+  | 'none-pure-skill' | 'score-multiplier-chain' | 'single-gold-shop' | 'multi-resource-gather'
+  | 'energy-action-points' | 'ammo-scarcity-survival' | 'deck-mana-curve' | 'market-supply-demand'
+  | 'gacha-loot-drops' | 'custom';
+
+export type NarrativeDeliveryId =
+  | 'none-pure-arcade' | 'environmental-props' | 'bark-floating-bubbles' | 'visual-novel-portraits'
+  | 'codex-lore-entries' | 'radio-codec-comms' | 'branching-choice-tree' | 'procedural-chronicle-log'
+  | 'custom';
+
+export type PhysicsFeelId =
+  | 'snappy-instant' | 'weighty-momentum' | 'floaty-low-gravity' | 'drifty-ice-arc'
+  | 'tank-heavy-turn' | 'elastic-bouncy' | 'grid-step-crisp' | 'tactile-board-snap'
+  | 'custom';
+
+export type CameraJuiceId =
+  | 'locked-static' | 'gentle-follow' | 'dynamic-lookahead' | 'cinematic-dolly-zoom'
+  | 'punched-impact-shake' | 'tactical-pan-zoom' | 'motion-safe-reduced' | 'custom';
 
 export interface MusicState {
   readonly mood?: MusicMoodId;
@@ -468,6 +499,10 @@ export interface GameMeta {
   readonly aiBehavior?: AiBehaviorId;
   readonly vfxDensity?: VfxDensityId;
   readonly sessionLength?: SessionLengthId;
+  readonly economyModel?: EconomyModelId;
+  readonly narrativeDelivery?: NarrativeDeliveryId;
+  readonly physicsFeel?: PhysicsFeelId;
+  readonly cameraJuice?: CameraJuiceId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

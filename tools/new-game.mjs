@@ -1,5 +1,5 @@
 /**
- * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 24-Axis Matrix.
+ * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 28-Axis Matrix.
  * Usage:
  *   node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "<concept>"] [--art <ArtStyleId>]
  *     [--genre-id <GenreId>] [--play <PlayStyleId>] [--camera <CameraStyleId>] [--setting <SettingId>]
@@ -8,6 +8,7 @@
  *     [--lighting <LightingMoodId>] [--meta-prog <MetaProgressionId>] [--pacing <PacingId>]
  *     [--controls <ControlSchemeId>] [--palette <ColorPaletteMoodId>] [--fail-state <FailStateStyleId>]
  *     [--combat <CombatStyleId>] [--ai <AiBehaviorId>] [--vfx <VfxDensityId>] [--session <SessionLengthId>]
+ *     [--economy <EconomyModelId>] [--narrative <NarrativeDeliveryId>] [--feel <PhysicsFeelId>] [--cam-juice <CameraJuiceId>]
  *     [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank]
  *     [--profile <GenreProfile>] [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none]
  *     [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."]
@@ -177,7 +178,7 @@ function collectCliOpts(args) {
 function formatPreviewText(d) {
   const b = d.blueprint;
   const lines = [
-    '[new-game] 24-Axis Blueprint Preview (no files written):',
+    '[new-game] 28-Axis Blueprint Preview (no files written):',
     `  Genre=${b.genre} (${b.genreProfile}) | Art=${b.art} (preset=${b.preset}) | Play=${b.play} | Camera=${b.camera}`,
     `  Mode=${b.mode} (${b.templateName}) | Viewport=${b.viewport.width}x${b.viewport.height} (${b.orientation})`,
     `  Setting=${b.setting} | Loop=${b.loop} | Audio=${b.audio} (music=${b.musicMood}) | Physics=${b.physics}`,
@@ -185,6 +186,7 @@ function formatPreviewText(d) {
     `  Lighting=${b.lightingMood} | MetaProg=${b.metaProgression}`,
     `  Pacing=${b.pacing} | Controls=${b.controlScheme} | Palette=${b.colorPaletteMood} | FailState=${b.failStateStyle}`,
     `  Combat=${b.combatStyle} | AI=${b.aiBehavior} | VFX=${b.vfxDensity} | Session=${b.sessionLength}`,
+    `  Economy=${b.economyModel} | Narrative=${b.narrativeDelivery} | Feel=${b.physicsFeel} | CamJuice=${b.cameraJuice}`,
     `  Playbook=${b.playbook} | Primitives=${b.enginePrimitives.join(', ')}`,
   ];
   if (b.warnings.length > 0) lines.push(`  Warnings: ${b.warnings.join(' | ')}`);

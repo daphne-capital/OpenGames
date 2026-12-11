@@ -16,6 +16,7 @@ import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
 import {
   getRuntimeAudioStyle,
+  getRuntimeCameraJuice,
   getRuntimeControlScheme,
   getRuntimePacing,
   getRuntimeToneScale,
@@ -195,14 +196,19 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const recentEventRaw: TEvent[] = [];
   const stuckTracker = new PlayerStuckTracker();
   const vfxRecipe = cartridge.meta.vfxDensity ? getRuntimeVfxDensity(cartridge.meta.vfxDensity) : null;
+  const cameraJuiceRecipe = cartridge.meta.cameraJuice ? getRuntimeCameraJuice(cartridge.meta.cameraJuice) : null;
   const vfxReducedMotion = cartridge.meta.vfxDensity === 'reduced-accessibility';
+  const cameraReducedMotion = Boolean(cameraJuiceRecipe?.reducedMotionDefault);
+  const forceReducedMotion = vfxReducedMotion || cameraReducedMotion;
   const initialReducedMotion =
-    vfxReducedMotion ||
+    forceReducedMotion ||
     (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
   const toneScale = cartridge.meta.tone ? getRuntimeToneScale(cartridge.meta.tone) : null;
   const combinedJuiceScale =
-    toneScale !== null || vfxRecipe !== null
-      ? (toneScale ?? 1) * (vfxRecipe !== null ? vfxRecipe.flashScale : 1)
+    toneScale !== null || vfxRecipe !== null || cameraJuiceRecipe !== null
+      ? (toneScale ?? 1) *
+        (vfxRecipe !== null ? vfxRecipe.flashScale : 1) *
+        (cameraJuiceRecipe !== null ? cameraJuiceRecipe.shakeScale : 1)
       : null;
   const juice = createJuice({
     seed,
@@ -254,7 +260,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     initialMode: mode,
     preset: activePreset,
     quality: flags.quality ?? 'high',
-    ...(vfxReducedMotion ? { reducedMotion: true } : {}),
+    ...(forceReducedMotion ? { reducedMotion: true } : {}),
     hudVisible: flags.hud,
     customHud: Boolean(cartridge.mountHud),
     customScreen: Boolean(cartridge.mountScreen),

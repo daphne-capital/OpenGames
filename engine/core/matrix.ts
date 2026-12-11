@@ -1,5 +1,5 @@
 /**
- * Universal 24-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × CombatStyle × AiBehavior × VfxDensity × SessionLength`).
+ * Universal 28-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × EconomyModel × NarrativeDelivery × PhysicsFeel × CameraJuice`).
  * Deterministic blueprint composer shared by `@engine/matrix`, `tools/new-game.mjs`, and game cartridges.
  * Pure TypeScript — zero DOM, Canvas, or Three.js dependencies.
  */
@@ -17,35 +17,39 @@ import {
 } from './genre-catalog.ts';
 import {
   AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
-  COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES, COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES,
-  CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES, DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES,
+  CAMERA_JUICE_IDS, CAMERA_JUICE_RECIPES, COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES,
+  COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES, CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES,
+  DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES, ECONOMY_MODEL_IDS, ECONOMY_MODEL_RECIPES,
   FAIL_STATE_STYLE_IDS, FAIL_STATE_STYLE_RECIPES, HUD_STYLE_IDS, HUD_STYLE_RECIPES,
   LIGHTING_MOOD_IDS, LIGHTING_MOOD_RECIPES, LOOP_STYLE_IDS, LOOP_STYLE_RECIPES,
-  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, PACING_IDS, PACING_RECIPES,
+  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
+  PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
   SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
   TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES,
   WORLD_GEN_IDS, WORLD_GEN_RECIPES,
-  inferAiBehaviorForGenreAndLoop, inferAudioForArtAndSetting,
+  inferAiBehaviorForGenreAndLoop, inferAudioForArtAndSetting, inferCameraJuiceForCameraToneAndVfx,
   inferColorPaletteMoodForArtAndSetting, inferCombatStyleForGenreAndPlay,
-  inferControlSchemeForPlay, inferDifficultyForGenreAndLoop,
+  inferControlSchemeForPlay, inferDifficultyForGenreAndLoop, inferEconomyForGenreAndLoop,
   inferFailStateForGenreLoopAndDifficulty, inferHudStyleForArtAndGenre,
   inferLightingMoodForSettingAndArt, inferLoopForGenre,
-  inferMetaProgressionForGenreAndLoop, inferPacingForGenreAndLoop,
-  inferPhysicsForGenreAndPlay, inferPlayerModeForGenre,
+  inferMetaProgressionForGenreAndLoop, inferNarrativeForGenreAndTone, inferPacingForGenreAndLoop,
+  inferPhysicsFeelForPhysicsPlayAndGenre, inferPhysicsForGenreAndPlay, inferPlayerModeForGenre,
   inferSessionLengthForLoopAndPacing, inferSettingForGenre,
   inferToneForSettingAndArt, inferVfxDensityForArtAndTone, inferWorldGenForGenreAndLoop,
-  isAiBehaviorId, isAudioStyleId, isColorPaletteMoodId, isCombatStyleId,
-  isControlSchemeId, isDifficultyCurveId, isFailStateStyleId, isHudStyleId,
-  isLightingMoodId, isLoopStyleId, isMetaProgressionId, isPacingId,
-  isPhysicsModelId, isPlayerModeId, isSessionLengthId, isSettingId,
+  isAiBehaviorId, isAudioStyleId, isCameraJuiceId, isColorPaletteMoodId, isCombatStyleId,
+  isControlSchemeId, isDifficultyCurveId, isEconomyModelId, isFailStateStyleId, isHudStyleId,
+  isLightingMoodId, isLoopStyleId, isMetaProgressionId, isNarrativeDeliveryId, isPacingId,
+  isPhysicsFeelId, isPhysicsModelId, isPlayerModeId, isSessionLengthId, isSettingId,
   isToneId, isVfxDensityId, isWorldGenId,
   type AiBehaviorId, type AiBehaviorRecipe, type AudioStyleId, type AudioStyleRecipe,
-  type ColorPaletteMoodId, type ColorPaletteMoodRecipe, type CombatStyleId, type CombatStyleRecipe,
-  type ControlSchemeId, type ControlSchemeRecipe, type DifficultyCurveId, type DifficultyCurveRecipe,
+  type CameraJuiceId, type CameraJuiceRecipe, type ColorPaletteMoodId, type ColorPaletteMoodRecipe,
+  type CombatStyleId, type CombatStyleRecipe, type ControlSchemeId, type ControlSchemeRecipe,
+  type DifficultyCurveId, type DifficultyCurveRecipe, type EconomyModelId, type EconomyModelRecipe,
   type FailStateStyleId, type FailStateStyleRecipe, type HudStyleId, type HudStyleRecipe,
   type LightingMoodRecipe, type LoopStyleId, type LoopStyleRecipe, type MetaProgressionRecipe,
-  type PacingId, type PacingRecipe, type PhysicsModelId, type PhysicsModelRecipe,
+  type NarrativeDeliveryId, type NarrativeDeliveryRecipe, type PacingId, type PacingRecipe,
+  type PhysicsFeelId, type PhysicsFeelRecipe, type PhysicsModelId, type PhysicsModelRecipe,
   type PlayerModeId, type PlayerModeRecipe, type SessionLengthId, type SessionLengthRecipe,
   type SettingId, type SettingRecipe, type ToneId, type ToneRecipe,
   type VfxDensityId, type VfxDensityRecipe, type WorldGenId, type WorldGenRecipe,
@@ -59,153 +63,80 @@ export type ScaffoldArchetype = 'action' | 'pointer' | 'blank';
 export type StarterTemplateName = 'starter-2d' | 'starter-3d' | 'starter-canvas2d' | 'starter-blank';
 
 export interface GameMatrixInput {
-  readonly genre?: GenreId;
-  readonly art?: ArtStyleId;
-  readonly play?: PlayStyleId;
-  readonly camera?: CameraStyleId;
-  readonly mode?: GameRenderMode;
-  readonly setting?: SettingId;
-  readonly loop?: LoopStyleId;
-  readonly audio?: AudioStyleId;
-  readonly physics?: PhysicsModelId;
-  readonly players?: PlayerModeId;
-  readonly difficulty?: DifficultyCurveId;
-  readonly worldGen?: WorldGenId;
-  readonly hudStyle?: HudStyleId;
-  readonly tone?: ToneId;
-  readonly lightingMood?: LightingMoodId;
-  readonly metaProgression?: MetaProgressionId;
-  readonly pacing?: PacingId;
-  readonly controlScheme?: ControlSchemeId;
-  readonly colorPaletteMood?: ColorPaletteMoodId;
-  readonly failStateStyle?: FailStateStyleId;
-  readonly combatStyle?: CombatStyleId;
-  readonly aiBehavior?: AiBehaviorId;
-  readonly vfxDensity?: VfxDensityId;
-  readonly sessionLength?: SessionLengthId;
-  readonly archetype?: ScaffoldArchetype;
-  readonly profile?: GenreProfile;
-  readonly preset?: VisualPresetId;
-  readonly music?: MusicMoodId;
-  readonly orientation?: ViewportOrientation;
-  readonly genreLabel?: string;
-  readonly themeOverrides?: ShellThemeOverrides;
+  readonly genre?: GenreId; readonly art?: ArtStyleId; readonly play?: PlayStyleId; readonly camera?: CameraStyleId;
+  readonly mode?: GameRenderMode; readonly setting?: SettingId; readonly loop?: LoopStyleId; readonly audio?: AudioStyleId;
+  readonly physics?: PhysicsModelId; readonly players?: PlayerModeId; readonly difficulty?: DifficultyCurveId; readonly worldGen?: WorldGenId;
+  readonly hudStyle?: HudStyleId; readonly tone?: ToneId; readonly lightingMood?: LightingMoodId; readonly metaProgression?: MetaProgressionId;
+  readonly pacing?: PacingId; readonly controlScheme?: ControlSchemeId; readonly colorPaletteMood?: ColorPaletteMoodId;
+  readonly failStateStyle?: FailStateStyleId; readonly combatStyle?: CombatStyleId; readonly aiBehavior?: AiBehaviorId;
+  readonly vfxDensity?: VfxDensityId; readonly sessionLength?: SessionLengthId;
+  readonly economyModel?: EconomyModelId; readonly narrativeDelivery?: NarrativeDeliveryId;
+  readonly physicsFeel?: PhysicsFeelId; readonly cameraJuice?: CameraJuiceId;
+  readonly archetype?: ScaffoldArchetype; readonly profile?: GenreProfile; readonly preset?: VisualPresetId;
+  readonly music?: MusicMoodId; readonly orientation?: ViewportOrientation;
+  readonly genreLabel?: string; readonly themeOverrides?: ShellThemeOverrides;
 }
 
 export type GameBlueprintInput = GameMatrixInput;
 
 export interface BlueprintViewport {
-  readonly width: number;
-  readonly height: number;
-  readonly orientation: ViewportOrientation;
+  readonly width: number; readonly height: number; readonly orientation: ViewportOrientation;
 }
 
 export interface BlueprintCraftTargets {
-  readonly minFocalPx: 36 | 48 | 64;
-  readonly minDepthLayers: 3 | 5;
-  readonly bloomStrength: number;
-  readonly bloomThreshold: number;
-  readonly pixelArt: boolean;
+  readonly minFocalPx: 36 | 48 | 64; readonly minDepthLayers: 3 | 5;
+  readonly bloomStrength: number; readonly bloomThreshold: number; readonly pixelArt: boolean;
 }
 
 export interface ComposedGameBlueprint {
-  readonly genre: GenreId;
-  readonly genreLabel: string;
-  readonly genreProfile: GenreProfile;
-  readonly art: ArtStyleId;
-  readonly play: PlayStyleId;
-  readonly camera: CameraStyleId;
-  readonly setting: SettingId;
-  readonly loop: LoopStyleId;
-  readonly audio: AudioStyleId;
-  readonly physics: PhysicsModelId;
-  readonly players: PlayerModeId;
-  readonly difficulty: DifficultyCurveId;
-  readonly worldGen: WorldGenId;
-  readonly hudStyle: HudStyleId;
-  readonly tone: ToneId;
-  readonly lightingMood: LightingMoodId;
-  readonly metaProgression: MetaProgressionId;
-  readonly pacing: PacingId;
-  readonly controlScheme: ControlSchemeId;
-  readonly colorPaletteMood: ColorPaletteMoodId;
-  readonly failStateStyle: FailStateStyleId;
-  readonly combatStyle: CombatStyleId;
-  readonly aiBehavior: AiBehaviorId;
-  readonly vfxDensity: VfxDensityId;
-  readonly sessionLength: SessionLengthId;
-  readonly mode: GameRenderMode;
-  readonly preset: VisualPresetId;
-  readonly musicMood: MusicMoodId;
-  readonly orientation: ViewportOrientation;
-  readonly viewport: BlueprintViewport;
-  readonly archetype: ScaffoldArchetype;
-  readonly templateName: StarterTemplateName;
-  readonly themeOverrides: ShellThemeOverrides;
-  readonly inputs: readonly ActiveDevice[];
-  readonly touchLayout: TouchLayoutKind;
-  readonly pointerLock: boolean;
-  readonly trackPlayerStuck: boolean;
-  readonly tickRate: 60 | 120;
-  readonly craftTargets: BlueprintCraftTargets;
-  readonly enginePrimitives: readonly string[];
-  readonly playbook: string;
-  readonly warnings: readonly string[];
+  readonly genre: GenreId; readonly genreLabel: string; readonly genreProfile: GenreProfile;
+  readonly art: ArtStyleId; readonly play: PlayStyleId; readonly camera: CameraStyleId;
+  readonly setting: SettingId; readonly loop: LoopStyleId; readonly audio: AudioStyleId;
+  readonly physics: PhysicsModelId; readonly players: PlayerModeId; readonly difficulty: DifficultyCurveId;
+  readonly worldGen: WorldGenId; readonly hudStyle: HudStyleId; readonly tone: ToneId;
+  readonly lightingMood: LightingMoodId; readonly metaProgression: MetaProgressionId; readonly pacing: PacingId;
+  readonly controlScheme: ControlSchemeId; readonly colorPaletteMood: ColorPaletteMoodId; readonly failStateStyle: FailStateStyleId;
+  readonly combatStyle: CombatStyleId; readonly aiBehavior: AiBehaviorId; readonly vfxDensity: VfxDensityId;
+  readonly sessionLength: SessionLengthId; readonly economyModel: EconomyModelId;
+  readonly narrativeDelivery: NarrativeDeliveryId; readonly physicsFeel: PhysicsFeelId; readonly cameraJuice: CameraJuiceId;
+  readonly mode: GameRenderMode; readonly preset: VisualPresetId; readonly musicMood: MusicMoodId;
+  readonly orientation: ViewportOrientation; readonly viewport: BlueprintViewport;
+  readonly archetype: ScaffoldArchetype; readonly templateName: StarterTemplateName;
+  readonly themeOverrides: ShellThemeOverrides; readonly inputs: readonly ActiveDevice[];
+  readonly touchLayout: TouchLayoutKind; readonly pointerLock: boolean; readonly trackPlayerStuck: boolean;
+  readonly tickRate: 60 | 120; readonly craftTargets: BlueprintCraftTargets;
+  readonly enginePrimitives: readonly string[]; readonly playbook: string; readonly warnings: readonly string[];
   readonly recipes: {
-    readonly genre: GenreRecipe;
-    readonly art: ArtStyleRecipe;
-    readonly play: PlayStyleRecipe;
-    readonly camera: CameraStyleRecipe;
-    readonly setting: SettingRecipe;
-    readonly loop: LoopStyleRecipe;
-    readonly audio: AudioStyleRecipe;
-    readonly physics: PhysicsModelRecipe;
-    readonly players: PlayerModeRecipe;
-    readonly difficulty: DifficultyCurveRecipe;
-    readonly worldGen: WorldGenRecipe;
-    readonly hudStyle: HudStyleRecipe;
-    readonly tone: ToneRecipe;
-    readonly lightingMood: LightingMoodRecipe;
-    readonly metaProgression: MetaProgressionRecipe;
-    readonly pacing: PacingRecipe;
-    readonly controlScheme: ControlSchemeRecipe;
-    readonly colorPaletteMood: ColorPaletteMoodRecipe;
-    readonly failStateStyle: FailStateStyleRecipe;
-    readonly combatStyle: CombatStyleRecipe;
-    readonly aiBehavior: AiBehaviorRecipe;
-    readonly vfxDensity: VfxDensityRecipe;
-    readonly sessionLength: SessionLengthRecipe;
+    readonly genre: GenreRecipe; readonly art: ArtStyleRecipe; readonly play: PlayStyleRecipe; readonly camera: CameraStyleRecipe;
+    readonly setting: SettingRecipe; readonly loop: LoopStyleRecipe; readonly audio: AudioStyleRecipe; readonly physics: PhysicsModelRecipe;
+    readonly players: PlayerModeRecipe; readonly difficulty: DifficultyCurveRecipe; readonly worldGen: WorldGenRecipe;
+    readonly hudStyle: HudStyleRecipe; readonly tone: ToneRecipe; readonly lightingMood: LightingMoodRecipe;
+    readonly metaProgression: MetaProgressionRecipe; readonly pacing: PacingRecipe; readonly controlScheme: ControlSchemeRecipe;
+    readonly colorPaletteMood: ColorPaletteMoodRecipe; readonly failStateStyle: FailStateStyleRecipe;
+    readonly combatStyle: CombatStyleRecipe; readonly aiBehavior: AiBehaviorRecipe; readonly vfxDensity: VfxDensityRecipe;
+    readonly sessionLength: SessionLengthRecipe; readonly economyModel: EconomyModelRecipe;
+    readonly narrativeDelivery: NarrativeDeliveryRecipe; readonly physicsFeel: PhysicsFeelRecipe; readonly cameraJuice: CameraJuiceRecipe;
   };
 }
 
 export type GameBlueprint = ComposedGameBlueprint;
 
 export interface MatrixAxesSummary {
-  readonly genres: readonly GenreId[];
-  readonly artStyles: readonly ArtStyleId[];
-  readonly playStyles: readonly PlayStyleId[];
-  readonly cameraStyles: readonly CameraStyleId[];
-  readonly settings: readonly SettingId[];
-  readonly loopStyles: readonly LoopStyleId[];
-  readonly audioStyles: readonly AudioStyleId[];
-  readonly physicsModels: readonly PhysicsModelId[];
-  readonly playerModes: readonly PlayerModeId[];
-  readonly difficultyCurves: readonly DifficultyCurveId[];
-  readonly worldGens: readonly WorldGenId[];
-  readonly hudStyles: readonly HudStyleId[];
-  readonly tones: readonly ToneId[];
-  readonly lightingMoods: readonly LightingMoodId[];
-  readonly metaProgressions: readonly MetaProgressionId[];
-  readonly pacings: readonly PacingId[];
-  readonly controlSchemes: readonly ControlSchemeId[];
-  readonly colorPaletteMoods: readonly ColorPaletteMoodId[];
-  readonly failStateStyles: readonly FailStateStyleId[];
-  readonly combatStyles: readonly CombatStyleId[];
-  readonly aiBehaviors: readonly AiBehaviorId[];
-  readonly vfxDensities: readonly VfxDensityId[];
-  readonly sessionLengths: readonly SessionLengthId[];
-  readonly orientations: readonly ViewportOrientation[];
-  readonly renderModes: readonly GameRenderMode[];
+  readonly genres: readonly GenreId[]; readonly artStyles: readonly ArtStyleId[];
+  readonly playStyles: readonly PlayStyleId[]; readonly cameraStyles: readonly CameraStyleId[];
+  readonly settings: readonly SettingId[]; readonly loopStyles: readonly LoopStyleId[];
+  readonly audioStyles: readonly AudioStyleId[]; readonly physicsModels: readonly PhysicsModelId[];
+  readonly playerModes: readonly PlayerModeId[]; readonly difficultyCurves: readonly DifficultyCurveId[];
+  readonly worldGens: readonly WorldGenId[]; readonly hudStyles: readonly HudStyleId[];
+  readonly tones: readonly ToneId[]; readonly lightingMoods: readonly LightingMoodId[];
+  readonly metaProgressions: readonly MetaProgressionId[]; readonly pacings: readonly PacingId[];
+  readonly controlSchemes: readonly ControlSchemeId[]; readonly colorPaletteMoods: readonly ColorPaletteMoodId[];
+  readonly failStateStyles: readonly FailStateStyleId[]; readonly combatStyles: readonly CombatStyleId[];
+  readonly aiBehaviors: readonly AiBehaviorId[]; readonly vfxDensities: readonly VfxDensityId[];
+  readonly sessionLengths: readonly SessionLengthId[]; readonly economyModels: readonly EconomyModelId[];
+  readonly narrativeDeliveries: readonly NarrativeDeliveryId[]; readonly physicsFeels: readonly PhysicsFeelId[];
+  readonly cameraJuices: readonly CameraJuiceId[];
+  readonly orientations: readonly ViewportOrientation[]; readonly renderModes: readonly GameRenderMode[];
 }
 
 const MODE_PRIMITIVES: Readonly<Record<GameRenderMode, readonly string[]>> = {
@@ -398,6 +329,30 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       : inferSessionLengthForLoopAndPacing(loopId, pacingId);
   const sl = SESSION_LENGTH_RECIPES[sessionLengthId];
 
+  const economyModelId: EconomyModelId =
+    input.economyModel && isEconomyModelId(input.economyModel)
+      ? input.economyModel
+      : inferEconomyForGenreAndLoop(genreId, loopId);
+  const em = ECONOMY_MODEL_RECIPES[economyModelId];
+
+  const narrativeDeliveryId: NarrativeDeliveryId =
+    input.narrativeDelivery && isNarrativeDeliveryId(input.narrativeDelivery)
+      ? input.narrativeDelivery
+      : inferNarrativeForGenreAndTone(genreId, toneId, loopId);
+  const nd = NARRATIVE_DELIVERY_RECIPES[narrativeDeliveryId];
+
+  const physicsFeelId: PhysicsFeelId =
+    input.physicsFeel && isPhysicsFeelId(input.physicsFeel)
+      ? input.physicsFeel
+      : inferPhysicsFeelForPhysicsPlayAndGenre(physicsId, playId, genreId);
+  const pf = PHYSICS_FEEL_RECIPES[physicsFeelId];
+
+  const cameraJuiceId: CameraJuiceId =
+    input.cameraJuice && isCameraJuiceId(input.cameraJuice)
+      ? input.cameraJuice
+      : inferCameraJuiceForCameraToneAndVfx(cameraId, toneId, vfxDensityId);
+  const cj = CAMERA_JUICE_RECIPES[cameraJuiceId];
+
   const genreProfile: GenreProfile = input.profile ?? g.genreProfile;
   const preset: VisualPresetId = input.preset ?? a.basePreset;
   const themeOverrides: ShellThemeOverrides = {
@@ -440,7 +395,10 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     playId !== 'idle-incremental' &&
     playId !== 'narrative-choice' &&
     playId !== 'dialogue-cross-examine' &&
-    playId !== 'deck-grid-placement';
+    playId !== 'deck-grid-placement' &&
+    playId !== 'tile-rotate-connect' &&
+    playId !== 'merge-drag-stack' &&
+    playId !== 'airspace-vector-draw';
 
   const craftTargets: BlueprintCraftTargets = {
     minFocalPx: g.minFocalPx,
@@ -465,6 +423,42 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   }
   if (worldGenId === 'dungeon-bsp-rooms') extraAutoPrimitives.push('generateBspDungeon');
   if (worldGenId === 'cave-cellular-automata') extraAutoPrimitives.push('generateCellularCave');
+  if (economyModelId === 'market-supply-demand' || loopId === 'trade-route-arbitrage') {
+    extraAutoPrimitives.push('createMarketEconomy');
+  }
+  if (
+    loopId === 'contract-gig-board' || loopId === 'narrative-chapters' || loopId === 'photo-album-expedition' ||
+    narrativeDeliveryId === 'procedural-chronicle-log' || narrativeDeliveryId === 'branching-choice-tree'
+  ) {
+    extraAutoPrimitives.push('createQuestTracker');
+  }
+  if (
+    genreId === 'mining-drill-dig' || genreId === 'pipe-circuit-routing' || genreId === 'ice-sliding-puzzle' ||
+    worldGenId === 'mineral-vein-strata' || worldGenId === 'circuit-logic-board'
+  ) {
+    extraAutoPrimitives.push('floodFill2D');
+  }
+  if (
+    combatStyleId === 'stealth-takedown' || genreId === 'laser-mirror-optics' ||
+    genreId === 'dungeon-crawler-fp' || genreId === 'horror-stealth'
+  ) {
+    extraAutoPrimitives.push('computeShadowcastFov2D');
+  }
+  if (genreId === 'crowd-swarm-commander' || physicsId === 'crowd-flow-field' || genreId === 'tower-defense') {
+    extraAutoPrimitives.push('dijkstraMap2D');
+  }
+  if (
+    economyModelId === 'score-multiplier-chain' || loopId === 'time-attack-trial' ||
+    loopId === 'endless-score-chase' || loopId === 'delivery-shift-rush'
+  ) {
+    extraAutoPrimitives.push('createScoreTracker');
+  }
+  if (
+    genreId === 'rhythm-music' || genreId === 'rhythm-runner' || genreId === 'time-loop-puzzle' ||
+    loopId === 'time-loop-reset-knowledge' || loopId === 'boss-rush'
+  ) {
+    extraAutoPrimitives.push('createTimeline');
+  }
 
   const enginePrimitives = Array.from(
     new Set<string>([
@@ -520,104 +514,46 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (sessionLengthId === 'micro-2min' && loopId === 'narrative-chapters') {
     warnings.push('Session length "micro-2min" paired with "narrative-chapters" loop — 2-minute bursts rarely fit multi-chapter story arcs.');
   }
+  if (cameraJuiceId === 'punched-impact-shake' && vfxDensityId === 'reduced-accessibility') {
+    warnings.push('Camera juice "punched-impact-shake" paired with "reduced-accessibility" VFX — consider "motion-safe-reduced" camera juice for sensory comfort.');
+  }
+  if (economyModelId === 'market-supply-demand' && sessionLengthId === 'micro-2min') {
+    warnings.push('Economy model "market-supply-demand" paired with "micro-2min" session — dynamic market cycles rarely mature in 2-minute bursts.');
+  }
 
   return {
-    genre: genreId,
-    genreLabel,
-    genreProfile,
-    art: artId,
-    play: playId,
-    camera: cameraId,
-    setting: settingId,
-    loop: loopId,
-    audio: audioId,
-    physics: physicsId,
-    players: playersId,
-    difficulty: difficultyId,
-    worldGen: worldGenId,
-    hudStyle: hudStyleId,
-    tone: toneId,
-    lightingMood: lightingMoodId,
-    metaProgression: metaProgressionId,
-    pacing: pacingId,
-    controlScheme: controlSchemeId,
-    colorPaletteMood: colorPaletteMoodId,
-    failStateStyle: failStateStyleId,
-    combatStyle: combatStyleId,
-    aiBehavior: aiBehaviorId,
-    vfxDensity: vfxDensityId,
-    sessionLength: sessionLengthId,
-    mode,
-    preset,
-    musicMood,
-    orientation,
-    viewport,
-    archetype,
-    templateName,
-    themeOverrides,
-    inputs,
-    touchLayout,
-    pointerLock,
-    trackPlayerStuck,
-    tickRate: p.defaultTickRate,
-    craftTargets,
-    enginePrimitives,
-    playbook: g.playbook,
-    warnings,
+    genre: genreId, genreLabel, genreProfile, art: artId, play: playId, camera: cameraId,
+    setting: settingId, loop: loopId, audio: audioId, physics: physicsId, players: playersId,
+    difficulty: difficultyId, worldGen: worldGenId, hudStyle: hudStyleId, tone: toneId,
+    lightingMood: lightingMoodId, metaProgression: metaProgressionId, pacing: pacingId,
+    controlScheme: controlSchemeId, colorPaletteMood: colorPaletteMoodId, failStateStyle: failStateStyleId,
+    combatStyle: combatStyleId, aiBehavior: aiBehaviorId, vfxDensity: vfxDensityId,
+    sessionLength: sessionLengthId, economyModel: economyModelId, narrativeDelivery: narrativeDeliveryId,
+    physicsFeel: physicsFeelId, cameraJuice: cameraJuiceId,
+    mode, preset, musicMood, orientation, viewport, archetype, templateName, themeOverrides,
+    inputs, touchLayout, pointerLock, trackPlayerStuck, tickRate: p.defaultTickRate,
+    craftTargets, enginePrimitives, playbook: g.playbook, warnings,
     recipes: {
-      genre: g,
-      art: a,
-      play: p,
-      camera: c,
-      setting: s,
-      loop: l,
-      audio: au,
-      physics: ph,
-      players: pm,
-      difficulty: df,
-      worldGen: wg,
-      hudStyle: hs,
-      tone: tn,
-      lightingMood: lm,
-      metaProgression: mp,
-      pacing: pc,
-      controlScheme: cs,
-      colorPaletteMood: cm,
-      failStateStyle: fs,
-      combatStyle: cb,
-      aiBehavior: ai,
-      vfxDensity: vf,
-      sessionLength: sl,
+      genre: g, art: a, play: p, camera: c, setting: s, loop: l, audio: au, physics: ph,
+      players: pm, difficulty: df, worldGen: wg, hudStyle: hs, tone: tn, lightingMood: lm,
+      metaProgression: mp, pacing: pc, controlScheme: cs, colorPaletteMood: cm, failStateStyle: fs,
+      combatStyle: cb, aiBehavior: ai, vfxDensity: vf, sessionLength: sl,
+      economyModel: em, narrativeDelivery: nd, physicsFeel: pf, cameraJuice: cj,
     },
   };
 }
 
 export function listMatrixAxes(): MatrixAxesSummary {
   return {
-    genres: GENRE_IDS,
-    artStyles: ART_STYLE_IDS,
-    playStyles: PLAY_STYLE_IDS,
-    cameraStyles: CAMERA_STYLE_IDS,
-    settings: SETTING_IDS,
-    loopStyles: LOOP_STYLE_IDS,
-    audioStyles: AUDIO_STYLE_IDS,
-    physicsModels: PHYSICS_MODEL_IDS,
-    playerModes: PLAYER_MODE_IDS,
-    difficultyCurves: DIFFICULTY_CURVE_IDS,
-    worldGens: WORLD_GEN_IDS,
-    hudStyles: HUD_STYLE_IDS,
-    tones: TONE_IDS,
-    lightingMoods: LIGHTING_MOOD_IDS,
-    metaProgressions: META_PROGRESSION_IDS,
-    pacings: PACING_IDS,
-    controlSchemes: CONTROL_SCHEME_IDS,
-    colorPaletteMoods: COLOR_PALETTE_MOOD_IDS,
-    failStateStyles: FAIL_STATE_STYLE_IDS,
-    combatStyles: COMBAT_STYLE_IDS,
-    aiBehaviors: AI_BEHAVIOR_IDS,
-    vfxDensities: VFX_DENSITY_IDS,
-    sessionLengths: SESSION_LENGTH_IDS,
-    orientations: VIEWPORT_ORIENTATIONS,
-    renderModes: RENDER_MODES,
+    genres: GENRE_IDS, artStyles: ART_STYLE_IDS, playStyles: PLAY_STYLE_IDS, cameraStyles: CAMERA_STYLE_IDS,
+    settings: SETTING_IDS, loopStyles: LOOP_STYLE_IDS, audioStyles: AUDIO_STYLE_IDS, physicsModels: PHYSICS_MODEL_IDS,
+    playerModes: PLAYER_MODE_IDS, difficultyCurves: DIFFICULTY_CURVE_IDS, worldGens: WORLD_GEN_IDS,
+    hudStyles: HUD_STYLE_IDS, tones: TONE_IDS, lightingMoods: LIGHTING_MOOD_IDS,
+    metaProgressions: META_PROGRESSION_IDS, pacings: PACING_IDS, controlSchemes: CONTROL_SCHEME_IDS,
+    colorPaletteMoods: COLOR_PALETTE_MOOD_IDS, failStateStyles: FAIL_STATE_STYLE_IDS,
+    combatStyles: COMBAT_STYLE_IDS, aiBehaviors: AI_BEHAVIOR_IDS, vfxDensities: VFX_DENSITY_IDS,
+    sessionLengths: SESSION_LENGTH_IDS, economyModels: ECONOMY_MODEL_IDS,
+    narrativeDeliveries: NARRATIVE_DELIVERY_IDS, physicsFeels: PHYSICS_FEEL_IDS,
+    cameraJuices: CAMERA_JUICE_IDS, orientations: VIEWPORT_ORIENTATIONS, renderModes: RENDER_MODES,
   };
 }

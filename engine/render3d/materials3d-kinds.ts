@@ -38,6 +38,9 @@ export const DEFAULT_PBR_COLORS: Readonly<Record<ArtPbrGroundKind, { readonly ba
   'porcelain-tile': { base: 0xf0f4f8, accent: 0x244e9c },
   'fresco-plaster': { base: 0xe6d6bc, accent: 0xb06e44 },
   'circuit-trace': { base: 0x12362a, accent: 0xd8a838 },
+  'sand-zen-rake': { base: 0xeae5d9, accent: 0xb8afa0 },
+  'marble-vein': { base: 0xf0ede8, accent: 0x7e7a76 },
+  'copper-plate': { base: 0xc4734a, accent: 0x4e2618 },
 };
 
 /** Evaluates a pure, deterministic per-pixel PBR height/ORM/albedo sample at tileable UV `(u, v)`. */
@@ -406,6 +409,63 @@ export function evaluatePbrSample(kind: ArtPbrGroundKind, u: number, v: number, 
       shade: (0.76 + weave * 0.22 + trace * 0.18 + goldPad * 0.24) * (1 - drill * 0.76),
       accentMix: clamp01(trace * 0.38 + goldPad * 0.94),
       bumpStrength: 3.8,
+    };
+  }
+  if (kind === 'sand-zen-rake') {
+    const sway = Math.sin(u * Math.PI * 4) * 0.34 + (fbmTileable2D(u * 3, v * 3, 3, seed + 37, 2) - 0.5) * 0.45;
+    const rake = 0.5 + 0.5 * Math.sin((v * 14 + sway) * Math.PI * 2);
+    const grit = fbmTileable2D(u * 24, v * 24, 24, seed + 131, 3);
+    const pebbles = worleyTileable2D(u * 28, v * 28, 28, seed + 307);
+    const grain = 1 - smoothstep(0.08, 0.22, pebbles.f1);
+    const h = clamp01(rake * 0.66 + grit * 0.22 + grain * 0.14);
+    return {
+      h,
+      ao: clamp01(0.56 + rake * 0.34 + grit * 0.1),
+      rough: clamp01(0.86 + (1 - rake) * 0.08 + (grit - 0.5) * 0.06),
+      metal: 0.02,
+      shade: 0.8 + rake * 0.22 + (grit - 0.5) * 0.12 - grain * 0.08,
+      accentMix: clamp01((1 - rake) * 0.62 + grain * 0.35),
+      bumpStrength: 3.6,
+    };
+  }
+  if (kind === 'marble-vein') {
+    const wx = fbmTileable2D(u * 4, v * 4, 4, seed + 47, 3) - 0.5;
+    const wy = fbmTileable2D(((u + 0.31) % 1) * 4, ((v + 0.19) % 1) * 4, 4, seed + 127, 3) - 0.5;
+    const warp = fbmTileable2D(((u + wx * 0.24 + 1) % 1) * 5, ((v + wy * 0.24 + 1) % 1) * 5, 5, seed + 251, 4);
+    const v1 = Math.pow(1 - Math.abs(Math.sin((u * 2 + v * 3 + warp * 2.4) * Math.PI)), 5);
+    const v2 = Math.pow(1 - Math.abs(Math.sin((u * 5 - v * 2 + warp * 3.1) * Math.PI)), 9);
+    const vein = clamp01(v1 * 0.8 + v2 * 0.55);
+    const polish = fbmTileable2D(u * 18, v * 18, 18, seed + 409, 3);
+    const h = clamp01(0.72 + polish * 0.18 - vein * 0.38);
+    return {
+      h,
+      ao: clamp01(0.78 + (1 - vein) * 0.18 + polish * 0.04),
+      rough: clamp01(0.18 + vein * 0.28 + (polish - 0.5) * 0.08),
+      metal: 0.04,
+      shade: 0.86 + polish * 0.16 - vein * 0.14,
+      accentMix: clamp01(vein * 0.9),
+      bumpStrength: 2.9,
+    };
+  }
+  if (kind === 'copper-plate') {
+    const tiles = 2;
+    const su = (u * tiles) % 1;
+    const sv = (v * tiles) % 1;
+    const bevel = smoothstep(0.014, 0.052, Math.min(su, 1 - su, sv, 1 - sv));
+    const tone = fbmTileable2D(u * 6, v * 6, 6, seed + 71, 3);
+    const brush = valueNoiseTileable2D(u * 16, v * 48, 48, seed + 197);
+    const h1 = 1 - smoothstep(0.16, 0.3, 0.5 + 0.5 * Math.sin((u * 28 + v * 28 + (tone - 0.5) * 2.0) * Math.PI * 2));
+    const h2 = tone < 0.56 ? 1 - smoothstep(0.14, 0.28, 0.5 + 0.5 * Math.sin((u * 28 - v * 28) * Math.PI * 2)) : 0;
+    const etch = clamp01(Math.max(h1, h2 * 0.78));
+    const h = clamp01(bevel * (0.76 + brush * 0.14 - etch * 0.42));
+    return {
+      h,
+      ao: clamp01((0.46 + bevel * 0.54) * (1 - etch * 0.36)),
+      rough: clamp01(0.24 + etch * 0.48 + (1 - bevel) * 0.24 + (tone - 0.5) * 0.12),
+      metal: clamp01(0.9 - etch * 0.52 - (1 - bevel) * 0.26),
+      shade: (0.78 + tone * 0.22 + (brush - 0.5) * 0.14) * (0.68 + 0.32 * bevel) * (1 - etch * 0.28),
+      accentMix: clamp01(etch * 0.88 + (1 - bevel) * 0.55),
+      bumpStrength: 3.6,
     };
   }
   const cells = worleyTileable2D(u * 10, v * 10, 10, seed + 809);

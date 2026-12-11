@@ -39,6 +39,10 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'potion-shelf-ribbon': { radius: '12px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 6px 18px rgba(38, 22, 14, 0.36)', blur: 'none' },
   'railroad-timetable': { radius: '3px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 4px 14px rgba(14, 16, 20, 0.48)', blur: 'none' },
   'brutalist-monolith-bar': { radius: '0px', borderWidth: '3px', borderStyle: 'solid', shadow: '5px 5px 0 rgba(0, 0, 0, 0.78)', blur: 'none' },
+  'camera-viewfinder-hud': { radius: '2px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 12px rgba(0, 0, 0, 0.45)', blur: 'blur(4px)' },
+  'atc-radar-strip': { radius: '2px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 14px var(--og-glow, rgba(56, 232, 160, 0.34))', blur: 'none' },
+  'zen-calligraphy-bar': { radius: '6px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 4px 16px rgba(24, 22, 18, 0.20)', blur: 'blur(6px)' },
+  'gladiator-banner-crest': { radius: '6px', borderWidth: '3px', borderStyle: 'double', shadow: '0 8px 22px rgba(32, 16, 8, 0.46)', blur: 'none' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 

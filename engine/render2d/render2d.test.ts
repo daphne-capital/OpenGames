@@ -126,11 +126,14 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
 
-  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 16 kinds
-  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 16);
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 19 kinds
+  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 19);
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('porcelain'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('fresco'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('circuit'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('zen-sand'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('marble'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('copper'));
   for (const kind of PROCEDURAL_SURFACE_KINDS) {
     const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
@@ -183,11 +186,14 @@ function createMockCanvas2D(): {
   return { ctx, ops, lastImage: () => image };
 }
 
-test('all 20 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
-  assert.equal(TERRAIN_KINDS_2D.length, 20);
+test('all 23 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
+  assert.equal(TERRAIN_KINDS_2D.length, 23);
   assert.ok(TERRAIN_KINDS_2D.includes('porcelain-tile'));
   assert.ok(TERRAIN_KINDS_2D.includes('fresco-plaster'));
   assert.ok(TERRAIN_KINDS_2D.includes('circuit-trace'));
+  assert.ok(TERRAIN_KINDS_2D.includes('sand-zen-rake'));
+  assert.ok(TERRAIN_KINDS_2D.includes('marble-vein'));
+  assert.ok(TERRAIN_KINDS_2D.includes('copper-plate'));
   for (const kind of TERRAIN_KINDS_2D) {
     const mockA = createMockCanvas2D();
     const mockB = createMockCanvas2D();

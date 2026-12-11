@@ -1,5 +1,5 @@
 /**
- * CLI wrapper around the Universal 24-Axis Composable Game Matrix (`engine/core/matrix.ts`).
+ * CLI wrapper around the Universal 28-Axis Composable Game Matrix (`engine/core/matrix.ts`).
  * Re-exports canonical TS catalogs via Node 22 native type-stripping (zero duplication),
  * defines single-source `MATRIX_AXIS_SPECS` metadata, and builds DESIGN.md and summaries.
  */
@@ -15,11 +15,13 @@ export {
   LIGHTING_MOOD_IDS, META_PROGRESSION_IDS,
   PACING_IDS, CONTROL_SCHEME_IDS, COLOR_PALETTE_MOOD_IDS, FAIL_STATE_STYLE_IDS,
   COMBAT_STYLE_IDS, AI_BEHAVIOR_IDS, VFX_DENSITY_IDS, SESSION_LENGTH_IDS,
+  ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS, CAMERA_JUICE_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
   DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES, HUD_STYLE_RECIPES, TONE_RECIPES,
   LIGHTING_MOOD_RECIPES, META_PROGRESSION_RECIPES,
   PACING_RECIPES, CONTROL_SCHEME_RECIPES, COLOR_PALETTE_MOOD_RECIPES, FAIL_STATE_STYLE_RECIPES,
   COMBAT_STYLE_RECIPES, AI_BEHAVIOR_RECIPES, VFX_DENSITY_RECIPES, SESSION_LENGTH_RECIPES,
+  ECONOMY_MODEL_RECIPES, NARRATIVE_DELIVERY_RECIPES, PHYSICS_FEEL_RECIPES, CAMERA_JUICE_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
@@ -32,11 +34,13 @@ import {
 } from '../../engine/core/genre-catalog.ts';
 import {
   AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
-  COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES, COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES,
-  CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES, DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES,
+  CAMERA_JUICE_IDS, CAMERA_JUICE_RECIPES, COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES,
+  COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES, CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES,
+  DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES, ECONOMY_MODEL_IDS, ECONOMY_MODEL_RECIPES,
   FAIL_STATE_STYLE_IDS, FAIL_STATE_STYLE_RECIPES, HUD_STYLE_IDS, HUD_STYLE_RECIPES,
   LIGHTING_MOOD_IDS, LIGHTING_MOOD_RECIPES, LOOP_STYLE_IDS, LOOP_STYLE_RECIPES,
-  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, PACING_IDS, PACING_RECIPES,
+  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
+  PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
   SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
   TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
@@ -44,7 +48,7 @@ import {
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 import { buildControlsAndHowTo } from './matrix-copy.mjs';
 
-/** Single-source descriptors for all 24 composable matrix CLI flags, blueprint keys, and game.json fields. */
+/** Single-source descriptors for all 28 composable matrix CLI flags, blueprint keys, and game.json fields. */
 export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'art', cliKey: 'art', flag: '--art', bpKey: 'art', metaKey: 'artStyle', label: 'Art Styles', allowed: ART_STYLE_IDS, code: 'INVALID_ART_STYLE' }),
   Object.freeze({ optKey: 'genreId', cliKey: 'genre-id', flag: '--genre-id', bpKey: 'genre', metaKey: 'genreId', label: 'Genres', allowed: GENRE_IDS, code: 'INVALID_GENRE_ID' }),
@@ -70,11 +74,15 @@ export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'ai', cliKey: 'ai', flag: '--ai', bpKey: 'aiBehavior', metaKey: 'aiBehavior', label: 'AI Behaviors', allowed: AI_BEHAVIOR_IDS, code: 'INVALID_AI_BEHAVIOR' }),
   Object.freeze({ optKey: 'vfx', cliKey: 'vfx', flag: '--vfx', bpKey: 'vfxDensity', metaKey: 'vfxDensity', label: 'VFX Densities', allowed: VFX_DENSITY_IDS, code: 'INVALID_VFX_DENSITY' }),
   Object.freeze({ optKey: 'session', cliKey: 'session', flag: '--session', bpKey: 'sessionLength', metaKey: 'sessionLength', label: 'Session Lengths', allowed: SESSION_LENGTH_IDS, code: 'INVALID_SESSION_LENGTH' }),
+  Object.freeze({ optKey: 'economy', cliKey: 'economy', flag: '--economy', bpKey: 'economyModel', metaKey: 'economyModel', label: 'Economy Models', allowed: ECONOMY_MODEL_IDS, code: 'INVALID_ECONOMY_MODEL' }),
+  Object.freeze({ optKey: 'narrative', cliKey: 'narrative', flag: '--narrative', bpKey: 'narrativeDelivery', metaKey: 'narrativeDelivery', label: 'Narrative Deliveries', allowed: NARRATIVE_DELIVERY_IDS, code: 'INVALID_NARRATIVE_DELIVERY' }),
+  Object.freeze({ optKey: 'feel', cliKey: 'feel', flag: '--feel', bpKey: 'physicsFeel', metaKey: 'physicsFeel', label: 'Physics Feels', allowed: PHYSICS_FEEL_IDS, code: 'INVALID_PHYSICS_FEEL' }),
+  Object.freeze({ optKey: 'camJuice', cliKey: 'cam-juice', flag: '--cam-juice', bpKey: 'cameraJuice', metaKey: 'cameraJuice', label: 'Camera Juices', allowed: CAMERA_JUICE_IDS, code: 'INVALID_CAMERA_JUICE' }),
 ]);
 
 const EXTRA_META_KEYS = Object.freeze(['genreProfile', 'viewport']);
 
-/** Pick all 24-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
+/** Pick all 28-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
 export function pickMatrixMeta(obj, { includeNull = false } = {}) {
   const src = obj ?? {};
   const out = {};
@@ -99,7 +107,7 @@ export function blueprintToMatrixMeta(bp) {
   return out;
 }
 
-/** Generate a rich `DESIGN.md` brief with the 24-Axis Matrix, craft targets, primitives, and playbook. */
+/** Generate a rich `DESIGN.md` brief with the 28-Axis Matrix, craft targets, primitives, and playbook. */
 export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint: bp }) {
   const r = bp?.recipes ?? {};
   const artR = r.art ?? ART_STYLE_RECIPES[bp.art] ?? ART_STYLE_RECIPES.custom;
@@ -124,6 +132,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const aiR = r.aiBehavior ?? AI_BEHAVIOR_RECIPES[bp.aiBehavior] ?? AI_BEHAVIOR_RECIPES.custom;
   const vfxR = r.vfxDensity ?? VFX_DENSITY_RECIPES[bp.vfxDensity] ?? VFX_DENSITY_RECIPES.custom;
   const sesR = r.sessionLength ?? SESSION_LENGTH_RECIPES[bp.sessionLength] ?? SESSION_LENGTH_RECIPES.custom;
+  const ecoR = r.economyModel ?? ECONOMY_MODEL_RECIPES[bp.economyModel] ?? ECONOMY_MODEL_RECIPES.custom;
+  const narR = r.narrativeDelivery ?? NARRATIVE_DELIVERY_RECIPES[bp.narrativeDelivery] ?? NARRATIVE_DELIVERY_RECIPES.custom;
+  const feeR = r.physicsFeel ?? PHYSICS_FEEL_RECIPES[bp.physicsFeel] ?? PHYSICS_FEEL_RECIPES.custom;
+  const cjuR = r.cameraJuice ?? CAMERA_JUICE_RECIPES[bp.cameraJuice] ?? CAMERA_JUICE_RECIPES.custom;
   const craft = bp.craftTargets;
   const vp = bp.viewport;
   const { controls } = buildControlsAndHowTo(bp);
@@ -134,7 +146,7 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${bp.playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 24-Axis Composable Universal Matrix',
+    '## 2. 28-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
     `| **1. Art Style** | \`${bp.art}\` | ${artR.label} (preset \`${bp.preset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
@@ -160,7 +172,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     `| **21. Combat Style** | \`${bp.combatStyle}\` | ${cmbR.label} (telegraph \`>= ${cmbR.telegraphFloorSec}s\`, hitstop \`${cmbR.hitstopMs}ms\`) — ${cmbR.resolutionCue} |`,
     `| **22. AI Behavior** | \`${bp.aiBehavior}\` | ${aiR.label} (cadence \`${aiR.reactionCadenceSec}s\`, steering \`${aiR.usesSteering}\`, pathing \`${aiR.usesPathfinding}\`) — ${aiR.behaviorNote} |`,
     `| **23. VFX Density** | \`${bp.vfxDensity}\` | ${vfxR.label} (particles \`${vfxR.particleScale}x\`, flash \`${vfxR.flashScale}x\`, max \`${vfxR.maxParticlesHint}\`) — ${vfxR.densityNote} |`,
-    `| **24. Session Length** | \`${bp.sessionLength}\` | ${sesR.label} (target \`${sesR.targetDurationSec}s\`, escalation \`${sesR.escalationMultiplier}x\`) — ${sesR.sessionSummary} |`, '',
+    `| **24. Session Length** | \`${bp.sessionLength}\` | ${sesR.label} (target \`${sesR.targetDurationSec}s\`, escalation \`${sesR.escalationMultiplier}x\`) — ${sesR.sessionSummary} |`,
+    `| **25. Economy Model** | \`${bp.economyModel}\` | ${ecoR.label} (currency \`${ecoR.currencyLabel}\`, market \`${ecoR.usesMarket}\`) — ${ecoR.economyNote} |`,
+    `| **26. Narrative Delivery** | \`${bp.narrativeDelivery}\` | ${narR.label} (dialogue \`${narR.usesDialogue}\`, codex \`${narR.usesCodex}\`, branching \`${narR.usesBranching}\`) — ${narR.deliveryNote} |`,
+    `| **27. Physics Feel** | \`${bp.physicsFeel}\` | ${feeR.label} (accel \`${feeR.accelScale}x\`, friction \`${feeR.frictionScale}x\`, gravity \`${feeR.gravityScale}x\`) — ${feeR.feelNote} |`,
+    `| **28. Camera Juice** | \`${bp.cameraJuice}\` | ${cjuR.label} (shake \`${cjuR.shakeScale}x\`, zoom \`${cjuR.zoomPunchScale}x\`, lookahead \`${cjuR.lookaheadScale}x\`) — ${cjuR.framingNote} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -177,10 +193,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 24 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 28 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
-  const lines = ['OpenGames Universal 24-Axis Game Matrix:'];
+  const lines = ['OpenGames Universal 28-Axis Game Matrix:'];
   MATRIX_AXIS_SPECS.forEach((spec, idx) => {
     const num = idx + 1;
     if (spec.optKey === 'orientation') {

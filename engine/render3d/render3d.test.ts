@@ -96,14 +96,17 @@ function createSingleScriptDoc(id: string, base64Payload: string): DocumentLike 
 }
 
 describe('engine/render3d PBR pipeline, GLTFLoader, atmospheric presets & VisualMetrics', () => {
-  it('bakes all 19 procedural PBR materials with SRGBColorSpace on .map, linear NoColorSpace on normal/ORM, and nearestFilter support', () => {
+  it('bakes all 22 procedural PBR materials with SRGBColorSpace on .map, linear NoColorSpace on normal/ORM, and nearestFilter support', () => {
     clearProceduralPbrCache();
-    assert.equal(PROCEDURAL_PBR_KINDS.length, 19);
+    assert.equal(PROCEDURAL_PBR_KINDS.length, 22);
     assert.ok(PROCEDURAL_PBR_KINDS.includes('voxel-grid'));
     assert.ok(PROCEDURAL_PBR_KINDS.includes('concrete-slabs'));
     assert.ok(PROCEDURAL_PBR_KINDS.includes('porcelain-tile'));
     assert.ok(PROCEDURAL_PBR_KINDS.includes('fresco-plaster'));
     assert.ok(PROCEDURAL_PBR_KINDS.includes('circuit-trace'));
+    assert.ok(PROCEDURAL_PBR_KINDS.includes('sand-zen-rake'));
+    assert.ok(PROCEDURAL_PBR_KINDS.includes('marble-vein'));
+    assert.ok(PROCEDURAL_PBR_KINDS.includes('copper-plate'));
 
     for (const kind of PROCEDURAL_PBR_KINDS) {
       const mat = bakeProceduralPbrMaterial(kind, { resolution: 128, repeat: 2, seed: 42 });

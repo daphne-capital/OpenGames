@@ -16,7 +16,8 @@ export type NaturalTerrainKind2D =
   | 'deep-space-nebula'
   | 'wood-planks'
   | 'water-ripples'
-  | 'snow-ice';
+  | 'snow-ice'
+  | 'sand-zen-rake';
 
 export function paintMeadowGrass(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -326,6 +327,32 @@ export function paintSnowIce(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintSandZenRake(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const sway = Math.sin(u * Math.PI * 4) * 0.32 + (periodicFbm(u, v, 3, 2, seed + 29) - 0.5) * 0.42;
+      const phase = (v * 14 + sway) * Math.PI * 2;
+      const ridge = 0.5 + 0.5 * Math.sin(phase);
+      const slope = Math.cos(phase);
+      const grit = periodicFbm(u, v, 24, 3, seed + 223);
+      const speckHash = hashGrid(x, y, w, seed + 617);
+      const speck = speckHash > 0.968 ? -32 : speckHash < 0.03 ? 12 : (speckHash - 0.5) * 10;
+      const [r, g, b] = mix3(196, 190, 176, 244, 240, 230, ridge * 0.74 + grit * 0.26);
+      const shade = 0.91 + slope * 0.09;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * shade + speck);
+      d[i + 1] = clampByte(g * shade + speck);
+      d[i + 2] = clampByte(b * shade + speck * 0.92);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, TerrainPainter2D>> = {
   'meadow-grass': paintMeadowGrass,
   cobblestone: paintCobblestone,
@@ -334,4 +361,5 @@ export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, 
   'wood-planks': paintWoodPlanks,
   'water-ripples': paintWaterRipples,
   'snow-ice': paintSnowIce,
+  'sand-zen-rake': paintSandZenRake,
 };

@@ -27,6 +27,11 @@ test('prompt regression tests: match-3, cozy detective, boss rush, and wooden sw
 
   const woodenSword = suggestMatrixFromPrompt('sumi-e ink wash samurai with wooden sword');
   assert.equal(woodenSword.art, 'sumi-e-wash');
+
+  // QA-45 regression guard: "fantasy console" must NOT match high-fantasy setting
+  const fantasyConsole = suggestMatrixFromPrompt('pico-8 fantasy console micro-pixel platformer');
+  assert.equal(fantasyConsole.art, 'pico-micro-pixel');
+  assert.equal(fantasyConsole.setting, undefined);
 });
 
 test('full 24-axis prompt composition resolves cleanly with zero warnings', () => {
@@ -86,6 +91,23 @@ test('all 15 new art styles and existing art styles resolve cleanly without over
   assert.equal(suggestMatrixFromPrompt('amber phosphor crt submarine radar').art, 'amber-phosphor-crt');
   assert.equal(suggestMatrixFromPrompt('obsidian gold lacquer kintsugi brawler').art, 'obsidian-gold-lacquer');
 
+  // Phase 3: 15 new art styles
+  assert.equal(suggestMatrixFromPrompt('isometric bauhaus architectural puzzle').art, 'isometric-bauhaus');
+  assert.equal(suggestMatrixFromPrompt('vaporwave mallsoft 1980s shopping mall explorer').art, 'vaporwave-mallsoft');
+  assert.equal(suggestMatrixFromPrompt('copperplate etching celestial observatory puzzle').art, 'copperplate-etching');
+  assert.equal(suggestMatrixFromPrompt('folk paper cutout woodland adventure').art, 'folk-paper-cutout');
+  assert.equal(suggestMatrixFromPrompt('retro cga 4-color arcade platformer').art, 'retro-cga-4color');
+  assert.equal(suggestMatrixFromPrompt('retro amiga copper bars shmup').art, 'retro-amiga-copper');
+  assert.equal(suggestMatrixFromPrompt('neon synth grid futuristic racer').art, 'neon-synth-grid');
+  assert.equal(suggestMatrixFromPrompt('pastel crayon sketch storybook puzzle').art, 'pastel-crayon-sketch');
+  assert.equal(suggestMatrixFromPrompt('woodcut grimoire occult deckbuilder').art, 'woodcut-grimoire');
+  assert.equal(suggestMatrixFromPrompt('biolum coral reef underwater sanctuary').art, 'biolum-coral-reef');
+  assert.equal(suggestMatrixFromPrompt('cel comic noir detective brawler').art, 'cel-comic-noir');
+  assert.equal(suggestMatrixFromPrompt('marble neoclassical colosseum tactics').art, 'marble-neoclassical');
+  assert.equal(suggestMatrixFromPrompt('steampunk blueprint airship engineer').art, 'steampunk-blueprint');
+  assert.equal(suggestMatrixFromPrompt('ceramic kintsugi zen garden puzzle').art, 'ceramic-kintsugi');
+  assert.equal(suggestMatrixFromPrompt('minimal zen sand karesansui meditation').art, 'minimal-zen-sand');
+
   // Existing Phase 1-2 styles preserved
   assert.equal(suggestMatrixFromPrompt('y2k liquid chrome futuristic racer').art, 'y2k-liquid-chrome');
   assert.equal(suggestMatrixFromPrompt('risograph duotone indie puzzle').art, 'risograph-duotone');
@@ -126,6 +148,24 @@ test('all 16 new genres and existing genres resolve cleanly without collisions',
   assert.equal(suggestMatrixFromPrompt('dark medieval alchemy potion craft').genre, 'alchemy-potion-craft');
   assert.equal(suggestMatrixFromPrompt('volcanic spire climber tower-climb roguelike').genre, 'tower-climb-roguelike');
   assert.equal(suggestMatrixFromPrompt('cassette futurism space trading freelancer').genre, 'space-trading-freelancer');
+
+  // Phase 3: 16 new genres
+  assert.equal(suggestMatrixFromPrompt('subterranean mining drill dig ore game').genre, 'mining-drill-dig');
+  assert.equal(suggestMatrixFromPrompt('retro gravity flip platformer like vvvvvv').genre, 'gravity-flip-platformer');
+  assert.equal(suggestMatrixFromPrompt('clockwork time loop puzzle mystery').genre, 'time-loop-puzzle');
+  assert.equal(suggestMatrixFromPrompt('cozy suika merge evolution puzzle').genre, 'merge-evolution-puzzle');
+  assert.equal(suggestMatrixFromPrompt('steampunk pipe routing circuit logic puzzle').genre, 'pipe-circuit-routing');
+  assert.equal(suggestMatrixFromPrompt('urban delivery courier 3d parcel runner').genre, 'delivery-courier-3d');
+  assert.equal(suggestMatrixFromPrompt('airspace air traffic control runway sim').genre, 'air-traffic-control');
+  assert.equal(suggestMatrixFromPrompt('savanna photography safari wildlife album').genre, 'photography-safari');
+  assert.equal(suggestMatrixFromPrompt('ancient language cipher decode glyph puzzle').genre, 'language-cipher-decode');
+  assert.equal(suggestMatrixFromPrompt('retro tamagotchi virtual pet care sim').genre, 'pet-tamagotchi-care');
+  assert.equal(suggestMatrixFromPrompt('roman gladiator arena management ludus').genre, 'gladiator-arena-mgmt');
+  assert.equal(suggestMatrixFromPrompt('sci-fi mech garage customizer hangar').genre, 'mech-garage-customizer');
+  assert.equal(suggestMatrixFromPrompt('clockwork laser mirror optics puzzle').genre, 'laser-mirror-optics');
+  assert.equal(suggestMatrixFromPrompt('arctic slippery ice sliding puzzle').genre, 'ice-sliding-puzzle');
+  assert.equal(suggestMatrixFromPrompt('sky islands balloon physics float adventure').genre, 'balloon-physics-float');
+  assert.equal(suggestMatrixFromPrompt('pikmin crowd swarm commander tactics').genre, 'crowd-swarm-commander');
 
   // Existing Phase 1-2 genre prompts preserved
   assert.equal(suggestMatrixFromPrompt('steampunk sokoban crate pushing puzzle').genre, 'sokoban-push-puzzle');
@@ -245,9 +285,142 @@ test('expanded Axes 3-24 prompt rules resolve cleanly (settings, loops, audio, p
   assert.equal(museum.lightingMood, 'sunlit-dust-motes');
   assert.equal(museum.metaProgression, 'museum-artifact-gallery');
   assert.equal(museum.sessionLength, 'daily-one-shot');
+
+  // Phase 3 expanded Axes 3-28 prompt rules
+  const safari28 = suggestMatrixFromPrompt(
+    'safari savanna reserve photography safari with camera viewfinder snap, viewfinder lens zoom, photo album expedition, savanna golden dust lighting, camera viewfinder hud, photo field journal, cozy self-paced goals, savanna biome zones, score multiplier chain, codex lore entries, gentle follow camera, and floaty low gravity',
+  );
+  assert.equal(safari28.setting, 'safari-savanna-reserve');
+  assert.equal(safari28.genre, 'photography-safari');
+  assert.equal(safari28.play, 'camera-viewfinder-snap');
+  assert.equal(safari28.camera, 'viewfinder-lens-zoom');
+  assert.equal(safari28.loop, 'photo-album-expedition');
+  assert.equal(safari28.lightingMood, 'savanna-golden-dust');
+  assert.equal(safari28.hudStyle, 'camera-viewfinder-hud');
+  assert.equal(safari28.metaProgression, 'photo-field-journal');
+  assert.equal(safari28.difficulty, 'cozy-self-paced-goals');
+  assert.equal(safari28.worldGen, 'savanna-biome-zones');
+  assert.equal(safari28.economyModel, 'score-multiplier-chain');
+  assert.equal(safari28.narrativeDelivery, 'codex-lore-entries');
+  assert.equal(safari28.cameraJuice, 'gentle-follow');
+  assert.equal(safari28.physicsFeel, 'floaty-low-gravity');
+
+  const arena28 = suggestMatrixFromPrompt(
+    'roman colosseum arena gladiator arena management with colosseum brass drums, torchlit colosseum lighting, gladiator banner crest, triumphant sporting tone, gladiator hall of fame, relay tag team, procedural chronicle log, single gold shop, weighty momentum, and tactical pan zoom',
+  );
+  assert.equal(arena28.setting, 'roman-colosseum-arena');
+  assert.equal(arena28.genre, 'gladiator-arena-mgmt');
+  assert.equal(arena28.audio, 'colosseum-brass-drums');
+  assert.equal(arena28.lightingMood, 'torchlit-colosseum');
+  assert.equal(arena28.hudStyle, 'gladiator-banner-crest');
+  assert.equal(arena28.tone, 'triumphant-sporting');
+  assert.equal(arena28.metaProgression, 'gladiator-hall-of-fame');
+  assert.equal(arena28.players, 'relay-tag-team');
+  assert.equal(arena28.narrativeDelivery, 'procedural-chronicle-log');
+  assert.equal(arena28.economyModel, 'single-gold-shop');
+  assert.equal(arena28.physicsFeel, 'weighty-momentum');
+  assert.equal(arena28.cameraJuice, 'tactical-pan-zoom');
+  assert.notEqual(arena28.art, 'tactical-clean');
+
+  const atc28 = suggestMatrixFromPrompt(
+    'airspace control tower air traffic control with airspace vector draw, radar scope ortho, atc radar strip, escalating traffic jam, airway corridor hubs, radio codec comms, and motion safe reduced camera',
+  );
+  assert.equal(atc28.setting, 'airspace-control-tower');
+  assert.equal(atc28.genre, 'air-traffic-control');
+  assert.equal(atc28.play, 'airspace-vector-draw');
+  assert.equal(atc28.camera, 'radar-scope-ortho');
+  assert.equal(atc28.hudStyle, 'atc-radar-strip');
+  assert.equal(atc28.difficulty, 'escalating-traffic-jam');
+  assert.equal(atc28.worldGen, 'airway-corridor-hubs');
+  assert.equal(atc28.narrativeDelivery, 'radio-codec-comms');
+  assert.equal(atc28.cameraJuice, 'motion-safe-reduced');
+  assert.notEqual(atc28.art, 'tactical-clean');
+
+  const zen28 = suggestMatrixFromPrompt(
+    'zen kyoto garden minimal zen sand with zen koto chimes, zen morning mist, zen calligraphy bar, serene contemplative tone, and tactile board snap',
+  );
+  assert.equal(zen28.setting, 'zen-kyoto-garden');
+  assert.equal(zen28.art, 'minimal-zen-sand');
+  assert.equal(zen28.audio, 'zen-koto-chimes');
+  assert.equal(zen28.lightingMood, 'zen-morning-mist');
+  assert.equal(zen28.hudStyle, 'zen-calligraphy-bar');
+  assert.equal(zen28.tone, 'serene-contemplative');
+  assert.equal(zen28.physicsFeel, 'tactile-board-snap');
+
+  const mall28 = suggestMatrixFromPrompt(
+    '1980s mall vaporwave mallsoft with mallsoft muzak, fluorescent mall haze, eccentric whimsy, twitch crowd poll sim, merge drag stack, merge tier ascension, gacha loot drops, bark bubbles, elastic bouncy, and dynamic lookahead',
+  );
+  assert.equal(mall28.setting, 'retro-1980s-mall');
+  assert.equal(mall28.art, 'vaporwave-mallsoft');
+  assert.equal(mall28.audio, 'mallsoft-muzak');
+  assert.equal(mall28.lightingMood, 'fluorescent-mall-haze');
+  assert.equal(mall28.tone, 'eccentric-whimsy');
+  assert.equal(mall28.players, 'twitch-crowd-poll-sim');
+  assert.equal(mall28.play, 'merge-drag-stack');
+  assert.equal(mall28.loop, 'merge-tier-ascension');
+  assert.equal(mall28.economyModel, 'gacha-loot-drops');
+  assert.equal(mall28.narrativeDelivery, 'bark-floating-bubbles');
+  assert.equal(mall28.physicsFeel, 'elastic-bouncy');
+  assert.equal(mall28.cameraJuice, 'dynamic-lookahead');
+
+  const mine28 = suggestMatrixFromPrompt(
+    'subterranean mine shaft dig upgrade descend with subterranean dig follow, mineral vein strata, blueprint tech tree, tethered co-op, multi resource, environmental storytelling, tank heavy turn, and punched impact shake',
+  );
+  assert.equal(mine28.setting, 'subterranean-mine-shaft');
+  assert.equal(mine28.loop, 'dig-upgrade-descend');
+  assert.equal(mine28.camera, 'subterranean-dig-follow');
+  assert.equal(mine28.worldGen, 'mineral-vein-strata');
+  assert.equal(mine28.metaProgression, 'blueprint-tech-tree');
+  assert.equal(mine28.players, 'coop-couch-2p-tether');
+  assert.equal(mine28.economyModel, 'multi-resource-gather');
+  assert.equal(mine28.narrativeDelivery, 'environmental-props');
+  assert.equal(mine28.physicsFeel, 'tank-heavy-turn');
+  assert.equal(mine28.cameraJuice, 'punched-impact-shake');
+  assert.notEqual(mine28.art, 'blueprint-schematic');
+
+  const obs28 = suggestMatrixFromPrompt(
+    'clockwork observatory time loop reset with clockwork music box, knowledge gated, knowledge clue board, investigative cerebral tone, optics ray physics, tile rotate connect, circuit logic board, branching choice tree, grid step crisp, and locked static',
+  );
+  assert.equal(obs28.setting, 'clockwork-observatory');
+  assert.equal(obs28.loop, 'time-loop-reset-knowledge');
+  assert.equal(obs28.audio, 'clockwork-music-box');
+  assert.equal(obs28.difficulty, 'knowledge-gated-metroidbrainia');
+  assert.equal(obs28.metaProgression, 'knowledge-clue-board');
+  assert.equal(obs28.tone, 'investigative-cerebral');
+  assert.equal(obs28.physics, 'optics-ray-reflection');
+  assert.equal(obs28.play, 'tile-rotate-connect');
+  assert.equal(obs28.worldGen, 'circuit-logic-board');
+  assert.equal(obs28.narrativeDelivery, 'branching-choice-tree');
+  assert.equal(obs28.physicsFeel, 'grid-step-crisp');
+  assert.equal(obs28.cameraJuice, 'locked-static');
+
+  const coral28 = suggestMatrixFromPrompt(
+    'coral lagoon atoll with steel pan audio, over the shoulder 3d, buoyant balloon wind, supply and demand market, visual novel portraits, drifty ice, and cinematic dolly zoom',
+  );
+  assert.equal(coral28.setting, 'coral-lagoon-atoll');
+  assert.equal(coral28.audio, 'tropical-steel-pan');
+  assert.equal(coral28.camera, 'over-the-shoulder-3d');
+  assert.equal(coral28.physics, 'buoyant-balloon-wind');
+  assert.equal(coral28.economyModel, 'market-supply-demand');
+  assert.equal(coral28.narrativeDelivery, 'visual-novel-portraits');
+  assert.equal(coral28.physicsFeel, 'drifty-ice-arc');
+  assert.equal(coral28.cameraJuice, 'cinematic-dolly-zoom');
+
+  assert.equal(suggestMatrixFromPrompt('dub bass echo swarm rally beacon crowd flow field with snappy instant').audio, 'dub-bass-echo');
+  assert.equal(suggestMatrixFromPrompt('dub bass echo swarm rally beacon crowd flow field with snappy instant').play, 'swarm-rally-beacon');
+  assert.equal(suggestMatrixFromPrompt('dub bass echo swarm rally beacon crowd flow field with snappy instant').physics, 'crowd-flow-field');
+  assert.equal(suggestMatrixFromPrompt('dub bass echo swarm rally beacon crowd flow field with snappy instant').physicsFeel, 'snappy-instant');
+  assert.equal(suggestMatrixFromPrompt('gravity invert switch with gravity inversion physics and no economy and no narrative').play, 'gravity-invert-switch');
+  assert.equal(suggestMatrixFromPrompt('gravity invert switch with gravity inversion physics and no economy and no narrative').physics, 'gravity-inversion-2d');
+  assert.equal(suggestMatrixFromPrompt('gravity invert switch with gravity inversion physics and no economy and no narrative').economyModel, 'none-pure-skill');
+  assert.equal(suggestMatrixFromPrompt('gravity invert switch with gravity inversion physics and no economy and no narrative').narrativeDelivery, 'none-pure-arcade');
+  assert.equal(suggestMatrixFromPrompt('zero friction ice slide physics with ammo scarcity').physics, 'ice-zero-friction-slide');
+  assert.equal(suggestMatrixFromPrompt('zero friction ice slide physics with ammo scarcity').economyModel, 'ammo-scarcity-survival');
+  assert.equal(suggestMatrixFromPrompt('deck mana curve economy').economyModel, 'deck-mana-curve');
+  assert.equal(suggestMatrixFromPrompt('energy action points economy').economyModel, 'energy-action-points');
 });
 
-test('cross-axis cohesion warnings catch all 14 incompatible combinations including Axes 17-24', () => {
+test('cross-axis cohesion warnings catch all 16 incompatible combinations including Axes 17-28', () => {
   const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });
   assert.ok(warned.warnings.some((w) => w.includes('first-person')));
 
@@ -285,4 +458,13 @@ test('cross-axis cohesion warnings catch all 14 incompatible combinations includ
   assert.ok(cozyPunishing.warnings.some((w) => w.includes('no-fail-cozy')));
   assert.ok(cozyPunishing.warnings.some((w) => w.includes('juicy-arcade')));
   assert.ok(cozyPunishing.warnings.some((w) => w.includes('micro-2min')));
+
+  const phase3Warnings = composeGameBlueprint({
+    cameraJuice: 'punched-impact-shake',
+    vfxDensity: 'reduced-accessibility',
+    economyModel: 'market-supply-demand',
+    sessionLength: 'micro-2min',
+  });
+  assert.ok(phase3Warnings.warnings.some((w) => w.includes('punched-impact-shake')));
+  assert.ok(phase3Warnings.warnings.some((w) => w.includes('market-supply-demand')));
 });

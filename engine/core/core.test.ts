@@ -641,4 +641,12 @@ test('createMetaSaveStore: canonical schema defaults and typed extra fields', ()
   assert.deepEqual([grimoire.schema, grimoire.discoveredRecipes, grimoire.recipeMastery, grimoire.ingredientsSeen], ['recipe-grimoire-book', [], {}, []]);
   const hangar = createMetaSaveStore('g15', 'fleet-garage-hangar', undefined, { storage }).load();
   assert.deepEqual([hangar.schema, hangar.ownedVessels, hangar.activeVesselId, hangar.loadouts, hangar.hangarSlots], ['fleet-garage-hangar', [], null, {}, 1]);
+  const journal = createMetaSaveStore('g16', 'photo-field-journal', undefined, { storage }).load();
+  assert.deepEqual([journal.schema, journal.photosTaken, journal.speciesCatalog, journal.albumScore], ['photo-field-journal', [], {}, 0]);
+  const clueBoard = createMetaSaveStore('g17', 'knowledge-clue-board', undefined, { storage }).load();
+  assert.deepEqual([clueBoard.schema, clueBoard.discoveredClues, clueBoard.solvedLoops, clueBoard.deductionLinks], ['knowledge-clue-board', [], [], {}]);
+  const hall = createMetaSaveStore('g18', 'gladiator-hall-of-fame', undefined, { storage }).load();
+  assert.deepEqual([hall.schema, hall.champions, hall.trophies, hall.seasonPrestige, hall.arenaRenown], ['gladiator-hall-of-fame', [], [], 0, 0]);
+  const techTree = createMetaSaveStore('g19', 'blueprint-tech-tree', undefined, { storage }).load();
+  assert.deepEqual([techTree.schema, techTree.unlockedBlueprints, techTree.techTiers, techTree.researchPoints], ['blueprint-tech-tree', [], {}, 0]);
 });

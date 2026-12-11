@@ -1,10 +1,11 @@
 /**
- * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 65 styles).
+ * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 80 styles).
  * Single source of truth for `@engine`, `shell.ts`, `@engine/2d`, `@engine/3d`, and `tools/new-game.mjs`.
  * Pure TypeScript data — zero DOM or Three.js imports.
  */
 
 import { DEFAULT_OUTLINE_NONE, RAW_ART, type CompactArtDef } from './art-recipes-data.ts';
+import { RAW_ART_EXT } from './art-recipes-data-ext.ts';
 import type { ShellThemeOverrides, VisualPresetId } from './types.ts';
 
 export const ART_STYLE_IDS = [
@@ -22,30 +23,44 @@ export const ART_STYLE_IDS = [
   'linocut-woodcut', 'pastel-chalk-soft', 'neon-noir-rain', 'porcelain-delft', 'retro-ega-16',
   'terracotta-fresco', 'hologram-wire', 'alchemy-manuscript',
   'cassette-futurism', 'solarpunk-ceramic', 'zine-collage', 'pico-micro-pixel', 'nordic-tapestry',
-  'amber-phosphor-crt', 'obsidian-gold-lacquer', 'custom',
+  'amber-phosphor-crt', 'obsidian-gold-lacquer',
+  'isometric-bauhaus', 'vaporwave-mallsoft', 'copperplate-etching', 'folk-paper-cutout', 'retro-cga-4color',
+  'retro-amiga-copper', 'neon-synth-grid', 'pastel-crayon-sketch', 'woodcut-grimoire', 'biolum-coral-reef',
+  'cel-comic-noir', 'marble-neoclassical', 'steampunk-blueprint', 'ceramic-kintsugi', 'minimal-zen-sand',
+  'custom',
 ] as const;
 
 export type ArtStyleId = (typeof ART_STYLE_IDS)[number];
+export type ArtStyleExtId =
+  | 'isometric-bauhaus' | 'vaporwave-mallsoft' | 'copperplate-etching' | 'folk-paper-cutout'
+  | 'retro-cga-4color' | 'retro-amiga-copper' | 'neon-synth-grid' | 'pastel-crayon-sketch'
+  | 'woodcut-grimoire' | 'biolum-coral-reef' | 'cel-comic-noir' | 'marble-neoclassical'
+  | 'steampunk-blueprint' | 'ceramic-kintsugi' | 'minimal-zen-sand';
+export type ArtStyleBaseId = Exclude<ArtStyleId, ArtStyleExtId>;
 export type ArtTypographyKind = 'sans' | 'mono' | 'serif' | 'rounded' | 'display';
 export type ArtSurfaceKind =
   | 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither'
   | 'halftone' | 'blueprint' | 'chalk' | 'mosaic' | 'woven-felt'
-  | 'concrete' | 'frosted-glass' | 'porcelain' | 'fresco' | 'circuit';
+  | 'concrete' | 'frosted-glass' | 'porcelain' | 'fresco' | 'circuit'
+  | 'zen-sand' | 'marble' | 'copper';
 export type ArtTerrain2DKind =
   | 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula'
   | 'wood-planks' | 'water-ripples' | 'snow-ice' | 'paper-grain'
   | 'halftone-paper' | 'blueprint-grid' | 'mosaic-tile' | 'woven-fabric' | 'brass-rivets' | 'dither-matrix'
-  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace';
+  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate';
 export type ArtPbrGroundKind =
   | 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield'
   | 'wood-planks' | 'stone-masonry' | 'snow-ice' | 'volcanic-rock'
   | 'terracotta-clay' | 'ceramic-mosaic' | 'riveted-brass' | 'woven-textile' | 'drafting-grid'
-  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace';
+  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate';
 export type ArtBackdropPresetId =
   | 'twilight-sky' | 'deep-nebula' | 'parchment-map' | 'forest-canopy' | 'gothic-cathedral'
   | 'synthwave-horizon' | 'abyssal-ocean' | 'watercolor-meadow' | 'art-deco-sunburst'
   | 'sumi-ink-mountains' | 'blueprint-grid' | 'halftone-comic' | 'chalkboard-slate' | 'desert-mosaic'
-  | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean' | 'neon-rain-alley' | 'foggy-gaslamp' | 'crystalline-cavern';
+  | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean' | 'neon-rain-alley' | 'foggy-gaslamp' | 'crystalline-cavern'
+  | 'zen-garden-mist' | 'neoclassical-sky' | 'submerged-sonar';
 export type ArtOutlineStyle =
   | 'none' | 'ink' | 'chalk' | 'stitch' | 'grout' | 'gold' | 'drafting'
   | 'vinyl' | 'neon';
@@ -150,6 +165,9 @@ function defaultBackdropFor(d: CompactArtDef): ArtBackdropPresetId {
   if (d.terrain2dKind === 'desert-sand' || d.terrain2dKind === 'mosaic-tile' || d.terrain2dKind === 'fresco-plaster') return 'desert-mosaic';
   if (d.terrain2dKind === 'porcelain-tile') return 'sunlit-ocean';
   if (d.terrain2dKind === 'circuit-trace') return 'vector-grid';
+  if (d.terrain2dKind === 'sand-zen-rake') return 'zen-garden-mist';
+  if (d.terrain2dKind === 'marble-vein') return 'neoclassical-sky';
+  if (d.terrain2dKind === 'copper-plate') return 'parchment-map';
   return 'twilight-sky';
 }
 
@@ -186,8 +204,13 @@ function buildRecipe(id: ArtStyleId, d: CompactArtDef): ArtStyleRecipe {
   };
 }
 
+const ALL_RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = /*#__PURE__*/ {
+  ...RAW_ART,
+  ...RAW_ART_EXT,
+};
+
 export const ART_STYLE_RECIPES: Readonly<Record<ArtStyleId, ArtStyleRecipe>> = /*#__PURE__*/ Object.fromEntries(
-  ART_STYLE_IDS.map((id) => [id, buildRecipe(id, RAW_ART[id])]),
+  ART_STYLE_IDS.map((id) => [id, buildRecipe(id, ALL_RAW_ART[id])]),
 ) as Record<ArtStyleId, ArtStyleRecipe>;
 
 export function getArtStyleRecipe(artStyle?: ArtStyleId | string | null): ArtStyleRecipe {

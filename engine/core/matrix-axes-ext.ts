@@ -1,9 +1,9 @@
 /**
- * Extended Orthogonal Game Matrix Axes (Axes 13-16; Axes 17-24 live in `matrix-axes-adv.ts`):
- * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 24 styles)
- * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 20 tones)
- * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 20 moods)
- * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 16 metas)
+ * Extended Orthogonal Game Matrix Axes (Axes 13-16; Axes 17-28 live in `matrix-axes-adv.ts`):
+ * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 28 styles)
+ * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 24 tones)
+ * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 24 moods)
+ * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 20 metas)
  * Pure TypeScript data — zero DOM, Canvas, or Three.js dependencies.
  */
 
@@ -93,6 +93,10 @@ export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
   'potion-shelf-ribbon': { id: 'potion-shelf-ribbon', label: 'Apothecary Potion Shelf', layoutCue: 'Labeled vial rack, cauldron heat gauge, and parchment order slips', borderTreatment: 'Carved oak shelf rail with wax-sealed reagent badges' },
   'railroad-timetable': { id: 'railroad-timetable', label: 'Railroad Timetable Board', layoutCue: 'Split-flap schedule strip, locomotive budget counter, and route signal lights', borderTreatment: 'Enamel station-board framing with brass rivets and tabular clocks' },
   'brutalist-monolith-bar': { id: 'brutalist-monolith-bar', label: 'Brutalist Monolith Bar', layoutCue: 'Heavy typographic slabs, razor-sharp telemetry blocks, and high-contrast bars', borderTreatment: 'Zero-radius solid concrete slab borders with stark geometric dividers' },
+  'camera-viewfinder-hud': { id: 'camera-viewfinder-hud', label: 'Camera Viewfinder HUD', layoutCue: 'Corner crop brackets, focal-zoom telemetry, film counter, and shutter indicator', borderTreatment: 'Crisp optical reticle framing with unobtrusive hairline exposure readouts' },
+  'atc-radar-strip': { id: 'atc-radar-strip', label: 'ATC Flight-Strip Radar Bar', layoutCue: 'Side flight-strip queue, altitude/heading tags, and runway clearance indicators', borderTreatment: 'Phosphor-green radar bezel with crisp tabular callsign tags' },
+  'zen-calligraphy-bar': { id: 'zen-calligraphy-bar', label: 'Zen Calligraphy Ribbon', layoutCue: 'Minimal brush-stroked ink seals, calm vertical spacers, and subtle paper balance', borderTreatment: 'Washi paper strip bordered by fine sumi-ink rules and vermilion chop stamp' },
+  'gladiator-banner-crest': { id: 'gladiator-banner-crest', label: 'Gladiator Banner & Crest', layoutCue: 'Top crimson standards, crowd-favor laurel gauge, and bronze match-round plates', borderTreatment: 'Engraved Roman bronze plaques accented with imperial crimson ribbon trim' },
   custom: { id: 'custom', label: 'Custom World-Themed HUD', layoutCue: 'Bespoke mountHud tailored to the game fiction', borderTreatment: 'Matched to meta.artStyle CSS variables' },
 };
 
@@ -120,6 +124,10 @@ export const TONE_RECIPES: Readonly<Record<ToneId, ToneRecipe>> = {
   'frantic-slapstick': makeToneRecipe('frantic-slapstick', 'Frantic Slapstick Chaos', 'Boisterous cartoon chaos, rubbery bounce cues, and escalating comic gags'),
   'occult-esoteric': makeToneRecipe('occult-esoteric', 'Occult & Esoteric', 'Cryptic alchemical inscriptions, hushed arcane resonance, and mythic awe'),
   'hopeful-solarpunk': makeToneRecipe('hopeful-solarpunk', 'Hopeful Solarpunk', 'Optimistic craft stewardship, sunlit community wins, and bright tactile chimes'),
+  'serene-contemplative': makeToneRecipe('serene-contemplative', 'Serene & Contemplative', 'Quiet mindful cadence, tranquil stillness, and minimal unhurried copy'),
+  'triumphant-sporting': makeToneRecipe('triumphant-sporting', 'Triumphant Sporting', 'Roaring crowd energy, crisp announcer callouts, and championship fanfare'),
+  'eccentric-whimsy': makeToneRecipe('eccentric-whimsy', 'Eccentric & Offbeat Whimsy', 'Playfully oddball charm, surprising visual gags, and charmingly weird flair'),
+  'investigative-cerebral': makeToneRecipe('investigative-cerebral', 'Investigative & Cerebral', 'Methodical clue-linking breakthroughs, crisp deductions, and eureka beats'),
   custom: makeToneRecipe('custom', 'Custom Narrative Tone', 'Bespoke voice and feedback pacing defined in DESIGN.md'),
 };
 
@@ -147,6 +155,10 @@ export const LIGHTING_MOOD_RECIPES: Readonly<Record<LightingMoodId, LightingMood
   'neon-rain-wet': makeLightingRecipe('neon-rain-wet', 'Wet Neon Rain Reflections'),
   'sunlit-dust-motes': makeLightingRecipe('sunlit-dust-motes', 'Sunlit Dust Motes'),
   'biolum-cavern-indigo': makeLightingRecipe('biolum-cavern-indigo', 'Bioluminescent Indigo Cavern'),
+  'zen-morning-mist': makeLightingRecipe('zen-morning-mist', 'Zen Morning Garden Mist'),
+  'fluorescent-mall-haze': makeLightingRecipe('fluorescent-mall-haze', 'Fluorescent 1980s Mall Haze'),
+  'torchlit-colosseum': makeLightingRecipe('torchlit-colosseum', 'Torchlit Colosseum Night'),
+  'savanna-golden-dust': makeLightingRecipe('savanna-golden-dust', 'Savanna Golden Dust Haze'),
   custom: makeLightingRecipe('custom', 'Custom Lighting Mood'),
 };
 
@@ -170,6 +182,10 @@ export const META_PROGRESSION_RECIPES: Readonly<Record<MetaProgressionId, MetaPr
   'museum-artifact-gallery': makeMetaRecipe('museum-artifact-gallery', 'Museum Artifact Gallery', 'Curate excavated relics across themed museum wings and rare collections'),
   'recipe-grimoire-book': makeMetaRecipe('recipe-grimoire-book', 'Alchemy Recipe Grimoire', 'Discover, record, and master reagent combinations in an illustrated tome'),
   'fleet-garage-hangar': makeMetaRecipe('fleet-garage-hangar', 'Fleet Garage & Hangar', 'Acquire, refit, and customize ships, trains, or chassis between runs'),
+  'photo-field-journal': makeMetaRecipe('photo-field-journal', 'Photo Field Journal', 'Fill curated wildlife album pages with gold-rated poses and rare sightings'),
+  'knowledge-clue-board': makeMetaRecipe('knowledge-clue-board', 'Knowledge Clue Board', 'Retain decoded rules, passwords, and timeline deductions across resets'),
+  'gladiator-hall-of-fame': makeMetaRecipe('gladiator-hall-of-fame', 'Gladiator Hall of Fame', 'Immortalize champion gladiators, trophies, and renown across arena seasons'),
+  'blueprint-tech-tree': makeMetaRecipe('blueprint-tech-tree', 'Blueprint Tech Tree', 'Research modular parts, drill upgrades, and engineering blueprints between runs'),
   custom: makeMetaRecipe('custom', 'Custom Meta-Progression', 'Bespoke cross-session persistence defined in DESIGN.md'),
 };
 
@@ -187,45 +203,53 @@ export function getMetaProgressionRecipe(meta?: MetaProgressionId | string | nul
 }
 
 export function inferHudStyleForArtAndGenre(art: ArtStyleId, genre: GenreId): HudStyleId {
+  if (genre === 'photography-safari') return 'camera-viewfinder-hud';
+  if (genre === 'air-traffic-control') return 'atc-radar-strip';
+  if (genre === 'gladiator-arena-mgmt') return 'gladiator-banner-crest';
+  if (art === 'minimal-zen-sand' || art === 'ceramic-kintsugi') return 'zen-calligraphy-bar';
   if (genre === 'submarine-sonar-sim') return 'sonar-scope-dial';
   if (genre === 'courtroom-debate-mystery') return 'courtroom-evidence-bar';
   if (genre === 'alchemy-potion-craft') return 'potion-shelf-ribbon';
   if (genre === 'train-railroad-tycoon') return 'railroad-timetable';
-  if (art === 'retro-crt' || art === 'analog-vhs' || art === 'blueprint-schematic' || art === 'amber-phosphor-crt' || art === 'hologram-wire' || genre === 'typing-combat' || genre === 'hacking-netrunner-sim') return 'crt-terminal';
-  if (art === 'retro-gb-4shade') return 'retro-lcd-bezel';
-  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'monochrome-1bit' || art === 'isometric-pixel' || art === 'retro-ega-16' || art === 'pico-micro-pixel') return 'pixel-frame';
-  if (art === 'art-deco-gilded' || art === 'obsidian-gold-lacquer') return 'art-deco-marquee';
-  if (art === 'frosted-glass') return 'glass-frosted-card';
+  if (art === 'retro-crt' || art === 'analog-vhs' || art === 'blueprint-schematic' || art === 'steampunk-blueprint' || art === 'amber-phosphor-crt' || art === 'hologram-wire' || art === 'neon-synth-grid' || genre === 'typing-combat' || genre === 'hacking-netrunner-sim') return 'crt-terminal';
+  if (art === 'retro-gb-4shade' || genre === 'pet-tamagotchi-care') return 'retro-lcd-bezel';
+  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'monochrome-1bit' || art === 'isometric-pixel' || art === 'retro-ega-16' || art === 'pico-micro-pixel' || art === 'retro-cga-4color' || art === 'retro-amiga-copper') return 'pixel-frame';
+  if (art === 'art-deco-gilded' || art === 'obsidian-gold-lacquer' || art === 'marble-neoclassical') return 'art-deco-marquee';
+  if (art === 'frosted-glass' || art === 'vaporwave-mallsoft') return 'glass-frosted-card';
   if (art === 'brutalist-concrete') return 'brutalist-monolith-bar';
-  if (art === 'chalkboard-sketch' || art === 'gouache-storybook' || art === 'paper-theater' || art === 'pastel-chalk-soft' || art === 'zine-collage') return 'hand-drawn-sketch';
-  if (art === 'comic-halftone' || art === 'rubberhose-1930s') return 'comic-speech';
-  if (genre === 'mystery-detective' || genre === 'escape-room-adventure' || genre === 'hidden-object-seek') return 'typewriter-dossier';
-  if (genre === 'sports-arcade' || genre === 'racing-driving' || genre === 'golf-precision' || genre === 'skate-trick-arcade' || genre === 'sports-management-gm' || genre === 'taxi-delivery-arcade') return 'broadcast-scoreboard';
+  if (art === 'chalkboard-sketch' || art === 'gouache-storybook' || art === 'paper-theater' || art === 'pastel-chalk-soft' || art === 'pastel-crayon-sketch' || art === 'folk-paper-cutout' || art === 'zine-collage') return 'hand-drawn-sketch';
+  if (art === 'comic-halftone' || art === 'rubberhose-1930s' || art === 'cel-comic-noir') return 'comic-speech';
+  if (genre === 'mystery-detective' || genre === 'escape-room-adventure' || genre === 'hidden-object-seek' || genre === 'time-loop-puzzle' || genre === 'language-cipher-decode') return 'typewriter-dossier';
+  if (genre === 'sports-arcade' || genre === 'racing-driving' || genre === 'golf-precision' || genre === 'skate-trick-arcade' || genre === 'sports-management-gm' || genre === 'taxi-delivery-arcade' || genre === 'delivery-courier-3d') return 'broadcast-scoreboard';
   if (genre === 'turn-based-jrpg' || genre === 'dungeon-crawler-fp' || genre === 'creature-collector' || genre === 'monster-ranch-breeder') return 'rpg-spellbook';
-  if (art === 'hand-painted-parchment' || art === 'dark-gothic' || art === 'sumi-e-wash' || art === 'tarot-occult' || art === 'alchemy-manuscript' || art === 'linocut-woodcut' || art === 'nordic-tapestry') return 'parchment-ribbon';
-  if (art === 'watercolor-storybook' || art === 'cozy-pastel' || art === 'botanical-herbarium' || art === 'embroidered-textile' || art === 'kawaii-sticker' || art === 'porcelain-delft' || art === 'solarpunk-ceramic') return 'storybook-banner';
-  if (art === 'risograph-duotone' || art === 'cel-oceanic' || art === 'terracotta-fresco' || genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'music-sandbox-sequencer') return 'minimal-floating-pips';
+  if (art === 'hand-painted-parchment' || art === 'dark-gothic' || art === 'sumi-e-wash' || art === 'tarot-occult' || art === 'alchemy-manuscript' || art === 'linocut-woodcut' || art === 'nordic-tapestry' || art === 'copperplate-etching' || art === 'woodcut-grimoire') return 'parchment-ribbon';
+  if (art === 'watercolor-storybook' || art === 'cozy-pastel' || art === 'botanical-herbarium' || art === 'embroidered-textile' || art === 'kawaii-sticker' || art === 'porcelain-delft' || art === 'solarpunk-ceramic' || art === 'biolum-coral-reef') return 'storybook-banner';
+  if (art === 'risograph-duotone' || art === 'cel-oceanic' || art === 'terracotta-fresco' || art === 'isometric-bauhaus' || genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'music-sandbox-sequencer' || genre === 'merge-evolution-puzzle' || genre === 'ice-sliding-puzzle') return 'minimal-floating-pips';
   if (art === 'minimalist-bauhaus' || art === 'noir-monochrome') return 'minimal-floating';
-  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'cassette-futurism' || art === 'neon-noir-rain' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter' || genre === 'mech-vehicular-combat' || genre === 'space-trading-freelancer') return 'cockpit-mfd';
-  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop' || genre === 'factory-automation' || genre === 'colony-management' || genre === 'shopkeeper-merchant' || genre === 'heist-caper-tactics' || genre === 'naval-maritime-combat' || genre === 'deck-tactics-grid' || genre === 'archeology-excavation' || genre === 'physics-bridge-builder') return 'tactical-bezel';
+  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'cassette-futurism' || art === 'neon-noir-rain' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter' || genre === 'mech-vehicular-combat' || genre === 'mech-garage-customizer' || genre === 'space-trading-freelancer' || genre === 'mining-drill-dig') return 'cockpit-mfd';
+  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop' || genre === 'factory-automation' || genre === 'colony-management' || genre === 'shopkeeper-merchant' || genre === 'heist-caper-tactics' || genre === 'naval-maritime-combat' || genre === 'deck-tactics-grid' || genre === 'archeology-excavation' || genre === 'physics-bridge-builder' || genre === 'pipe-circuit-routing' || genre === 'laser-mirror-optics' || genre === 'crowd-swarm-commander') return 'tactical-bezel';
   if (genre === 'custom') return 'custom';
   return 'arcade-marquee';
 }
 
 export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): ToneId {
-  if (art === 'neon-noir-rain') return 'hardboiled-cynical';
-  if (art === 'alchemy-manuscript') return 'occult-esoteric';
+  if (setting === 'zen-kyoto-garden' || art === 'minimal-zen-sand' || art === 'ceramic-kintsugi') return 'serene-contemplative';
+  if (setting === 'roman-colosseum-arena') return 'triumphant-sporting';
+  if (setting === 'clockwork-observatory' || art === 'copperplate-etching' || art === 'steampunk-blueprint') return 'investigative-cerebral';
+  if (art === 'folk-paper-cutout' || art === 'pastel-crayon-sketch') return 'eccentric-whimsy';
+  if (art === 'neon-noir-rain' || art === 'cel-comic-noir') return 'hardboiled-cynical';
+  if (art === 'alchemy-manuscript' || art === 'woodcut-grimoire') return 'occult-esoteric';
   if (art === 'solarpunk-ceramic') return 'hopeful-solarpunk';
   if (setting === 'victorian-london-fog' || setting === 'haunted-mansion-estate' || setting === 'horror-eldritch' || setting === 'dark-medieval' || setting === 'noir-detective-1940s' || art === 'dark-gothic' || art === 'noir-monochrome' || art === 'analog-vhs' || art === 'tarot-occult' || art === 'linocut-woodcut') return 'tense-suspense';
   if (setting === 'cozy-train-express') return 'cozy-pastoral-warm';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile' || art === 'pastel-chalk-soft' || art === 'porcelain-delft') return 'cozy-wholesome';
+  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || setting === 'coral-lagoon-atoll' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile' || art === 'pastel-chalk-soft' || art === 'porcelain-delft' || art === 'biolum-coral-reef') return 'cozy-wholesome';
   if (setting === 'dreamcore-surreal') return 'surreal-dreamlike';
-  if (setting === 'suburban-1990s-nostalgia' || setting === 'retro-1970s-space-age' || art === 'risograph-duotone' || art === 'paper-theater' || art === 'cassette-futurism') return 'bittersweet-nostalgic';
-  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-egypt-desert' || setting === 'aztec-mesoamerican' || setting === 'volcanic-forge-citadel' || art === 'terracotta-fresco' || art === 'nordic-tapestry' || art === 'obsidian-gold-lacquer') return 'mythic-solemn';
-  if (setting === 'post-apocalyptic' || setting === 'biopunk-organic' || art === 'tactical-clean' || art === 'sci-fi-industrial' || art === 'brutalist-concrete' || art === 'amber-phosphor-crt') return 'gritty-tactical';
-  if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus' || art === 'frosted-glass' || art === 'vector-wireframe' || art === 'hologram-wire') return 'cerebral-clinical';
+  if (setting === 'suburban-1990s-nostalgia' || setting === 'retro-1970s-space-age' || setting === 'retro-1980s-mall' || art === 'risograph-duotone' || art === 'paper-theater' || art === 'cassette-futurism' || art === 'vaporwave-mallsoft') return 'bittersweet-nostalgic';
+  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-egypt-desert' || setting === 'aztec-mesoamerican' || setting === 'volcanic-forge-citadel' || art === 'terracotta-fresco' || art === 'nordic-tapestry' || art === 'obsidian-gold-lacquer' || art === 'marble-neoclassical') return 'mythic-solemn';
+  if (setting === 'post-apocalyptic' || setting === 'biopunk-organic' || setting === 'subterranean-mine-shaft' || setting === 'airspace-control-tower' || art === 'tactical-clean' || art === 'sci-fi-industrial' || art === 'brutalist-concrete' || art === 'amber-phosphor-crt') return 'gritty-tactical';
+  if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus' || art === 'isometric-bauhaus' || art === 'frosted-glass' || art === 'vector-wireframe' || art === 'hologram-wire') return 'cerebral-clinical';
   if (art === 'comic-halftone' || art === 'rubberhose-1930s' || art === 'zine-collage') return 'campy-pulp';
-  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || setting === 'arabian-desert-bazaar' || art === 'ink-cel-manga' || art === 'cel-oceanic') return 'heroic-epic';
+  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || setting === 'arabian-desert-bazaar' || setting === 'safari-savanna-reserve' || art === 'ink-cel-manga' || art === 'cel-oceanic') return 'heroic-epic';
   if (setting === 'underwater-abyss' || setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || setting === 'deep-cave-crystalline' || art === 'sumi-e-wash') return 'melancholic-poetic';
   if (setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky' || art === 'gouache-storybook' || art === 'kawaii-sticker' || art === 'pico-micro-pixel') return 'whimsical-playful';
   if (setting === 'custom' && art === 'custom') return 'custom';
@@ -233,21 +257,25 @@ export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): 
 }
 
 export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtStyleId): LightingMoodId {
+  if (setting === 'zen-kyoto-garden' || art === 'minimal-zen-sand') return 'zen-morning-mist';
+  if (setting === 'retro-1980s-mall' || art === 'vaporwave-mallsoft') return 'fluorescent-mall-haze';
+  if (setting === 'roman-colosseum-arena') return 'torchlit-colosseum';
+  if (setting === 'safari-savanna-reserve') return 'savanna-golden-dust';
   if (setting === 'victorian-london-fog') return 'foggy-gaslamp';
   if (art === 'neon-noir-rain') return 'neon-rain-wet';
-  if (setting === 'deep-cave-crystalline') return 'biolum-cavern-indigo';
-  if (art === 'alchemy-manuscript' || art === 'terracotta-fresco' || setting === 'cozy-train-express') return 'sunlit-dust-motes';
+  if (setting === 'deep-cave-crystalline' || setting === 'subterranean-mine-shaft') return 'biolum-cavern-indigo';
+  if (art === 'alchemy-manuscript' || art === 'terracotta-fresco' || art === 'copperplate-etching' || setting === 'cozy-train-express' || setting === 'clockwork-observatory') return 'sunlit-dust-motes';
   if (art === 'bioluminescent-abyss' || setting === 'underwater-abyss' || setting === 'biopunk-organic') return 'abyssal-biolum';
-  if (art === 'cel-oceanic') return 'underwater-caustics';
-  if (art === 'tarot-occult' || art === 'obsidian-gold-lacquer') return 'eclipse-crimson';
+  if (art === 'cel-oceanic' || art === 'biolum-coral-reef' || setting === 'coral-lagoon-atoll') return 'underwater-caustics';
+  if (art === 'tarot-occult' || art === 'obsidian-gold-lacquer' || art === 'woodcut-grimoire') return 'eclipse-crimson';
   if (setting === 'prehistoric-primal' || setting === 'volcanic-forge-citadel') return 'volcanic-ember';
   if (setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || art === 'nordic-tapestry') return 'aurora-polar';
-  if (art === 'noir-monochrome' || art === 'monochrome-1bit' || art === 'linocut-woodcut' || setting === 'noir-detective-1940s' || setting === 'haunted-mansion-estate') return 'noir-chiaroscuro';
-  if (art === 'neon-cyber' || art === 'synthwave-vapor' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'hologram-wire' || art === 'amber-phosphor-crt' || setting === 'cyberpunk-metro') return 'neon-night';
-  if (art === 'dark-gothic' || art === 'steampunk-brass' || setting === 'dark-medieval') return 'candlelit-warm';
-  if (art === 'minimalist-bauhaus' || art === 'blueprint-schematic' || art === 'chalkboard-sketch' || art === 'porcelain-delft' || art === 'zine-collage') return 'studio-flat';
+  if (art === 'noir-monochrome' || art === 'monochrome-1bit' || art === 'linocut-woodcut' || art === 'cel-comic-noir' || setting === 'noir-detective-1940s' || setting === 'haunted-mansion-estate') return 'noir-chiaroscuro';
+  if (art === 'neon-cyber' || art === 'synthwave-vapor' || art === 'neon-synth-grid' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'hologram-wire' || art === 'amber-phosphor-crt' || art === 'retro-cga-4color' || art === 'retro-amiga-copper' || setting === 'cyberpunk-metro') return 'neon-night';
+  if (art === 'dark-gothic' || art === 'steampunk-brass' || art === 'ceramic-kintsugi' || setting === 'dark-medieval') return 'candlelit-warm';
+  if (art === 'minimalist-bauhaus' || art === 'isometric-bauhaus' || art === 'blueprint-schematic' || art === 'steampunk-blueprint' || art === 'chalkboard-sketch' || art === 'porcelain-delft' || art === 'zine-collage' || art === 'marble-neoclassical' || setting === 'airspace-control-tower') return 'studio-flat';
   if (setting === 'western-frontier' || setting === 'post-apocalyptic' || setting === 'ancient-egypt-desert' || setting === 'arabian-desert-bazaar' || setting === 'aztec-mesoamerican' || art === 'mosaic-byzantine') return 'harsh-desert';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'kawaii-sticker' || art === 'frosted-glass' || art === 'pastel-chalk-soft' || art === 'solarpunk-ceramic') return 'dawn-pastel';
+  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'kawaii-sticker' || art === 'frosted-glass' || art === 'pastel-chalk-soft' || art === 'pastel-crayon-sketch' || art === 'folk-paper-cutout' || art === 'solarpunk-ceramic') return 'dawn-pastel';
   if (setting === 'horror-eldritch' || art === 'sumi-e-wash' || art === 'brutalist-concrete' || art === 'risograph-duotone') return 'overcast-mist';
   if (setting === 'sci-fi-space' || setting === 'retro-1970s-space-age' || art === 'orbital-hdr' || art === 'cassette-futurism') return 'moonlit-silver';
   if (setting === 'high-fantasy' || setting === 'pirate-maritime' || setting === 'floating-sky-islands' || setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'suburban-1990s-nostalgia' || setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'gouache-storybook' || art === 'paper-theater') return 'golden-hour';
@@ -256,9 +284,13 @@ export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtSt
 }
 
 export function inferMetaProgressionForGenreAndLoop(genre: GenreId, loop: LoopStyleId): MetaProgressionId {
+  if (genre === 'photography-safari' || loop === 'photo-album-expedition') return 'photo-field-journal';
+  if (genre === 'time-loop-puzzle' || genre === 'language-cipher-decode' || loop === 'time-loop-reset-knowledge') return 'knowledge-clue-board';
+  if (genre === 'gladiator-arena-mgmt' || loop === 'arena-gladiator-season') return 'gladiator-hall-of-fame';
+  if (genre === 'mining-drill-dig' || genre === 'mech-garage-customizer' || loop === 'dig-upgrade-descend') return 'blueprint-tech-tree';
   if (genre === 'archeology-excavation') return 'museum-artifact-gallery';
   if (genre === 'alchemy-potion-craft') return 'recipe-grimoire-book';
-  if (genre === 'train-railroad-tycoon' || genre === 'space-trading-freelancer' || genre === 'submarine-sonar-sim' || genre === 'taxi-delivery-arcade') return 'fleet-garage-hangar';
+  if (genre === 'train-railroad-tycoon' || genre === 'space-trading-freelancer' || genre === 'submarine-sonar-sim' || genre === 'taxi-delivery-arcade' || genre === 'delivery-courier-3d') return 'fleet-garage-hangar';
   if (loop === 'idle-prestige' || genre === 'tycoon-idle') return 'prestige-reset';
   if (loop === 'daily-challenge' || genre === 'word-trivia') return 'daily-streak-calendar';
   if (genre === 'card-deckbuilder' || genre === 'casino-dice-roguelike' || genre === 'deck-tactics-grid' || genre === 'tower-climb-roguelike') return 'deck-relic-collection';
@@ -267,7 +299,7 @@ export function inferMetaProgressionForGenreAndLoop(genre: GenreId, loop: LoopSt
   if (loop === 'narrative-chapters' || loop === 'courtroom-trial-arc' || genre === 'visual-novel-narrative' || genre === 'mystery-detective' || genre === 'courtroom-debate-mystery') return 'branching-endings';
   if (genre === 'platformer-metroidvania' || genre === 'escape-room-adventure') return 'ability-gate-keys';
   if (genre === 'turn-based-jrpg' || genre === 'action-rpg-soulslike' || genre === 'tactical-srpg') return 'skill-tree-rpg';
-  if (genre === 'creature-collector' || genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim' || genre === 'monster-ranch-breeder') return 'unlock-codex';
+  if (genre === 'creature-collector' || genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim' || genre === 'monster-ranch-breeder' || genre === 'pet-tamagotchi-care' || genre === 'merge-evolution-puzzle') return 'unlock-codex';
   if (loop === 'roguelike-run' || loop === 'extraction-expedition' || loop === 'heist-plan-execute' || loop === 'procedural-expedition-map') return 'meta-currency-shop';
   if (loop === 'puzzle-pack' || loop === 'stage-campaign' || loop === 'time-attack-trial' || loop === 'mystery-case-deduction') return 'star-rating-mastery';
   if (loop === 'endless-score-chase' || loop === 'match-versus') return 'score-only';

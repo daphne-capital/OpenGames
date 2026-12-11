@@ -25,6 +25,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   'cathedral-organ': { bassWave: 'square', arpWave: 'square', padWave: 'sawtooth', cutoffScale: 0.86, arpDecay: 1.45, hatGainScale: 0.12, kickGainScale: 0.25 },
   'electric-piano': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.68, arpDecay: 1.25, hatGainScale: 0.65, kickGainScale: 0.62 },
   'space-pad': { bassWave: 'sine', arpWave: 'sine', padWave: 'sine', cutoffScale: 0.48, arpDecay: 1.60, hatGainScale: 0.15, kickGainScale: 0.22 },
+  'bowed-strings': { bassWave: 'sawtooth', arpWave: 'triangle', padWave: 'sawtooth', cutoffScale: 0.72, arpDecay: 1.48, hatGainScale: 0.18, kickGainScale: 0.32 },
+  'muted-twang': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.06, arpDecay: 0.40, hatGainScale: 0.78, kickGainScale: 0.88 },
+  'glitch-bitcrush': { bassWave: 'square', arpWave: 'square', padWave: 'square', cutoffScale: 1.28, arpDecay: 0.30, hatGainScale: 1.38, kickGainScale: 1.30 },
+  'sonar-pulse': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.52, arpDecay: 1.55, hatGainScale: 0.22, kickGainScale: 0.45 },
 };
 
 interface MoodConfig {

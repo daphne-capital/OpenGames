@@ -1,7 +1,7 @@
 /**
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
  * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
- * chalk, ceramic mosaic, woven-felt, concrete, and frosted-glass textures once at boot.
+ * chalk, ceramic mosaic, woven-felt, concrete, frosted-glass, porcelain, fresco, and circuit textures once at boot.
  */
 
 import type { ArtSurfaceKind } from '../core/art-recipes.ts';
@@ -24,6 +24,9 @@ export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
   'woven-felt',
   'concrete',
   'frosted-glass',
+  'porcelain',
+  'fresco',
+  'circuit',
 ] as const;
 
 export interface ProceduralSurfaceOptions {
@@ -62,6 +65,9 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   'woven-felt': { base: [232, 218, 198], accent: [172, 142, 114] },
   concrete: { base: [142, 146, 150], accent: [82, 86, 92] },
   'frosted-glass': { base: [204, 224, 244], accent: [146, 232, 220] },
+  porcelain: { base: [242, 246, 250], accent: [36, 78, 156] },
+  fresco: { base: [232, 218, 194], accent: [176, 116, 76] },
+  circuit: { base: [16, 48, 38], accent: [216, 168, 56] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -156,6 +162,31 @@ export function synthesizeSurfacePixels(
         const sheen = Math.exp(-Math.pow((u * 0.72 - v * 0.58 + 0.14) * 5.2, 2));
         const frost = (n2 - 0.5) * 0.22 + (n1 - 0.5) * 0.12;
         t = 0.14 + aurora * 0.44 + sheen * 0.36 + frost;
+      } else if (kind === 'porcelain') {
+        const rx = x & 15;
+        const ry = y & 15;
+        const fx = rx / 16 - 0.5;
+        const fy = ry / 16 - 0.5;
+        const dist = Math.hypot(fx, fy);
+        const petal = 0.2 + 0.1 * Math.cos(Math.atan2(fy, fx) * 4);
+        const grout = rx === 0 || ry === 0;
+        const frame = rx === 2 || rx === 14 || ry === 2 || ry === 14;
+        t = grout ? 0.26 : dist < petal ? 0.84 : frame ? 0.58 : 0.06 + (n1 - 0.5) * 0.08 + (n2 - 0.5) * 0.05;
+      } else if (kind === 'fresco') {
+        const wash = Math.sin(x * 0.06 + Math.cos(y * 0.05) * 1.8 + n1 * 2.4) * 0.22;
+        const crack = Math.abs(Math.sin(x * 0.13 + y * 0.11 + n1 * 3.8));
+        const vein = crack < 0.09 ? 0.52 : 0;
+        t = 0.24 + wash + vein + (n2 - 0.5) * 0.2;
+      } else if (kind === 'circuit') {
+        const cx = x >> 4;
+        const cy = y >> 4;
+        const rx = x & 15;
+        const ry = y & 15;
+        const cell = hash2D(cx, cy, seed + 163);
+        const trace = (cell > 0.25 && (ry === 4 || ry === 12)) || (cell < 0.75 && rx === 8) || (((cx + cy) & 1) === 0 && Math.abs(rx - ry) <= 1);
+        const vDist = Math.hypot(rx - 8, ry - 8);
+        const pad = vDist >= 1.5 && vDist <= 3.1;
+        t = vDist < 1.5 ? 0.02 : pad ? 0.94 : trace ? 0.58 : 0.08 + (n2 - 0.5) * 0.12;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);

@@ -14,6 +14,14 @@ export interface Canvas2DBurstOptions {
   readonly gravity?: number;
   readonly shape?: 'circle' | 'square' | 'spark';
   readonly seed?: number;
+  readonly densityScale?: number;
+}
+
+export interface Canvas2DFxOptions {
+  readonly maxParticles?: number;
+  readonly maxPopups?: number;
+  readonly maxRings?: number;
+  readonly densityScale?: number;
 }
 
 export interface Canvas2DRingOptions {
@@ -39,6 +47,8 @@ export interface Canvas2DFx {
   step(dtSec: number): void;
   render(ctx: CanvasRenderingContext2D): void;
   clear(): void;
+  setDensityScale(scale: number): void;
+  readonly densityScale: number;
   readonly activeParticles: number;
   readonly activeRings: number;
   readonly activePopups: number;
@@ -83,7 +93,29 @@ interface PopupSlot {
   strokeColor: string;
 }
 
-export function createCanvas2DFx(maxParticles = 256, maxPopups = 48, maxRings = 32): Canvas2DFx {
+function clampDensityScale(scale?: number): number {
+  if (typeof scale !== 'number' || !Number.isFinite(scale)) return 1;
+  return Math.max(0.15, Math.min(2.0, scale));
+}
+
+export function createCanvas2DFx(opts?: Canvas2DFxOptions): Canvas2DFx;
+export function createCanvas2DFx(
+  maxParticles?: number,
+  maxPopups?: number,
+  maxRings?: number,
+  opts?: { readonly densityScale?: number },
+): Canvas2DFx;
+export function createCanvas2DFx(
+  maxParticlesOrOpts: number | Canvas2DFxOptions = 256,
+  maxPopupsArg = 48,
+  maxRingsArg = 32,
+  optsArg?: { readonly densityScale?: number },
+): Canvas2DFx {
+  const initOpts = typeof maxParticlesOrOpts === 'object' && maxParticlesOrOpts !== null ? maxParticlesOrOpts : undefined;
+  const maxParticles = Math.max(1, (initOpts?.maxParticles ?? (typeof maxParticlesOrOpts === 'number' ? maxParticlesOrOpts : 256)) | 0);
+  const maxPopups = Math.max(1, (initOpts?.maxPopups ?? maxPopupsArg) | 0);
+  const maxRings = Math.max(1, (initOpts?.maxRings ?? maxRingsArg) | 0);
+  let densityScale = clampDensityScale(initOpts?.densityScale ?? optsArg?.densityScale);
   const particles: ParticleSlot[] = Array.from({ length: maxParticles }, () => ({
     active: false, x: 0, y: 0, vx: 0, vy: 0, size: 4, age: 0, life: 0.4, gravity: 0, color: '#ffffff', shape: 'circle',
   }));
@@ -109,7 +141,10 @@ export function createCanvas2DFx(maxParticles = 256, maxPopups = 48, maxRings = 
   return {
     burst(x, y, opts) {
       if (opts?.seed !== undefined) prng = (opts.seed | 0) || 1;
-      const count = Math.max(1, Math.min(maxParticles, (opts?.count ?? 12) | 0));
+      const baseCount = opts?.count ?? 12;
+      const scale = opts?.densityScale !== undefined ? clampDensityScale(opts.densityScale) : densityScale;
+      const scaledCount = scale === 1 ? baseCount : Math.round(baseCount * scale);
+      const count = Math.max(1, Math.min(maxParticles, scaledCount | 0));
       const speedMin = opts?.speedMin ?? 60;
       const speedMax = opts?.speedMax ?? 190;
       const sizeMin = opts?.sizeMin ?? 3;
@@ -239,6 +274,12 @@ export function createCanvas2DFx(maxParticles = 256, maxPopups = 48, maxRings = 
       for (const p of particles) p.active = false;
       for (const r of rings) r.active = false;
       for (const t of popups) t.active = false;
+    },
+    setDensityScale(scale: number) {
+      densityScale = clampDensityScale(scale);
+    },
+    get densityScale() {
+      return densityScale;
     },
     get activeParticles() {
       let c = 0;

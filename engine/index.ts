@@ -20,47 +20,67 @@ import {
 export * from './core/types.ts';
 export * from './core/art-recipes.ts';
 export {
+  AI_BEHAVIOR_IDS,
   AUDIO_STYLE_IDS,
   COLOR_PALETTE_MOOD_IDS,
+  COMBAT_STYLE_IDS,
   CONTROL_SCHEME_IDS,
   FAIL_STATE_STYLE_IDS,
   HUD_STYLE_IDS,
   LIGHTING_MOOD_IDS,
   META_PROGRESSION_IDS,
   PACING_IDS,
+  SESSION_LENGTH_IDS,
   TONE_IDS,
+  VFX_DENSITY_IDS,
+  getRuntimeAiBehavior,
   getRuntimeAudioStyle,
   getRuntimeColorPaletteMood,
+  getRuntimeCombatStyle,
   getRuntimeControlScheme,
   getRuntimeFailStateStyle,
   getRuntimeLightingMood,
   getRuntimeMetaDefaults,
   getRuntimePacing,
+  getRuntimeSessionLength,
   getRuntimeToneScale,
+  getRuntimeVfxDensity,
+  isAiBehaviorId,
   isAudioStyleId,
   isColorPaletteMoodId,
+  isCombatStyleId,
   isControlSchemeId,
   isFailStateStyleId,
   isHudStyleId,
   isLightingMoodId,
   isMetaProgressionId,
   isPacingId,
+  isSessionLengthId,
   isToneId,
+  isVfxDensityId,
   resolveTelegraphSec,
+  type AiBehaviorId,
   type AudioStyleId,
   type ColorPaletteMoodId,
+  type CombatStyleId,
   type ControlSchemeId,
   type FailStateStyleId,
   type HudStyleId,
   type PacingId,
+  type RuntimeAiBehavior,
   type RuntimeAudioStyle,
   type RuntimeColorPaletteMood,
+  type RuntimeCombatStyle,
   type RuntimeControlScheme,
   type RuntimeFailStateStyle,
   type RuntimeLightingMood,
   type RuntimeMetaDefaults,
   type RuntimePacing,
+  type RuntimeSessionLength,
+  type RuntimeVfxDensity,
+  type SessionLengthId,
   type ToneId,
+  type VfxDensityId,
 } from './core/runtime-recipes.ts';
 
 /** Lean browser-safe alias backed by `runtime-recipes.ts`. */
@@ -124,6 +144,10 @@ export * from './core/fsm.ts';
 export * from './core/tween.ts';
 export * from './core/dialogue.ts';
 export * from './core/turn-queue.ts';
+export * from './core/steering.ts';
+export * from './core/status-effects.ts';
+export * from './core/worldgen.ts';
+export * from './core/director.ts';
 export * from './core/harness-bridge.ts';
 export * from './assets/deferred-stream.ts';
 export * from './assets/asset-loader.ts';

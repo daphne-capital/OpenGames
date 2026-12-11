@@ -271,6 +271,9 @@ test('asset-norm.mjs, pack.mjs & sync-rules.mjs: GLB parser, pure-Node ZIP, and 
   assert.equal(rulesRes.ok, true, rulesRes.errors.join('; '));
   assert.ok(rulesRes.skillsCount >= 6, 'Expected consolidated skills under .agents/skills/');
   assert.equal(fs.existsSync(path.join(ROOT, '.claude', 'skills')), false, '.claude/skills/ must stay consolidated into .agents/skills/');
+  for (const legacy of ['CLAUDE.md', 'GEMINI.md', '.cursor', '.windsurf', '.clinerules', '.github', '.aider.conf.yml']) {
+    assert.equal(fs.existsSync(path.join(ROOT, legacy)), false, `${legacy} must stay consolidated into single-source AGENTS.md`);
+  }
 });
 
 test('sim.mjs: bundles @engine path aliases via esbuild, verifies determinism, and emits 24x12 asciiMinimap', async () => {

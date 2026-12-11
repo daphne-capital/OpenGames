@@ -5,121 +5,88 @@ import test from 'node:test';
 import * as THREE from 'three';
 
 import {
-  ART_STYLE_IDS,
-  ART_STYLE_RECIPES,
-  getArtStyleRecipe,
-  isArtStyleId,
-  resolveArtThemeOverrides,
+  ART_STYLE_IDS, ART_STYLE_RECIPES, getArtStyleRecipe, isArtStyleId, resolveArtThemeOverrides,
 } from './art-recipes.ts';
 import {
-  CAMERA_STYLE_IDS,
-  CAMERA_STYLE_RECIPES,
-  GENRE_IDS,
-  GENRE_RECIPES,
-  PLAY_STYLE_IDS,
-  PLAY_STYLE_RECIPES,
-  VIEWPORT_ORIENTATIONS,
-  isCameraStyleId,
-  isGenreId,
-  isPlayStyleId,
-  isViewportOrientation,
+  CAMERA_STYLE_IDS, CAMERA_STYLE_RECIPES, GENRE_IDS, GENRE_RECIPES,
+  PLAY_STYLE_IDS, PLAY_STYLE_RECIPES, VIEWPORT_ORIENTATIONS,
+  isCameraStyleId, isGenreId, isPlayStyleId, isViewportOrientation,
 } from './genre-catalog.ts';
 import {
-  AUDIO_STYLE_IDS,
-  AUDIO_STYLE_RECIPES,
-  COLOR_PALETTE_MOOD_IDS,
-  COLOR_PALETTE_MOOD_RECIPES,
-  CONTROL_SCHEME_IDS,
-  CONTROL_SCHEME_RECIPES,
-  DIFFICULTY_CURVE_IDS,
-  FAIL_STATE_STYLE_IDS,
-  FAIL_STATE_STYLE_RECIPES,
-  HUD_STYLE_IDS,
-  LIGHTING_MOOD_IDS,
-  LIGHTING_MOOD_RECIPES,
-  LOOP_STYLE_IDS,
-  META_PROGRESSION_IDS,
-  META_PROGRESSION_RECIPES,
-  PACING_IDS,
-  PACING_RECIPES,
-  PHYSICS_MODEL_IDS,
-  PHYSICS_MODEL_RECIPES,
-  PLAYER_MODE_IDS,
-  SETTING_IDS,
-  SETTING_RECIPES,
-  TONE_IDS,
-  TONE_RECIPES,
-  WORLD_GEN_IDS,
-  getColorPaletteMoodRecipe,
-  getControlSchemeRecipe,
-  getFailStateStyleRecipe,
-  getLightingMoodRecipe,
-  getMetaProgressionRecipe,
-  getPacingRecipe,
-  isColorPaletteMoodId,
-  isControlSchemeId,
-  isFailStateStyleId,
-  isLightingMoodId,
-  isMetaProgressionId,
-  isPacingId,
+  AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
+  COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES, COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES,
+  CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES, DIFFICULTY_CURVE_IDS,
+  FAIL_STATE_STYLE_IDS, FAIL_STATE_STYLE_RECIPES, HUD_STYLE_IDS,
+  LIGHTING_MOOD_IDS, LIGHTING_MOOD_RECIPES, LOOP_STYLE_IDS,
+  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, PACING_IDS, PACING_RECIPES,
+  PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS,
+  SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
+  TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS,
+  getAiBehaviorRecipe, getColorPaletteMoodRecipe, getCombatStyleRecipe, getControlSchemeRecipe,
+  getFailStateStyleRecipe, getLightingMoodRecipe, getMetaProgressionRecipe, getPacingRecipe,
+  getSessionLengthRecipe, getVfxDensityRecipe,
+  isAiBehaviorId, isColorPaletteMoodId, isCombatStyleId, isControlSchemeId,
+  isFailStateStyleId, isLightingMoodId, isMetaProgressionId, isPacingId,
+  isSessionLengthId, isVfxDensityId,
 } from './matrix-axes.ts';
 import {
-  getRuntimeAudioStyle,
-  getRuntimeColorPaletteMood,
-  getRuntimeControlScheme,
-  getRuntimeFailStateStyle,
-  getRuntimeLightingMood,
-  getRuntimeMetaDefaults,
-  getRuntimePacing,
-  getRuntimeToneScale,
-  isAudioStyleId,
-  isHudStyleId,
-  isToneId,
-  resolveTelegraphSec,
+  getRuntimeAiBehavior, getRuntimeAudioStyle, getRuntimeColorPaletteMood,
+  getRuntimeCombatStyle, getRuntimeControlScheme, getRuntimeFailStateStyle,
+  getRuntimeLightingMood, getRuntimeMetaDefaults, getRuntimePacing,
+  getRuntimeSessionLength, getRuntimeToneScale, getRuntimeVfxDensity,
+  isAudioStyleId, isHudStyleId, isToneId, resolveTelegraphSec,
 } from './runtime-recipes.ts';
 import { composeGameBlueprint, listMatrixAxes } from './matrix.ts';
 import { getPalette2DForArtStyle } from '../render2d/palettes.ts';
 import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '../render3d/presets3d.ts';
 
-test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match across all 20 axes', () => {
-  assert.equal(ART_STYLE_IDS.length, 50);
-  assert.equal(new Set(ART_STYLE_IDS).size, 50);
-  assert.equal(GENRE_IDS.length, 56);
-  assert.equal(new Set(GENRE_IDS).size, 56);
-  assert.equal(PLAY_STYLE_IDS.length, 24);
-  assert.equal(new Set(PLAY_STYLE_IDS).size, 24);
-  assert.equal(CAMERA_STYLE_IDS.length, 19);
-  assert.equal(new Set(CAMERA_STYLE_IDS).size, 19);
-  assert.equal(SETTING_IDS.length, 30);
-  assert.equal(new Set(SETTING_IDS).size, 30);
-  assert.equal(LOOP_STYLE_IDS.length, 21);
-  assert.equal(new Set(LOOP_STYLE_IDS).size, 21);
-  assert.equal(AUDIO_STYLE_IDS.length, 23);
-  assert.equal(new Set(AUDIO_STYLE_IDS).size, 23);
-  assert.equal(PHYSICS_MODEL_IDS.length, 23);
-  assert.equal(new Set(PHYSICS_MODEL_IDS).size, 23);
-  assert.equal(PLAYER_MODE_IDS.length, 13);
-  assert.equal(new Set(PLAYER_MODE_IDS).size, 13);
-  assert.equal(DIFFICULTY_CURVE_IDS.length, 12);
-  assert.equal(new Set(DIFFICULTY_CURVE_IDS).size, 12);
-  assert.equal(WORLD_GEN_IDS.length, 15);
-  assert.equal(new Set(WORLD_GEN_IDS).size, 15);
-  assert.equal(HUD_STYLE_IDS.length, 19);
-  assert.equal(new Set(HUD_STYLE_IDS).size, 19);
-  assert.equal(TONE_IDS.length, 15);
-  assert.equal(new Set(TONE_IDS).size, 15);
-  assert.equal(LIGHTING_MOOD_IDS.length, 16);
-  assert.equal(new Set(LIGHTING_MOOD_IDS).size, 16);
-  assert.equal(META_PROGRESSION_IDS.length, 13);
-  assert.equal(new Set(META_PROGRESSION_IDS).size, 13);
-  assert.equal(PACING_IDS.length, 10);
-  assert.equal(new Set(PACING_IDS).size, 10);
-  assert.equal(CONTROL_SCHEME_IDS.length, 11);
-  assert.equal(new Set(CONTROL_SCHEME_IDS).size, 11);
-  assert.equal(COLOR_PALETTE_MOOD_IDS.length, 12);
-  assert.equal(new Set(COLOR_PALETTE_MOOD_IDS).size, 12);
-  assert.equal(FAIL_STATE_STYLE_IDS.length, 10);
-  assert.equal(new Set(FAIL_STATE_STYLE_IDS).size, 10);
+test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match across all 24 axes', () => {
+  assert.equal(ART_STYLE_IDS.length, 65);
+  assert.equal(new Set(ART_STYLE_IDS).size, 65);
+  assert.equal(GENRE_IDS.length, 72);
+  assert.equal(new Set(GENRE_IDS).size, 72);
+  assert.equal(PLAY_STYLE_IDS.length, 30);
+  assert.equal(new Set(PLAY_STYLE_IDS).size, 30);
+  assert.equal(CAMERA_STYLE_IDS.length, 24);
+  assert.equal(new Set(CAMERA_STYLE_IDS).size, 24);
+  assert.equal(SETTING_IDS.length, 38);
+  assert.equal(new Set(SETTING_IDS).size, 38);
+  assert.equal(LOOP_STYLE_IDS.length, 26);
+  assert.equal(new Set(LOOP_STYLE_IDS).size, 26);
+  assert.equal(AUDIO_STYLE_IDS.length, 29);
+  assert.equal(new Set(AUDIO_STYLE_IDS).size, 29);
+  assert.equal(PHYSICS_MODEL_IDS.length, 28);
+  assert.equal(new Set(PHYSICS_MODEL_IDS).size, 28);
+  assert.equal(PLAYER_MODE_IDS.length, 16);
+  assert.equal(new Set(PLAYER_MODE_IDS).size, 16);
+  assert.equal(DIFFICULTY_CURVE_IDS.length, 15);
+  assert.equal(new Set(DIFFICULTY_CURVE_IDS).size, 15);
+  assert.equal(WORLD_GEN_IDS.length, 20);
+  assert.equal(new Set(WORLD_GEN_IDS).size, 20);
+  assert.equal(HUD_STYLE_IDS.length, 24);
+  assert.equal(new Set(HUD_STYLE_IDS).size, 24);
+  assert.equal(TONE_IDS.length, 20);
+  assert.equal(new Set(TONE_IDS).size, 20);
+  assert.equal(LIGHTING_MOOD_IDS.length, 20);
+  assert.equal(new Set(LIGHTING_MOOD_IDS).size, 20);
+  assert.equal(META_PROGRESSION_IDS.length, 16);
+  assert.equal(new Set(META_PROGRESSION_IDS).size, 16);
+  assert.equal(PACING_IDS.length, 12);
+  assert.equal(new Set(PACING_IDS).size, 12);
+  assert.equal(CONTROL_SCHEME_IDS.length, 13);
+  assert.equal(new Set(CONTROL_SCHEME_IDS).size, 13);
+  assert.equal(COLOR_PALETTE_MOOD_IDS.length, 15);
+  assert.equal(new Set(COLOR_PALETTE_MOOD_IDS).size, 15);
+  assert.equal(FAIL_STATE_STYLE_IDS.length, 12);
+  assert.equal(new Set(FAIL_STATE_STYLE_IDS).size, 12);
+  assert.equal(COMBAT_STYLE_IDS.length, 11);
+  assert.equal(new Set(COMBAT_STYLE_IDS).size, 11);
+  assert.equal(AI_BEHAVIOR_IDS.length, 11);
+  assert.equal(new Set(AI_BEHAVIOR_IDS).size, 11);
+  assert.equal(VFX_DENSITY_IDS.length, 8);
+  assert.equal(new Set(VFX_DENSITY_IDS).size, 8);
+  assert.equal(SESSION_LENGTH_IDS.length, 8);
+  assert.equal(new Set(SESSION_LENGTH_IDS).size, 8);
   assert.equal(VIEWPORT_ORIENTATIONS.length, 3);
 
   const axes = listMatrixAxes();
@@ -142,6 +109,10 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
   assert.deepEqual(axes.controlSchemes, CONTROL_SCHEME_IDS);
   assert.deepEqual(axes.colorPaletteMoods, COLOR_PALETTE_MOOD_IDS);
   assert.deepEqual(axes.failStateStyles, FAIL_STATE_STYLE_IDS);
+  assert.deepEqual(axes.combatStyles, COMBAT_STYLE_IDS);
+  assert.deepEqual(axes.aiBehaviors, AI_BEHAVIOR_IDS);
+  assert.deepEqual(axes.vfxDensities, VFX_DENSITY_IDS);
+  assert.deepEqual(axes.sessionLengths, SESSION_LENGTH_IDS);
   assert.deepEqual(axes.orientations, VIEWPORT_ORIENTATIONS);
   assert.deepEqual(axes.renderModes, ['2d', '3d', 'canvas2d', 'custom']);
 
@@ -201,13 +172,13 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
 
 test('runtime-recipes.ts maintains strict zero-value-import isolation from heavy matrix catalogs', () => {
   const src = fs.readFileSync(path.join(import.meta.dirname, 'runtime-recipes.ts'), 'utf8');
-  const forbidden = /(?:^|\n)\s*import(?!\s+type\b)[^;\n]*['"]\.\/(?:matrix-axes(?:-ext)?|genre-catalog|matrix|matrix-prompt)\.ts['"]/;
+  const forbidden = /(?:^|\n)\s*import(?!\s+type\b)[^;\n]*['"]\.\/(?:matrix-axes(?:-ext|-adv)?|genre-catalog|matrix|matrix-prompt)\.ts['"]/;
   assert.equal(forbidden.test(src), false, 'runtime-recipes.ts must NOT value-import matrix catalogs');
-  const anyCatalogRef = /['"]\.\/(?:matrix-axes(?:-ext)?|genre-catalog|matrix|matrix-prompt)\.ts['"]/;
+  const anyCatalogRef = /['"]\.\/(?:matrix-axes(?:-ext|-adv)?|genre-catalog|matrix|matrix-prompt)\.ts['"]/;
   assert.equal(anyCatalogRef.test(src), false, 'runtime-recipes.ts should not import heavy catalog modules at all');
 });
 
-test('all 50 art styles enforce studio bloom rubric bounds and fixed surface/terrain/pbr mappings', () => {
+test('all 65 art styles enforce studio bloom rubric bounds and fixed surface/terrain/pbr mappings', () => {
   for (const id of ART_STYLE_IDS) {
     const recipe = ART_STYLE_RECIPES[id];
     assert.ok(recipe.bloomStrength >= 0 && recipe.bloomStrength <= 0.26, `${id} bloomStrength out of bounds: ${recipe.bloomStrength}`);
@@ -237,7 +208,7 @@ test('all 50 art styles enforce studio bloom rubric bounds and fixed surface/ter
   assert.equal(SETTING_RECIPES['steampunk-clockwork'].defaultArtStyle, 'steampunk-brass');
 });
 
-test('runtime-recipes helpers stay in sync with matrix-axes & matrix-axes-ext recipes across Axes 8-20', () => {
+test('runtime-recipes helpers stay in sync with matrix-axes, matrix-axes-ext & matrix-axes-adv across Axes 8-24', () => {
   for (const id of AUDIO_STYLE_IDS) {
     assert.equal(isAudioStyleId(id), true);
     const rt = getRuntimeAudioStyle(id);
@@ -303,6 +274,7 @@ test('runtime-recipes helpers stay in sync with matrix-axes & matrix-axes-ext re
     '#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7',
   ]);
   assert.equal(getRuntimeColorPaletteMood('high-contrast-accessible').highContrast, true);
+  assert.equal(getRuntimeColorPaletteMood('colorblind-deuteranopia-safe').colorblindSafe, true);
 
   for (const id of FAIL_STATE_STYLE_IDS) {
     assert.equal(isFailStateStyleId(id), true);
@@ -311,12 +283,49 @@ test('runtime-recipes helpers stay in sync with matrix-axes & matrix-axes-ext re
     assert.equal(rt.allowRewind, full.allowRewind);
     assert.equal(FAIL_STATE_STYLE_RECIPES[id].id, id);
   }
+  for (const id of COMBAT_STYLE_IDS) {
+    assert.equal(isCombatStyleId(id), true);
+    const rt = getRuntimeCombatStyle(id);
+    const full = getCombatStyleRecipe(id);
+    assert.equal(rt.telegraphFloorSec, full.telegraphFloorSec);
+    assert.ok(rt.telegraphFloorSec >= 0.5);
+    assert.equal(COMBAT_STYLE_RECIPES[id].id, id);
+  }
+  for (const id of AI_BEHAVIOR_IDS) {
+    assert.equal(isAiBehaviorId(id), true);
+    const rt = getRuntimeAiBehavior(id);
+    const full = getAiBehaviorRecipe(id);
+    assert.equal(rt.usesSteering, full.usesSteering);
+    assert.equal(rt.usesDirector, full.usesDirector);
+    assert.equal(AI_BEHAVIOR_RECIPES[id].id, id);
+  }
+  for (const id of VFX_DENSITY_IDS) {
+    assert.equal(isVfxDensityId(id), true);
+    const rt = getRuntimeVfxDensity(id);
+    const full = getVfxDensityRecipe(id);
+    assert.equal(rt.particleScale, full.particleScale);
+    assert.equal(rt.maxParticlesHint, full.maxParticlesHint);
+    assert.equal(VFX_DENSITY_RECIPES[id].id, id);
+  }
+  for (const id of SESSION_LENGTH_IDS) {
+    assert.equal(isSessionLengthId(id), true);
+    const rt = getRuntimeSessionLength(id);
+    const full = getSessionLengthRecipe(id);
+    assert.equal(rt.targetDurationSec, full.targetDurationSec);
+    assert.equal(rt.escalationMultiplier, full.escalationMultiplier);
+    assert.equal(SESSION_LENGTH_RECIPES[id].id, id);
+  }
+
   assert.equal(isLightingMoodId('nope'), false);
   assert.equal(isMetaProgressionId('nope'), false);
   assert.equal(isPacingId('nope'), false);
   assert.equal(isControlSchemeId('nope'), false);
   assert.equal(isColorPaletteMoodId('nope'), false);
   assert.equal(isFailStateStyleId('nope'), false);
+  assert.equal(isCombatStyleId('nope'), false);
+  assert.equal(isAiBehaviorId('nope'), false);
+  assert.equal(isVfxDensityId('nope'), false);
+  assert.equal(isSessionLengthId('nope'), false);
 });
 
 test('resolveArtThemeOverrides merges art tokens and explicit overrides without mutating recipes', () => {
@@ -337,7 +346,7 @@ test('applyArtStyle3D mounts themed lighting rig and returns merged Preset3DConf
   assert.ok(scene.getObjectByName(PRESET_RIG_NAME));
 });
 
-test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17-20 wiring', () => {
+test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17-24 auto-primitives', () => {
   const bp = composeGameBlueprint({ genre: 'platformer-metroidvania', art: 'pixel-16bit' });
   assert.equal(bp.genre, 'platformer-metroidvania');
   assert.equal(bp.genreProfile, 'platformer');
@@ -354,6 +363,7 @@ test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17
   assert.equal(bp.pointerLock, false);
   assert.equal(bp.metaProgression, 'ability-gate-keys');
   assert.equal(bp.colorPaletteMood, 'style-native');
+  assert.equal(bp.vfxDensity, 'retro-pixel-burst');
   assert.deepEqual(bp.craftTargets, {
     minFocalPx: 64,
     minDepthLayers: 5,
@@ -368,12 +378,28 @@ test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17
   assert.equal(webgl2.mode, '2d');
   assert.equal(webgl2.templateName, 'starter-2d');
 
-  // Explicit controlScheme overrides touchLayout & inputs
+  // Auto-primitives from Axes 21-24 and expanded WorldGen
+  const survivor = composeGameBlueprint({ genre: 'action-survivor' });
+  assert.equal(survivor.aiBehavior, 'swarm-flocking');
+  assert.ok(survivor.enginePrimitives.includes('flocking2D'));
+  assert.ok(survivor.enginePrimitives.includes('createWaveDirector'));
+
+  const stealth = composeGameBlueprint({ genre: 'horror-stealth' });
+  assert.equal(stealth.aiBehavior, 'stealth-patrol-alert');
+  assert.ok(stealth.enginePrimitives.includes('visionConeCheck2D'));
+
+  const bsp = composeGameBlueprint({ genre: 'topdown-rpg-roguelike', worldGen: 'dungeon-bsp-rooms' });
+  assert.ok(bsp.enginePrimitives.includes('generateBspDungeon'));
+  assert.ok(bsp.enginePrimitives.includes('createStatusEffectManager'));
+
+  const cave = composeGameBlueprint({ genre: 'submarine-sonar-sim' });
+  assert.equal(cave.worldGen, 'cave-cellular-automata');
+  assert.ok(cave.enginePrimitives.includes('generateCellularCave'));
+
   const overriddenControls = composeGameBlueprint({ genre: 'action-survivor', controlScheme: 'one-hand-tap' });
   assert.equal(overriddenControls.controlScheme, 'one-hand-tap');
   assert.equal(overriddenControls.touchLayout, 'tap-only');
 
-  // Rewind-enabled failState adds createHistoryStack primitive
   const sokoban = composeGameBlueprint({ genre: 'sokoban-push-puzzle' });
   assert.equal(sokoban.failStateStyle, 'undo-turn-rewind');
   assert.ok(sokoban.enginePrimitives.includes('createHistoryStack'));
@@ -394,6 +420,7 @@ test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17
   assert.equal(deck.themeOverrides.fg, '#2b2016');
   assert.equal(deck.playbook, 'docs/genres/card-deckbuilder.md');
   assert.ok(deck.enginePrimitives.includes('createDeck'));
+  assert.ok(deck.enginePrimitives.includes('createStatusEffectManager'));
 });
 
 test('composeGameBlueprint: dark-gothic 3D FPS, musicMood precedence, and legacy compatibility', () => {
@@ -442,7 +469,7 @@ test('composeGameBlueprint: dark-gothic 3D FPS, musicMood precedence, and legacy
   assert.equal(legacyPreset.craftTargets.pixelArt, true);
 });
 
-test('all 56 genres map to existing playbook files on disk and compose deterministically across 20 axes', () => {
+test('all 72 genres map to existing playbook files on disk and compose deterministically across 24 axes', () => {
   const repoRoot = path.resolve(import.meta.dirname, '..', '..');
   for (const id of GENRE_IDS) {
     const pb = GENRE_RECIPES[id].playbook;
@@ -457,5 +484,9 @@ test('all 56 genres map to existing playbook files on disk and compose determini
     assert.equal(isControlSchemeId(a.controlScheme), true);
     assert.equal(isColorPaletteMoodId(a.colorPaletteMood), true);
     assert.equal(isFailStateStyleId(a.failStateStyle), true);
+    assert.equal(isCombatStyleId(a.combatStyle), true);
+    assert.equal(isAiBehaviorId(a.aiBehavior), true);
+    assert.equal(isVfxDensityId(a.vfxDensity), true);
+    assert.equal(isSessionLengthId(a.sessionLength), true);
   }
 });

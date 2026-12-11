@@ -34,6 +34,11 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'hand-drawn-sketch': { radius: '10px', borderWidth: '2px', borderStyle: 'dashed', shadow: '2px 3px 0 rgba(28, 22, 16, 0.35)', blur: 'none' },
   'glass-frosted-card': { radius: '14px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 8px 24px rgba(15, 23, 42, 0.28)', blur: 'blur(14px)' },
   'retro-lcd-bezel': { radius: '4px', borderWidth: '2px', borderStyle: 'inset', shadow: 'inset 0 2px 6px rgba(15, 56, 15, 0.32)', blur: 'none' },
+  'sonar-scope-dial': { radius: '999px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 0 16px var(--og-glow, rgba(56, 232, 214, 0.35))', blur: 'blur(6px)' },
+  'courtroom-evidence-bar': { radius: '4px', borderWidth: '2px', borderStyle: 'double', shadow: '0 6px 18px rgba(24, 16, 10, 0.44)', blur: 'none' },
+  'potion-shelf-ribbon': { radius: '12px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 6px 18px rgba(38, 22, 14, 0.36)', blur: 'none' },
+  'railroad-timetable': { radius: '3px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 4px 14px rgba(14, 16, 20, 0.48)', blur: 'none' },
+  'brutalist-monolith-bar': { radius: '0px', borderWidth: '3px', borderStyle: 'solid', shadow: '5px 5px 0 rgba(0, 0, 0, 0.78)', blur: 'none' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 

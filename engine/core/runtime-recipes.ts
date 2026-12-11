@@ -1,7 +1,7 @@
 /**
  * Lean Browser-Runtime Matrix Lookup Tables (`runtime-recipes.ts`).
  * Contains ONLY minimal runtime data needed by browser game bundles (audio tuning, tone juice scale,
- * lighting mood deltas, meta progression defaults, Axes 17-20 runtime knobs, and type guards)
+ * lighting mood deltas, meta progression defaults, Axes 17-24 runtime knobs, and type guards)
  * without importing heavy CLI catalogs (`matrix-axes*`, `genre-catalog`, `matrix`, `matrix-prompt`).
  */
 
@@ -19,7 +19,9 @@ export const AUDIO_STYLE_IDS = [
   'dark-ambient', 'orchestral-epic', 'industrial-percussive', 'minimal-foley', 'silent-tactile',
   'jazz-noir', 'baroque-harpsichord', 'folk-acoustic', 'eastern-pentatonic', 'tribal-percussive',
   'chiptune-16bit-fm', 'synthwave-arp', 'cathedral-organ', 'bossa-lounge', 'celtic-tavern',
-  'ambient-space-drone', 'funk-groove-bass', 'custom',
+  'ambient-space-drone', 'funk-groove-bass',
+  'chamber-strings', 'desert-oud-percussion', 'surf-rock-twang', 'glitch-idm-breaks',
+  'vaporwave-slowed', 'sonar-submerged-ping', 'custom',
 ] as const;
 export type AudioStyleId = (typeof AUDIO_STYLE_IDS)[number];
 
@@ -27,54 +29,89 @@ export const HUD_STYLE_IDS = [
   'cockpit-mfd', 'parchment-ribbon', 'minimal-floating', 'arcade-marquee', 'tactical-bezel',
   'pixel-frame', 'storybook-banner', 'diegetic-world', 'typewriter-dossier', 'comic-speech',
   'rpg-spellbook', 'broadcast-scoreboard', 'crt-terminal', 'minimal-floating-pips',
-  'art-deco-marquee', 'hand-drawn-sketch', 'glass-frosted-card', 'retro-lcd-bezel', 'custom',
+  'art-deco-marquee', 'hand-drawn-sketch', 'glass-frosted-card', 'retro-lcd-bezel',
+  'sonar-scope-dial', 'courtroom-evidence-bar', 'potion-shelf-ribbon', 'railroad-timetable',
+  'brutalist-monolith-bar', 'custom',
 ] as const;
 export type HudStyleId = (typeof HUD_STYLE_IDS)[number];
 
 export const TONE_IDS = [
   'heroic-epic', 'cozy-wholesome', 'tense-suspense', 'whimsical-playful', 'gritty-tactical',
   'melancholic-poetic', 'arcade-kinetic', 'satirical-absurd', 'cerebral-clinical', 'campy-pulp',
-  'bittersweet-nostalgic', 'mythic-solemn', 'mischievous-heist', 'surreal-dreamlike', 'custom',
+  'bittersweet-nostalgic', 'mythic-solemn', 'mischievous-heist', 'surreal-dreamlike',
+  'hardboiled-cynical', 'cozy-pastoral-warm', 'frantic-slapstick', 'occult-esoteric',
+  'hopeful-solarpunk', 'custom',
 ] as const;
 export type ToneId = (typeof TONE_IDS)[number];
 
 export const LIGHTING_MOOD_IDS = [
   'golden-hour', 'noir-chiaroscuro', 'overcast-mist', 'neon-night', 'candlelit-warm', 'harsh-desert',
   'abyssal-biolum', 'moonlit-silver', 'storm-electric', 'dawn-pastel', 'studio-flat',
-  'aurora-polar', 'volcanic-ember', 'underwater-caustics', 'eclipse-crimson', 'custom',
+  'aurora-polar', 'volcanic-ember', 'underwater-caustics', 'eclipse-crimson',
+  'foggy-gaslamp', 'neon-rain-wet', 'sunlit-dust-motes', 'biolum-cavern-indigo', 'custom',
 ] as const satisfies readonly LightingMoodId[];
 
 export const META_PROGRESSION_IDS = [
   'score-only', 'star-rating-mastery', 'meta-currency-shop', 'unlock-codex', 'skill-tree-rpg',
   'ability-gate-keys', 'branching-endings', 'prestige-reset', 'daily-streak-calendar',
-  'town-hub-rebuild', 'deck-relic-collection', 'season-ladder-elo', 'custom',
+  'town-hub-rebuild', 'deck-relic-collection', 'season-ladder-elo',
+  'museum-artifact-gallery', 'recipe-grimoire-book', 'fleet-garage-hangar', 'custom',
 ] as const satisfies readonly MetaProgressionId[];
 
 export const PACING_IDS = [
   'zen-meditative', 'contemplative-turn', 'steady-adventure', 'tactical-deliberate', 'brisk-arcade',
-  'frantic-bullethell', 'micro-burst-5sec', 'slow-burn-tension', 'rhythm-locked', 'custom',
+  'frantic-bullethell', 'micro-burst-5sec', 'slow-burn-tension', 'rhythm-locked',
+  'escalating-crescendo', 'turn-timed-blitz', 'custom',
 ] as const;
 export type PacingId = (typeof PACING_IDS)[number];
 
 export const CONTROL_SCHEME_IDS = [
   'universal-hybrid', 'one-hand-tap', 'pointer-drag-drop', 'twin-stick-aim', 'keyboard-precision',
   'mouse-only-tactical', 'typing-keyboard', 'touch-gesture-swipe', 'gamepad-first',
-  'accessibility-one-switch', 'custom',
+  'accessibility-one-switch', 'radial-wheel-menu', 'voice-or-macro-hotkeys', 'custom',
 ] as const;
 export type ControlSchemeId = (typeof CONTROL_SCHEME_IDS)[number];
 
 export const COLOR_PALETTE_MOOD_IDS = [
   'style-native', 'high-contrast-accessible', 'colorblind-okabe-ito', 'warm-sunset-analogous',
   'cool-nordic-triad', 'acid-cyber-complementary', 'sepia-archival', 'pastel-macaron',
-  'monochrome-accent', 'jewel-rich', 'earth-terracotta', 'custom',
+  'monochrome-accent', 'jewel-rich', 'earth-terracotta',
+  'colorblind-deuteranopia-safe', 'cyber-amber-terminal', 'botanical-sage-cream', 'custom',
 ] as const;
 export type ColorPaletteMoodId = (typeof COLOR_PALETTE_MOOD_IDS)[number];
 
 export const FAIL_STATE_STYLE_IDS = [
   'permadeath-run', 'checkpoint-retry', 'lives-arcade', 'hp-respawn-penalty', 'no-fail-cozy',
-  'undo-turn-rewind', 'extraction-lose-loot', 'time-over-score', 'ironman-hardcore', 'custom',
+  'undo-turn-rewind', 'extraction-lose-loot', 'time-over-score', 'ironman-hardcore',
+  'bankruptcy-debt-bailout', 'narrative-branch-consequence', 'custom',
 ] as const;
 export type FailStateStyleId = (typeof FAIL_STATE_STYLE_IDS)[number];
+
+export const COMBAT_STYLE_IDS = [
+  'non-violent-puzzle', 'melee-combo-parry', 'projectile-ranged', 'turn-tactical-grid',
+  'card-synergy-combo', 'stealth-takedown', 'physics-collision-knockback', 'tower-automated',
+  'economy-trade-outbid', 'dodge-graze-survival', 'custom',
+] as const;
+export type CombatStyleId = (typeof COMBAT_STYLE_IDS)[number];
+
+export const AI_BEHAVIOR_IDS = [
+  'pattern-choreographed', 'swarm-flocking', 'tactical-flanking', 'stealth-patrol-alert',
+  'adaptive-director', 'utility-colony-needs', 'card-heuristic-bot', 'racing-spline-rival',
+  'boss-phase-scripted', 'passive-ambient-wildlife', 'custom',
+] as const;
+export type AiBehaviorId = (typeof AI_BEHAVIOR_IDS)[number];
+
+export const VFX_DENSITY_IDS = [
+  'minimal-clean', 'crisp-tactile', 'juicy-arcade', 'cinematic-atmospheric',
+  'retro-pixel-burst', 'ink-calligraphic', 'reduced-accessibility', 'custom',
+] as const;
+export type VfxDensityId = (typeof VFX_DENSITY_IDS)[number];
+
+export const SESSION_LENGTH_IDS = [
+  'micro-2min', 'coffee-break-5min', 'arcade-10min', 'roguelike-25min',
+  'campaign-episodic', 'endless-chill', 'daily-one-shot', 'custom',
+] as const;
+export type SessionLengthId = (typeof SESSION_LENGTH_IDS)[number];
 
 const AUDIO_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(AUDIO_STYLE_IDS);
 const HUD_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(HUD_STYLE_IDS);
@@ -85,6 +122,10 @@ const PACING_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(PACING_IDS);
 const CONTROL_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(CONTROL_SCHEME_IDS);
 const PALETTE_MOOD_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(COLOR_PALETTE_MOOD_IDS);
 const FAIL_STATE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(FAIL_STATE_STYLE_IDS);
+const COMBAT_STYLE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(COMBAT_STYLE_IDS);
+const AI_BEHAVIOR_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(AI_BEHAVIOR_IDS);
+const VFX_DENSITY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(VFX_DENSITY_IDS);
+const SESSION_LENGTH_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(SESSION_LENGTH_IDS);
 
 export function isAudioStyleId(v: string | undefined | null): v is AudioStyleId { return typeof v === 'string' && AUDIO_SET.has(v); }
 export function isHudStyleId(v: string | undefined | null): v is HudStyleId { return typeof v === 'string' && HUD_SET.has(v); }
@@ -95,6 +136,10 @@ export function isPacingId(v: string | undefined | null): v is PacingId { return
 export function isControlSchemeId(v: string | undefined | null): v is ControlSchemeId { return typeof v === 'string' && CONTROL_SET.has(v); }
 export function isColorPaletteMoodId(v: string | undefined | null): v is ColorPaletteMoodId { return typeof v === 'string' && PALETTE_MOOD_SET.has(v); }
 export function isFailStateStyleId(v: string | undefined | null): v is FailStateStyleId { return typeof v === 'string' && FAIL_STATE_SET.has(v); }
+export function isCombatStyleId(v: string | undefined | null): v is CombatStyleId { return typeof v === 'string' && COMBAT_STYLE_SET.has(v); }
+export function isAiBehaviorId(v: string | undefined | null): v is AiBehaviorId { return typeof v === 'string' && AI_BEHAVIOR_SET.has(v); }
+export function isVfxDensityId(v: string | undefined | null): v is VfxDensityId { return typeof v === 'string' && VFX_DENSITY_SET.has(v); }
+export function isSessionLengthId(v: string | undefined | null): v is SessionLengthId { return typeof v === 'string' && SESSION_LENGTH_SET.has(v); }
 
 export interface RuntimeAudioStyle {
   readonly musicMood: MusicMoodId;
@@ -159,6 +204,36 @@ export interface RuntimeFailStateStyle {
   readonly penaltyKind: 'none' | 'score' | 'loot' | 'checkpoint' | 'run-reset' | 'save-wipe';
 }
 
+export interface RuntimeCombatStyle {
+  readonly telegraphFloorSec: number;
+  readonly hitstopMs: number;
+  readonly usesProjectiles: boolean;
+  readonly usesMeleeArc: boolean;
+  readonly nonViolent: boolean;
+}
+
+export interface RuntimeAiBehavior {
+  readonly usesSteering: boolean;
+  readonly usesPathfinding: boolean;
+  readonly usesVisionCone: boolean;
+  readonly usesDirector: boolean;
+  readonly reactionCadenceSec: number;
+}
+
+export interface RuntimeVfxDensity {
+  readonly particleScale: number;
+  readonly flashScale: number;
+  readonly trailScale: number;
+  readonly maxParticlesHint: number;
+}
+
+export interface RuntimeSessionLength {
+  readonly targetDurationSec: number;
+  readonly escalationMultiplier: number;
+  readonly checkpointCadenceSec: number;
+  readonly sessionSummary: string;
+}
+
 export const RUNTIME_AUDIO_STYLES: Readonly<Record<AudioStyleId, RuntimeAudioStyle>> = {
   'arcade-synth': { musicMood: 'arcade-drive', bpm: 132, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['shoot', 'hit', 'explosion', 'coin', 'powerup', 'dash', 'alarm'] },
   'chiptune-8bit': { musicMood: 'cozy-chiptune', bpm: 124, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['jump', 'land', 'coin', 'powerup', 'hit', 'victory', 'gameover'] },
@@ -182,6 +257,12 @@ export const RUNTIME_AUDIO_STYLES: Readonly<Record<AudioStyleId, RuntimeAudioSty
   'celtic-tavern': { musicMood: 'cozy-chiptune', bpm: 114, timbre: 'acoustic-pluck', scaleHz: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33], sfxPalette: ['woodTap', 'coin', 'chime', 'diceRoll', 'footstep', 'victory'] },
   'ambient-space-drone': { musicMood: 'tactical-ambient', bpm: 66, timbre: 'space-pad', scaleHz: [196.0, 220.0, 246.94, 293.66, 329.63, 392.0], sfxPalette: ['chime', 'laser', 'alarm', 'uiHover', 'uiClick', 'powerup'] },
   'funk-groove-bass': { musicMood: 'arcade-drive', bpm: 116, timbre: 'electric-piano', scaleHz: [196.0, 233.08, 261.63, 293.66, 349.23, 392.0], sfxPalette: ['coin', 'dash', 'jump', 'hit', 'powerup', 'victory'] },
+  'chamber-strings': { musicMood: 'tactical-ambient', bpm: 94, timbre: 'bowed-strings', scaleHz: [220.0, 246.94, 261.63, 293.66, 329.63, 392.0], sfxPalette: ['pageTurn', 'chime', 'woodTap', 'footstep', 'victory', 'gameover'] },
+  'desert-oud-percussion': { musicMood: 'arcade-drive', bpm: 112, timbre: 'muted-twang', scaleHz: [220.0, 233.08, 277.18, 293.66, 329.63, 349.23], sfxPalette: ['swordClash', 'hit', 'dash', 'coin', 'chime', 'footstep'] },
+  'surf-rock-twang': { musicMood: 'arcade-drive', bpm: 142, timbre: 'muted-twang', scaleHz: [164.81, 196.0, 220.0, 246.94, 293.66, 329.63], sfxPalette: ['dash', 'jump', 'coin', 'hit', 'splash', 'victory'] },
+  'glitch-idm-breaks': { musicMood: 'synthwave-pulse', bpm: 138, timbre: 'glitch-bitcrush', scaleHz: [220.0, 246.94, 261.63, 311.13, 329.63, 440.0], sfxPalette: ['laser', 'shoot', 'alarm', 'dash', 'uiClick', 'explosion'] },
+  'vaporwave-slowed': { musicMood: 'synthwave-pulse', bpm: 78, timbre: 'space-pad', scaleHz: [196.0, 220.0, 246.94, 293.66, 329.63, 392.0], sfxPalette: ['chime', 'uiHover', 'uiClick', 'coin', 'powerup', 'splash'] },
+  'sonar-submerged-ping': { musicMood: 'tactical-ambient', bpm: 68, timbre: 'sonar-pulse', scaleHz: [146.83, 174.61, 220.0, 261.63, 293.66, 349.23], sfxPalette: ['chime', 'alarm', 'splash', 'hit', 'explosion', 'uiClick'] },
   custom: { musicMood: 'custom', bpm: 110, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0], sfxPalette: ['uiClick', 'chime', 'hit', 'victory', 'gameover'] },
 };
 
@@ -189,7 +270,9 @@ export const RUNTIME_TONE_SCALES: Readonly<Record<ToneId, number>> = {
   'heroic-epic': 1.1, 'cozy-wholesome': 0.72, 'tense-suspense': 0.9, 'whimsical-playful': 1.05,
   'gritty-tactical': 0.95, 'melancholic-poetic': 0.65, 'arcade-kinetic': 1.2, 'satirical-absurd': 1.15,
   'cerebral-clinical': 0.7, 'campy-pulp': 1.18, 'bittersweet-nostalgic': 0.76, 'mythic-solemn': 0.85,
-  'mischievous-heist': 1.08, 'surreal-dreamlike': 0.68, custom: 1.0,
+  'mischievous-heist': 1.08, 'surreal-dreamlike': 0.68,
+  'hardboiled-cynical': 0.86, 'cozy-pastoral-warm': 0.74, 'frantic-slapstick': 1.22,
+  'occult-esoteric': 0.82, 'hopeful-solarpunk': 0.94, custom: 1.0,
 };
 
 export const RUNTIME_LIGHTING_MOODS: Readonly<Record<LightingMoodId, RuntimeLightingMood>> = {
@@ -208,6 +291,10 @@ export const RUNTIME_LIGHTING_MOODS: Readonly<Record<LightingMoodId, RuntimeLigh
   'volcanic-ember': { keyTintHex: 0xff7b3d, keyIntensityScale: 1.18, hemiTintHex: 0x4a1d18, hemiIntensityScale: 0.7, rimTintHex: 0xffc145, rimIntensityScale: 1.45, fogTintHex: 0x2b120e, fogDensityScale: 1.4, vignetteDelta: 0.14, exposureDelta: 0.02, ambient2dHex: 0xff5a1f, ambient2dAlpha: 0.2 },
   'underwater-caustics': { keyTintHex: 0x7ef2ff, keyIntensityScale: 1.05, hemiTintHex: 0x155e75, hemiIntensityScale: 1.0, rimTintHex: 0x38bdf8, rimIntensityScale: 1.3, fogTintHex: 0x0c4a6e, fogDensityScale: 1.35, vignetteDelta: 0.06, exposureDelta: 0.0, ambient2dHex: 0x22d3ee, ambient2dAlpha: 0.18 },
   'eclipse-crimson': { keyTintHex: 0xff4d6d, keyIntensityScale: 0.88, hemiTintHex: 0x2a0f1c, hemiIntensityScale: 0.62, rimTintHex: 0xff9e7d, rimIntensityScale: 1.5, fogTintHex: 0x1a0810, fogDensityScale: 1.38, vignetteDelta: 0.18, exposureDelta: -0.06, ambient2dHex: 0xc9184a, ambient2dAlpha: 0.22 },
+  'foggy-gaslamp': { keyTintHex: 0xffcf77, keyIntensityScale: 0.84, hemiTintHex: 0x3b484f, hemiIntensityScale: 0.72, rimTintHex: 0xffa94d, rimIntensityScale: 1.18, fogTintHex: 0x2a3336, fogDensityScale: 1.65, vignetteDelta: 0.16, exposureDelta: -0.06, ambient2dHex: 0x3a423e, ambient2dAlpha: 0.24 },
+  'neon-rain-wet': { keyTintHex: 0x38e8ff, keyIntensityScale: 1.02, hemiTintHex: 0x1e1b4b, hemiIntensityScale: 0.76, rimTintHex: 0xff2a85, rimIntensityScale: 1.48, fogTintHex: 0x0d1126, fogDensityScale: 1.32, vignetteDelta: 0.12, exposureDelta: 0.0, ambient2dHex: 0x0f1936, ambient2dAlpha: 0.22 },
+  'sunlit-dust-motes': { keyTintHex: 0xffe4a8, keyIntensityScale: 1.1, hemiTintHex: 0xd9c29c, hemiIntensityScale: 1.04, rimTintHex: 0xffd27d, rimIntensityScale: 1.12, fogTintHex: 0xd8c39e, fogDensityScale: 1.12, vignetteDelta: 0.02, exposureDelta: 0.05, ambient2dHex: 0xf7d89c, ambient2dAlpha: 0.14 },
+  'biolum-cavern-indigo': { keyTintHex: 0x64f4d8, keyIntensityScale: 0.9, hemiTintHex: 0x1a1446, hemiIntensityScale: 0.74, rimTintHex: 0xa855f7, rimIntensityScale: 1.42, fogTintHex: 0x0e0a29, fogDensityScale: 1.5, vignetteDelta: 0.15, exposureDelta: -0.04, ambient2dHex: 0x1b1448, ambient2dAlpha: 0.24 },
   custom: { keyTintHex: 0xffffff, keyIntensityScale: 1.0, hemiTintHex: 0xffffff, hemiIntensityScale: 1.0, rimTintHex: 0xffffff, rimIntensityScale: 1.0, fogTintHex: 0xffffff, fogDensityScale: 1.0, vignetteDelta: 0.0, exposureDelta: 0.0, ambient2dHex: 0xffffff, ambient2dAlpha: 0.0 },
 };
 
@@ -224,6 +311,9 @@ export const RUNTIME_META_DEFAULTS: Readonly<Record<MetaProgressionId, RuntimeMe
   'town-hub-rebuild': { persistKeys: ['hubBuildings', 'townTier', 'resources'], hudBadgeFormat: 'TOWN LV {tier}', usesSaveStore: true },
   'deck-relic-collection': { persistKeys: ['unlockedCards', 'unlockedRelics', 'bestAscension'], hudBadgeFormat: 'DECK {cards}/{total}', usesSaveStore: true },
   'season-ladder-elo': { persistKeys: ['eloRating', 'division', 'winStreak'], hudBadgeFormat: '{division} · {elo} ELO', usesSaveStore: true },
+  'museum-artifact-gallery': { persistKeys: ['exhibitedArtifacts', 'wingCompleteness', 'donorTier'], hudBadgeFormat: 'EXHIBITS {count}/{total}', usesSaveStore: true },
+  'recipe-grimoire-book': { persistKeys: ['knownRecipes', 'brewMastery', 'reagentNotes'], hudBadgeFormat: 'GRIMOIRE {count}/{total}', usesSaveStore: true },
+  'fleet-garage-hangar': { persistKeys: ['unlockedVehicles', 'chassisUpgrades', 'activeLoadout'], hudBadgeFormat: 'HANGAR {count}/{total}', usesSaveStore: true },
   custom: { persistKeys: ['progress'], hudBadgeFormat: 'RANK {rank}', usesSaveStore: false },
 };
 
@@ -237,6 +327,8 @@ export const RUNTIME_PACING: Readonly<Record<PacingId, RuntimePacing>> = {
   'micro-burst-5sec': { telegraphScale: 0.85, waveCadenceSec: 5, sessionMinTarget: 3, hitstopScale: 1.25, pauseFriendly: false },
   'slow-burn-tension': { telegraphScale: 1.2, waveCadenceSec: 40, sessionMinTarget: 9, hitstopScale: 0.8, pauseFriendly: true },
   'rhythm-locked': { telegraphScale: 0.95, waveCadenceSec: 16, sessionMinTarget: 4, hitstopScale: 1.1, pauseFriendly: false },
+  'escalating-crescendo': { telegraphScale: 0.95, waveCadenceSec: 20, sessionMinTarget: 7, hitstopScale: 1.05, pauseFriendly: false },
+  'turn-timed-blitz': { telegraphScale: 0.92, waveCadenceSec: 15, sessionMinTarget: 6, hitstopScale: 0.9, pauseFriendly: true },
   custom: { telegraphScale: 1.0, waveCadenceSec: 25, sessionMinTarget: 6, hitstopScale: 1.0, pauseFriendly: true },
 };
 
@@ -251,6 +343,8 @@ export const RUNTIME_CONTROL_SCHEMES: Readonly<Record<ControlSchemeId, RuntimeCo
   'touch-gesture-swipe': { primaryDevices: ['touch', 'mouse', 'keyboard'], touchLayout: 'tap-only', oneHanded: true, requiresPointer: true, requiresKeyboard: false },
   'gamepad-first': { primaryDevices: ['gamepad', 'keyboard', 'touch'], touchLayout: 'stick-buttons', oneHanded: false, requiresPointer: false, requiresKeyboard: false },
   'accessibility-one-switch': { primaryDevices: ['keyboard', 'mouse', 'touch', 'gamepad'], touchLayout: 'tap-only', oneHanded: true, requiresPointer: false, requiresKeyboard: false },
+  'radial-wheel-menu': { primaryDevices: ['gamepad', 'mouse', 'keyboard', 'touch'], touchLayout: 'stick-buttons', oneHanded: false, requiresPointer: false, requiresKeyboard: false },
+  'voice-or-macro-hotkeys': { primaryDevices: ['keyboard', 'mouse'], touchLayout: 'none', oneHanded: false, requiresPointer: false, requiresKeyboard: true },
   custom: { primaryDevices: ['keyboard', 'mouse', 'gamepad', 'touch'], touchLayout: 'stick-buttons', oneHanded: false, requiresPointer: false, requiresKeyboard: false },
 };
 
@@ -266,6 +360,9 @@ export const RUNTIME_COLOR_PALETTE_MOODS: Readonly<Record<ColorPaletteMoodId, Ru
   'monochrome-accent': { passthrough: false, highContrast: true, colorblindSafe: true, swatchesHex: ['#111317', '#2B303A', '#94A3B8', '#F8FAFC', '#EF4444'], accentHex: '#EF4444', dangerHex: '#EF4444', safeHex: '#F8FAFC' },
   'jewel-rich': { passthrough: false, highContrast: false, colorblindSafe: false, swatchesHex: ['#141124', '#1E40AF', '#047857', '#B91C1C', '#D97706'], accentHex: '#D97706', dangerHex: '#B91C1C', safeHex: '#047857' },
   'earth-terracotta': { passthrough: false, highContrast: false, colorblindSafe: true, swatchesHex: ['#F4EDE1', '#C86D4A', '#8C4A32', '#5C6E4E', '#3A2E28'], accentHex: '#C86D4A', dangerHex: '#A63A2B', safeHex: '#5C6E4E' },
+  'colorblind-deuteranopia-safe': { passthrough: false, highContrast: true, colorblindSafe: true, swatchesHex: ['#0F172A', '#2563EB', '#F59E0B', '#38BDF8', '#F8FAFC', '#C026D3'], accentHex: '#2563EB', dangerHex: '#F59E0B', safeHex: '#38BDF8' },
+  'cyber-amber-terminal': { passthrough: false, highContrast: true, colorblindSafe: true, swatchesHex: ['#0C0904', '#241808', '#B4690E', '#FFB000', '#FFE082'], accentHex: '#FFB000', dangerHex: '#FF5722', safeHex: '#FFE082' },
+  'botanical-sage-cream': { passthrough: false, highContrast: false, colorblindSafe: true, swatchesHex: ['#F6F3EA', '#D8DEC8', '#6B8F71', '#3E5C48', '#B86B4B'], accentHex: '#6B8F71', dangerHex: '#B86B4B', safeHex: '#3E5C48' },
   custom: { passthrough: true, highContrast: false, colorblindSafe: false, swatchesHex: [], accentHex: '', dangerHex: '', safeHex: '' },
 };
 
@@ -279,7 +376,59 @@ export const RUNTIME_FAIL_STATE_STYLES: Readonly<Record<FailStateStyleId, Runtim
   'extraction-lose-loot': { canGameOver: true, allowRewind: false, resetsRun: true, defaultLives: 1, penaltyKind: 'loot' },
   'time-over-score': { canGameOver: true, allowRewind: false, resetsRun: true, defaultLives: 1, penaltyKind: 'score' },
   'ironman-hardcore': { canGameOver: true, allowRewind: false, resetsRun: true, defaultLives: 1, penaltyKind: 'save-wipe' },
+  'bankruptcy-debt-bailout': { canGameOver: true, allowRewind: false, resetsRun: false, defaultLives: 0, penaltyKind: 'score' },
+  'narrative-branch-consequence': { canGameOver: false, allowRewind: false, resetsRun: false, defaultLives: 0, penaltyKind: 'checkpoint' },
   custom: { canGameOver: true, allowRewind: false, resetsRun: false, defaultLives: 3, penaltyKind: 'checkpoint' },
+};
+
+export const RUNTIME_COMBAT_STYLES: Readonly<Record<CombatStyleId, RuntimeCombatStyle>> = {
+  'non-violent-puzzle': { telegraphFloorSec: 0.75, hitstopMs: 0, usesProjectiles: false, usesMeleeArc: false, nonViolent: true },
+  'melee-combo-parry': { telegraphFloorSec: 0.55, hitstopMs: 55, usesProjectiles: false, usesMeleeArc: true, nonViolent: false },
+  'projectile-ranged': { telegraphFloorSec: 0.55, hitstopMs: 28, usesProjectiles: true, usesMeleeArc: false, nonViolent: false },
+  'turn-tactical-grid': { telegraphFloorSec: 0.7, hitstopMs: 36, usesProjectiles: true, usesMeleeArc: true, nonViolent: false },
+  'card-synergy-combo': { telegraphFloorSec: 0.7, hitstopMs: 32, usesProjectiles: false, usesMeleeArc: false, nonViolent: false },
+  'stealth-takedown': { telegraphFloorSec: 0.65, hitstopMs: 42, usesProjectiles: false, usesMeleeArc: true, nonViolent: false },
+  'physics-collision-knockback': { telegraphFloorSec: 0.58, hitstopMs: 48, usesProjectiles: false, usesMeleeArc: false, nonViolent: false },
+  'tower-automated': { telegraphFloorSec: 0.6, hitstopMs: 16, usesProjectiles: true, usesMeleeArc: false, nonViolent: false },
+  'economy-trade-outbid': { telegraphFloorSec: 0.75, hitstopMs: 0, usesProjectiles: false, usesMeleeArc: false, nonViolent: true },
+  'dodge-graze-survival': { telegraphFloorSec: 0.5, hitstopMs: 24, usesProjectiles: true, usesMeleeArc: false, nonViolent: false },
+  custom: { telegraphFloorSec: 0.55, hitstopMs: 30, usesProjectiles: false, usesMeleeArc: false, nonViolent: false },
+};
+
+export const RUNTIME_AI_BEHAVIORS: Readonly<Record<AiBehaviorId, RuntimeAiBehavior>> = {
+  'pattern-choreographed': { usesSteering: false, usesPathfinding: false, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 0.5 },
+  'swarm-flocking': { usesSteering: true, usesPathfinding: false, usesVisionCone: false, usesDirector: true, reactionCadenceSec: 0.25 },
+  'tactical-flanking': { usesSteering: true, usesPathfinding: true, usesVisionCone: true, usesDirector: false, reactionCadenceSec: 0.45 },
+  'stealth-patrol-alert': { usesSteering: false, usesPathfinding: true, usesVisionCone: true, usesDirector: false, reactionCadenceSec: 0.35 },
+  'adaptive-director': { usesSteering: true, usesPathfinding: false, usesVisionCone: false, usesDirector: true, reactionCadenceSec: 0.6 },
+  'utility-colony-needs': { usesSteering: false, usesPathfinding: true, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 0.8 },
+  'card-heuristic-bot': { usesSteering: false, usesPathfinding: false, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 0.75 },
+  'racing-spline-rival': { usesSteering: true, usesPathfinding: false, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 0.2 },
+  'boss-phase-scripted': { usesSteering: false, usesPathfinding: false, usesVisionCone: false, usesDirector: true, reactionCadenceSec: 0.55 },
+  'passive-ambient-wildlife': { usesSteering: true, usesPathfinding: false, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 1.0 },
+  custom: { usesSteering: false, usesPathfinding: false, usesVisionCone: false, usesDirector: false, reactionCadenceSec: 0.5 },
+};
+
+export const RUNTIME_VFX_DENSITIES: Readonly<Record<VfxDensityId, RuntimeVfxDensity>> = {
+  'minimal-clean': { particleScale: 0.45, flashScale: 0.35, trailScale: 0.4, maxParticlesHint: 80 },
+  'crisp-tactile': { particleScale: 0.85, flashScale: 0.7, trailScale: 0.8, maxParticlesHint: 180 },
+  'juicy-arcade': { particleScale: 1.35, flashScale: 1.15, trailScale: 1.3, maxParticlesHint: 360 },
+  'cinematic-atmospheric': { particleScale: 1.15, flashScale: 0.85, trailScale: 1.1, maxParticlesHint: 280 },
+  'retro-pixel-burst': { particleScale: 0.9, flashScale: 0.95, trailScale: 0.75, maxParticlesHint: 160 },
+  'ink-calligraphic': { particleScale: 0.8, flashScale: 0.6, trailScale: 1.2, maxParticlesHint: 180 },
+  'reduced-accessibility': { particleScale: 0.25, flashScale: 0.15, trailScale: 0.2, maxParticlesHint: 40 },
+  custom: { particleScale: 1.0, flashScale: 1.0, trailScale: 1.0, maxParticlesHint: 220 },
+};
+
+export const RUNTIME_SESSION_LENGTHS: Readonly<Record<SessionLengthId, RuntimeSessionLength>> = {
+  'micro-2min': { targetDurationSec: 120, escalationMultiplier: 1.35, checkpointCadenceSec: 30, sessionSummary: 'Rapid 2-minute burst with immediate score payoff' },
+  'coffee-break-5min': { targetDurationSec: 300, escalationMultiplier: 1.15, checkpointCadenceSec: 60, sessionSummary: 'Crisp 5-minute complete arc with clear climax and replay hook' },
+  'arcade-10min': { targetDurationSec: 600, escalationMultiplier: 1.05, checkpointCadenceSec: 90, sessionSummary: 'Classic 10-minute escalating arcade gauntlet with mid-run boss' },
+  'roguelike-25min': { targetDurationSec: 1500, escalationMultiplier: 0.92, checkpointCadenceSec: 180, sessionSummary: 'Multi-act 25-minute buildcrafting run across escalating biomes' },
+  'campaign-episodic': { targetDurationSec: 1800, escalationMultiplier: 0.85, checkpointCadenceSec: 240, sessionSummary: 'Episodic chapter progression with persistent save checkpoints' },
+  'endless-chill': { targetDurationSec: 900, escalationMultiplier: 0.7, checkpointCadenceSec: 300, sessionSummary: 'Open-ended relaxed session paced by player curiosity and goals' },
+  'daily-one-shot': { targetDurationSec: 420, escalationMultiplier: 1.1, checkpointCadenceSec: 90, sessionSummary: 'Single seeded daily attempt ranked cleanly on deterministic parity' },
+  custom: { targetDurationSec: 360, escalationMultiplier: 1.0, checkpointCadenceSec: 90, sessionSummary: 'Custom session cadence documented in DESIGN.md' },
 };
 
 export function getRuntimeAudioStyle(id?: AudioStyleId | string | null): RuntimeAudioStyle {
@@ -309,4 +458,16 @@ export function getRuntimeColorPaletteMood(id?: ColorPaletteMoodId | string | nu
 }
 export function getRuntimeFailStateStyle(id?: FailStateStyleId | string | null): RuntimeFailStateStyle {
   return isFailStateStyleId(id) ? RUNTIME_FAIL_STATE_STYLES[id] : RUNTIME_FAIL_STATE_STYLES.custom;
+}
+export function getRuntimeCombatStyle(id?: CombatStyleId | string | null): RuntimeCombatStyle {
+  return isCombatStyleId(id) ? RUNTIME_COMBAT_STYLES[id] : RUNTIME_COMBAT_STYLES.custom;
+}
+export function getRuntimeAiBehavior(id?: AiBehaviorId | string | null): RuntimeAiBehavior {
+  return isAiBehaviorId(id) ? RUNTIME_AI_BEHAVIORS[id] : RUNTIME_AI_BEHAVIORS.custom;
+}
+export function getRuntimeVfxDensity(id?: VfxDensityId | string | null): RuntimeVfxDensity {
+  return isVfxDensityId(id) ? RUNTIME_VFX_DENSITIES[id] : RUNTIME_VFX_DENSITIES.custom;
+}
+export function getRuntimeSessionLength(id?: SessionLengthId | string | null): RuntimeSessionLength {
+  return isSessionLengthId(id) ? RUNTIME_SESSION_LENGTHS[id] : RUNTIME_SESSION_LENGTHS.custom;
 }

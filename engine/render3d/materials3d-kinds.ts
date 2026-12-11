@@ -35,6 +35,9 @@ export const DEFAULT_PBR_COLORS: Readonly<Record<ArtPbrGroundKind, { readonly ba
   'drafting-grid': { base: 0x134585, accent: 0xeaf4ff },
   'voxel-grid': { base: 0x738c64, accent: 0x4b5c6b },
   'concrete-slabs': { base: 0x8e9399, accent: 0x565b63 },
+  'porcelain-tile': { base: 0xf0f4f8, accent: 0x244e9c },
+  'fresco-plaster': { base: 0xe6d6bc, accent: 0xb06e44 },
+  'circuit-trace': { base: 0x12362a, accent: 0xd8a838 },
 };
 
 /** Evaluates a pure, deterministic per-pixel PBR height/ORM/albedo sample at tileable UV `(u, v)`. */
@@ -329,6 +332,80 @@ export function evaluatePbrSample(kind: ArtPbrGroundKind, u: number, v: number, 
         (0.72 + 0.28 * dimple),
       accentMix: clamp01((1 - joint) * 0.72 + (1 - dimple) * 0.58 + (1 - poreMask) * 0.28),
       bumpStrength: 3.5,
+    };
+  }
+  if (kind === 'porcelain-tile') {
+    const tiles = 4;
+    const col = Math.floor(u * tiles);
+    const row = Math.floor(v * tiles);
+    const su = u * tiles - col;
+    const sv = v * tiles - row;
+    const edge = Math.min(su, 1 - su, sv, 1 - sv);
+    const grout = smoothstep(0.018, 0.072, edge);
+    const dx = su - 0.5;
+    const dy = sv - 0.5;
+    const r = Math.hypot(dx, dy);
+    const petals = ((col + row) & 1) === 0 ? 4 : 8;
+    const petalR = 0.16 + 0.11 * Math.cos(Math.atan2(dy, dx) * petals);
+    const floral = 1 - smoothstep(petalR - 0.03, petalR + 0.02, r);
+    const corner = 1 - smoothstep(0.11, 0.16, Math.hypot(Math.min(su, 1 - su), Math.min(sv, 1 - sv)));
+    const frame = smoothstep(0.068, 0.078, edge) * (1 - smoothstep(0.095, 0.106, edge));
+    const motif = Math.max(floral, corner * 0.88, frame * 0.78);
+    const glaze = fbmTileable2D(u * 12, v * 12, 12, seed + 211, 3);
+    const crackle = smoothstep(0.008, 0.035, Math.abs(fbmTileable2D(u * 18, v * 18, 18, seed + 433, 2) - 0.5));
+    return {
+      h: grout * (0.62 + glaze * 0.2 + motif * 0.14 + crackle * 0.04),
+      ao: clamp01(0.46 + grout * 0.5 * (0.9 + crackle * 0.1)),
+      rough: clamp01(0.84 - grout * 0.68 + (glaze - 0.5) * 0.08 + (1 - crackle) * 0.12),
+      metal: 0.04,
+      shade: 0.72 + grout * (0.28 + (glaze - 0.5) * 0.1),
+      accentMix: clamp01(grout * motif * 0.92),
+      bumpStrength: 3.4,
+    };
+  }
+  if (kind === 'fresco-plaster') {
+    const plaster = fbmTileable2D(u * 5, v * 5, 5, seed + 61, 4);
+    const trowel = valueNoiseTileable2D(u * 12, v * 28, 28, seed + 193);
+    const sand = fbmTileable2D(u * 24, v * 24, 24, seed + 349, 2);
+    const w = worleyTileable2D(u * 9, v * 9, 9, seed + 521);
+    const crack = smoothstep(0.012, 0.065, w.f2 - w.f1);
+    const wash = fbmTileable2D(((u + 0.27) % 1) * 4, ((v + 0.13) % 1) * 4, 4, seed + 709, 3);
+    const h = (plaster * 0.46 + trowel * 0.24 + sand * 0.18) * (0.45 + 0.55 * crack);
+    return {
+      h,
+      ao: clamp01(0.42 + crack * 0.44 + plaster * 0.14),
+      rough: clamp01(0.86 - wash * 0.08 + (1 - crack) * 0.1 + (sand - 0.5) * 0.08),
+      metal: 0.02,
+      shade: (0.76 + plaster * 0.26 + (trowel - 0.5) * 0.12) * (0.68 + 0.32 * crack),
+      accentMix: clamp01(smoothstep(0.38, 0.78, wash) * 0.68 + (1 - crack) * 0.48),
+      bumpStrength: 3.6,
+    };
+  }
+  if (kind === 'circuit-trace') {
+    const cells = 8;
+    const cx = Math.floor(u * cells);
+    const cy = Math.floor(v * cells);
+    const fu = u * cells - cx;
+    const fv = v * cells - cy;
+    const ch = hash2D(cx, cy, seed + 97);
+    const hTrace = ch > 0.22 ? 1 - smoothstep(0.045, 0.095, Math.abs(fv - 0.25)) : 0;
+    const vTrace = ch < 0.78 ? 1 - smoothstep(0.045, 0.095, Math.abs(fu - 0.5)) : 0;
+    const dTrace = ((cx + cy) & 1) === 0 ? 1 - smoothstep(0.045, 0.095, Math.abs(fu - fv)) : 0;
+    const trace = Math.max(hTrace, vTrace, dTrace * 0.9);
+    const vDist = Math.hypot(fu - 0.5, fv - 0.5);
+    const padOuter = 1 - smoothstep(0.14, 0.19, vDist);
+    const drill = 1 - smoothstep(0.055, 0.085, vDist);
+    const goldPad = Math.max(0, padOuter - drill);
+    const weave = fbmTileable2D(u * 24, v * 24, 24, seed + 307, 3);
+    const h = clamp01(0.32 + weave * 0.16 + trace * 0.34 + goldPad * 0.44 - drill * 0.32);
+    return {
+      h,
+      ao: clamp01(0.48 + (1 - drill) * (0.34 + trace * 0.1 + goldPad * 0.08)),
+      rough: clamp01(0.42 - trace * 0.12 - goldPad * 0.22 + drill * 0.36 + (weave - 0.5) * 0.1),
+      metal: clamp01(0.08 + trace * 0.22 + goldPad * 0.84 - drill * 0.08),
+      shade: (0.76 + weave * 0.22 + trace * 0.18 + goldPad * 0.24) * (1 - drill * 0.76),
+      accentMix: clamp01(trace * 0.38 + goldPad * 0.94),
+      bumpStrength: 3.8,
     };
   }
   const cells = worleyTileable2D(u * 10, v * 10, 10, seed + 809);

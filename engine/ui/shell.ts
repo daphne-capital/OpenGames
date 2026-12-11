@@ -59,6 +59,8 @@ const CONTROL_SCHEME_SUMMARIES: Readonly<Record<ControlSchemeId, string>> = {
   'touch-gesture-swipe': 'Swipe / Flick / Mouse Drag',
   'gamepad-first': 'Gamepad Analog + Face Buttons / WASD',
   'accessibility-one-switch': 'Single Switch / Space / Tap',
+  'radial-wheel-menu': 'Hold Tab / RB / Middle Click + Aim / Stick',
+  'voice-or-macro-hotkeys': 'Number Keys 1-9 / Function Macros / Mouse',
   custom: 'WASD / Arrows / Mouse / Touch',
 };
 
@@ -72,6 +74,8 @@ const FAIL_STATE_RECOVERY_HINTS: Readonly<Record<FailStateStyleId, string>> = {
   'extraction-lose-loot': 'Unbanked loot lost — banked stash remains safe for the next run.',
   'time-over-score': 'Clock expired — replay to push your split and medal rank.',
   'ironman-hardcore': 'Hardcore run concluded — begin a new ironman attempt.',
+  'bankruptcy-debt-bailout': 'Treasury depleted — accept a bailout restructuring or start a new ledger.',
+  'narrative-branch-consequence': 'Your choice locked this branch — continue forward or replay to explore another path.',
   custom: '',
 };
 
@@ -165,6 +169,10 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   if (meta.pacing) shellEl.dataset['ogPacing'] = meta.pacing;
   if (meta.controlScheme) shellEl.dataset['ogControls'] = meta.controlScheme;
   if (meta.failStateStyle) shellEl.dataset['ogFailState'] = meta.failStateStyle;
+  if (meta.combatStyle) shellEl.dataset['ogCombat'] = meta.combatStyle;
+  if (meta.aiBehavior) shellEl.dataset['ogAi'] = meta.aiBehavior;
+  if (meta.vfxDensity) shellEl.dataset['ogVfx'] = meta.vfxDensity;
+  if (meta.sessionLength) shellEl.dataset['ogSession'] = meta.sessionLength;
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 

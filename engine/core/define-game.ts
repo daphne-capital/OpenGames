@@ -19,6 +19,7 @@ import {
   getRuntimeControlScheme,
   getRuntimePacing,
   getRuntimeToneScale,
+  getRuntimeVfxDensity,
   type PacingId,
 } from './runtime-recipes.ts';
 import type {
@@ -46,6 +47,8 @@ const PACING_BPM_SCALES: Readonly<Record<PacingId, number>> = {
   'micro-burst-5sec': 1.22,
   'slow-burn-tension': 0.88,
   'rhythm-locked': 1.0,
+  'escalating-crescendo': 1.06,
+  'turn-timed-blitz': 1.1,
   custom: 1.0,
 };
 
@@ -191,13 +194,20 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const events = new EventQueue<TEvent>();
   const recentEventRaw: TEvent[] = [];
   const stuckTracker = new PlayerStuckTracker();
+  const vfxRecipe = cartridge.meta.vfxDensity ? getRuntimeVfxDensity(cartridge.meta.vfxDensity) : null;
+  const vfxReducedMotion = cartridge.meta.vfxDensity === 'reduced-accessibility';
   const initialReducedMotion =
-    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    vfxReducedMotion ||
+    (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
   const toneScale = cartridge.meta.tone ? getRuntimeToneScale(cartridge.meta.tone) : null;
+  const combinedJuiceScale =
+    toneScale !== null || vfxRecipe !== null
+      ? (toneScale ?? 1) * (vfxRecipe !== null ? vfxRecipe.flashScale : 1)
+      : null;
   const juice = createJuice({
     seed,
     reducedMotion: initialReducedMotion,
-    ...(toneScale !== null ? { scale: toneScale } : {}),
+    ...(combinedJuiceScale !== null ? { scale: combinedJuiceScale } : {}),
     ...(pacingRecipe !== null ? { hitstopScale: pacingRecipe.hitstopScale } : {}),
   });
 
@@ -244,6 +254,7 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
     initialMode: mode,
     preset: activePreset,
     quality: flags.quality ?? 'high',
+    ...(vfxReducedMotion ? { reducedMotion: true } : {}),
     hudVisible: flags.hud,
     customHud: Boolean(cartridge.mountHud),
     customScreen: Boolean(cartridge.mountScreen),

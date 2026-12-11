@@ -1,5 +1,5 @@
 /**
- * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (24 styles)
+ * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (30 styles)
  * and select GenreId overrides, split out of `tools/lib/matrix.mjs` for modularity.
  */
 
@@ -120,6 +120,36 @@ const PLAY_COPY = {
     'Account for rebounds, slopes, and moving obstacles before releasing each precision shot.',
     'Chain bank shots and bonus targets to finish every course under par and beat your record.',
   ], [['Pull & Aim', 'Left Click Drag / Touch Drag / Arrows'], ['Launch / Confirm', 'Release / Space / Enter'], ['Reset Shot', 'R / Z']]],
+  'rhythm-lane-tap': [[
+    'Watch incoming beat notes glide down each track and tap matching lanes on the rhythm line.',
+    'Chain precise lane taps, jumps, and slides in sync with the tempo to build fever combos.',
+    'Hold steady rhythm through accelerating sections and beat switches to achieve a top rank.',
+  ], [['Tap Lanes', 'D / F / J / K / Arrow Keys / Tap Lanes'], ['Jump / Fever', 'Space / Enter / Gamepad A']]],
+  'sonar-instrument-panel': [[
+    'Monitor passive hydrophones and helm dials to track submerged contacts without revealing depth.',
+    'Send active sonar pings sparingly to lock bearings while managing ballast, trim, and noise.',
+    'Plot silent firing solutions or slip past enemy patrols to complete every deep-sea mission.',
+  ], [['Helm & Depth', 'WASD / Arrow Keys / Left Stick'], ['Active Sonar Ping', 'Space / Left Click / Gamepad A'], ['Launch / Silent Run', 'E / Shift / Right Click']]],
+  'deck-grid-placement': [[
+    'Drag unit and spell cards from your hand onto tactical grid tiles using available energy.',
+    'Read telegraphed enemy positions to chain knockbacks, terrain hazards, and card synergies.',
+    'Upgrade your deck between encounters and outmaneuver tougher formations across every board.',
+  ], [['Place Card on Grid', 'Left Click Drag / Touch Drag'], ['Inspect / Confirm', 'Space / Enter / Right Click'], ['End Turn', 'E / Tab']]],
+  'grapple-momentum': [[
+    'Latch onto overhead anchors and wallrun surfaces to convert gravity into forward momentum.',
+    'Release your grapple at peak swing velocity and chain slides or air dashes across wide gaps.',
+    'Link smooth traversal lines without losing speed to beat par splits across escalating courses.',
+  ], [['Move / Air Strafe', 'WASD / Arrow Keys / Left Stick'], ['Jump / Wallrun', 'Space / Gamepad A'], ['Grapple / Dash', 'Left Click / Shift / Gamepad RT']]],
+  'alchemy-mixing-drag': [[
+    'Drag herbs, minerals, and catalysts into your mortar or cauldron to brew potent elixirs.',
+    'Balance heat, stirring rhythm, and solvent ratios carefully to hit exact recipe thresholds.',
+    'Bottle finished potions for patrons and unlock rarer transmutations inside your grimoire.',
+  ], [['Drag & Pour Reagent', 'Left Click Drag / Touch Drag'], ['Stir / Heat', 'Space / Hold Click / W/S'], ['Bottle / Reset', 'Enter / R']]],
+  'dialogue-cross-examine': [[
+    'Read every witness statement carefully and inspect your court record for timeline conflicts.',
+    'Press vague testimony for extra details, then present decisive evidence to expose lies.',
+    'Keep your credibility meter intact across rebuttals to reveal the culprit and win the trial.',
+  ], [['Advance / Select', 'Left Click / Tap / Space / Enter'], ['Press Testimony', 'Q / Left Arrow / Gamepad X'], ['Present Evidence', 'E / Tab / Gamepad Y']]],
   custom: [[
     'Interact with the playfield using pointer, keyboard, gamepad, or touch controls.',
     'Follow on-screen cues and telegraphs to build score and advance through each stage.',

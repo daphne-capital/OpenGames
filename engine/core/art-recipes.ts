@@ -1,5 +1,5 @@
 /**
- * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 50 styles).
+ * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 65 styles).
  * Single source of truth for `@engine`, `shell.ts`, `@engine/2d`, `@engine/3d`, and `tools/new-game.mjs`.
  * Pure TypeScript data — zero DOM or Three.js imports.
  */
@@ -18,7 +18,11 @@ export const ART_STYLE_IDS = [
   'mosaic-byzantine', 'steampunk-brass', 'analog-vhs',
   'y2k-liquid-chrome', 'risograph-duotone', 'cel-oceanic', 'tarot-occult', 'paper-theater',
   'brutalist-concrete', 'vector-wireframe', 'gouache-storybook', 'kawaii-sticker', 'frosted-glass',
-  'isometric-pixel', 'custom',
+  'isometric-pixel',
+  'linocut-woodcut', 'pastel-chalk-soft', 'neon-noir-rain', 'porcelain-delft', 'retro-ega-16',
+  'terracotta-fresco', 'hologram-wire', 'alchemy-manuscript',
+  'cassette-futurism', 'solarpunk-ceramic', 'zine-collage', 'pico-micro-pixel', 'nordic-tapestry',
+  'amber-phosphor-crt', 'obsidian-gold-lacquer', 'custom',
 ] as const;
 
 export type ArtStyleId = (typeof ART_STYLE_IDS)[number];
@@ -26,22 +30,22 @@ export type ArtTypographyKind = 'sans' | 'mono' | 'serif' | 'rounded' | 'display
 export type ArtSurfaceKind =
   | 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither'
   | 'halftone' | 'blueprint' | 'chalk' | 'mosaic' | 'woven-felt'
-  | 'concrete' | 'frosted-glass';
+  | 'concrete' | 'frosted-glass' | 'porcelain' | 'fresco' | 'circuit';
 export type ArtTerrain2DKind =
   | 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula'
   | 'wood-planks' | 'water-ripples' | 'snow-ice' | 'paper-grain'
   | 'halftone-paper' | 'blueprint-grid' | 'mosaic-tile' | 'woven-fabric' | 'brass-rivets' | 'dither-matrix'
-  | 'voxel-grid' | 'concrete-slabs';
+  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace';
 export type ArtPbrGroundKind =
   | 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield'
   | 'wood-planks' | 'stone-masonry' | 'snow-ice' | 'volcanic-rock'
   | 'terracotta-clay' | 'ceramic-mosaic' | 'riveted-brass' | 'woven-textile' | 'drafting-grid'
-  | 'voxel-grid' | 'concrete-slabs';
+  | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace';
 export type ArtBackdropPresetId =
   | 'twilight-sky' | 'deep-nebula' | 'parchment-map' | 'forest-canopy' | 'gothic-cathedral'
   | 'synthwave-horizon' | 'abyssal-ocean' | 'watercolor-meadow' | 'art-deco-sunburst'
   | 'sumi-ink-mountains' | 'blueprint-grid' | 'halftone-comic' | 'chalkboard-slate' | 'desert-mosaic'
-  | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean';
+  | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean' | 'neon-rain-alley' | 'foggy-gaslamp' | 'crystalline-cavern';
 export type ArtOutlineStyle =
   | 'none' | 'ink' | 'chalk' | 'stitch' | 'grout' | 'gold' | 'drafting'
   | 'vinyl' | 'neon';
@@ -143,7 +147,9 @@ function defaultBackdropFor(d: CompactArtDef): ArtBackdropPresetId {
   if (d.terrain2dKind === 'paper-grain') return 'parchment-map';
   if (d.terrain2dKind === 'meadow-grass') return 'watercolor-meadow';
   if (d.terrain2dKind === 'voxel-grid') return 'forest-canopy';
-  if (d.terrain2dKind === 'desert-sand' || d.terrain2dKind === 'mosaic-tile') return 'desert-mosaic';
+  if (d.terrain2dKind === 'desert-sand' || d.terrain2dKind === 'mosaic-tile' || d.terrain2dKind === 'fresco-plaster') return 'desert-mosaic';
+  if (d.terrain2dKind === 'porcelain-tile') return 'sunlit-ocean';
+  if (d.terrain2dKind === 'circuit-trace') return 'vector-grid';
   return 'twilight-sky';
 }
 

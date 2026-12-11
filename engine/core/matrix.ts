@@ -1,136 +1,58 @@
 /**
- * Universal 20-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × Pacing × ControlScheme × ColorPaletteMood × FailStateStyle`).
+ * Universal 24-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × CombatStyle × AiBehavior × VfxDensity × SessionLength`).
  * Deterministic blueprint composer shared by `@engine/matrix`, `tools/new-game.mjs`, and game cartridges.
  * Pure TypeScript — zero DOM, Canvas, or Three.js dependencies.
  */
 
 import {
-  ART_STYLE_IDS,
-  ART_STYLE_RECIPES,
-  isArtStyleId,
-  type ArtStyleId,
-  type ArtStyleRecipe,
+  ART_STYLE_IDS, ART_STYLE_RECIPES, isArtStyleId,
+  type ArtStyleId, type ArtStyleRecipe,
 } from './art-recipes.ts';
 import {
-  CAMERA_STYLE_IDS,
-  CAMERA_STYLE_RECIPES,
-  GENRE_IDS,
-  GENRE_RECIPES,
-  PLAY_STYLE_IDS,
-  PLAY_STYLE_RECIPES,
-  VIEWPORT_ORIENTATIONS,
-  isCameraStyleId,
-  isGenreId,
-  isPlayStyleId,
-  isViewportOrientation,
-  type CameraStyleId,
-  type CameraStyleRecipe,
-  type GenreId,
-  type GenreRecipe,
-  type PlayStyleId,
-  type PlayStyleRecipe,
-  type TouchLayoutKind,
-  type ViewportOrientation,
+  CAMERA_STYLE_IDS, CAMERA_STYLE_RECIPES, GENRE_IDS, GENRE_RECIPES,
+  PLAY_STYLE_IDS, PLAY_STYLE_RECIPES, VIEWPORT_ORIENTATIONS,
+  isCameraStyleId, isGenreId, isPlayStyleId, isViewportOrientation,
+  type CameraStyleId, type CameraStyleRecipe, type GenreId, type GenreRecipe,
+  type PlayStyleId, type PlayStyleRecipe, type TouchLayoutKind, type ViewportOrientation,
 } from './genre-catalog.ts';
 import {
-  AUDIO_STYLE_IDS,
-  AUDIO_STYLE_RECIPES,
-  COLOR_PALETTE_MOOD_IDS,
-  COLOR_PALETTE_MOOD_RECIPES,
-  CONTROL_SCHEME_IDS,
-  CONTROL_SCHEME_RECIPES,
-  DIFFICULTY_CURVE_IDS,
-  DIFFICULTY_CURVE_RECIPES,
-  FAIL_STATE_STYLE_IDS,
-  FAIL_STATE_STYLE_RECIPES,
-  HUD_STYLE_IDS,
-  HUD_STYLE_RECIPES,
-  LIGHTING_MOOD_IDS,
-  LIGHTING_MOOD_RECIPES,
-  LOOP_STYLE_IDS,
-  LOOP_STYLE_RECIPES,
-  META_PROGRESSION_IDS,
-  META_PROGRESSION_RECIPES,
-  PACING_IDS,
-  PACING_RECIPES,
-  PHYSICS_MODEL_IDS,
-  PHYSICS_MODEL_RECIPES,
-  PLAYER_MODE_IDS,
-  PLAYER_MODE_RECIPES,
-  SETTING_IDS,
-  SETTING_RECIPES,
-  TONE_IDS,
-  TONE_RECIPES,
-  WORLD_GEN_IDS,
-  WORLD_GEN_RECIPES,
-  inferAudioForArtAndSetting,
-  inferColorPaletteMoodForArtAndSetting,
-  inferControlSchemeForPlay,
-  inferDifficultyForGenreAndLoop,
-  inferFailStateForGenreLoopAndDifficulty,
-  inferHudStyleForArtAndGenre,
-  inferLightingMoodForSettingAndArt,
-  inferLoopForGenre,
-  inferMetaProgressionForGenreAndLoop,
-  inferPacingForGenreAndLoop,
-  inferPhysicsForGenreAndPlay,
-  inferPlayerModeForGenre,
-  inferSettingForGenre,
-  inferToneForSettingAndArt,
-  inferWorldGenForGenreAndLoop,
-  isAudioStyleId,
-  isColorPaletteMoodId,
-  isControlSchemeId,
-  isDifficultyCurveId,
-  isFailStateStyleId,
-  isHudStyleId,
-  isLightingMoodId,
-  isLoopStyleId,
-  isMetaProgressionId,
-  isPacingId,
-  isPhysicsModelId,
-  isPlayerModeId,
-  isSettingId,
-  isToneId,
-  isWorldGenId,
-  type AudioStyleId,
-  type AudioStyleRecipe,
-  type ColorPaletteMoodId,
-  type ColorPaletteMoodRecipe,
-  type ControlSchemeId,
-  type ControlSchemeRecipe,
-  type DifficultyCurveId,
-  type DifficultyCurveRecipe,
-  type FailStateStyleId,
-  type FailStateStyleRecipe,
-  type HudStyleId,
-  type HudStyleRecipe,
-  type LightingMoodRecipe,
-  type LoopStyleId,
-  type LoopStyleRecipe,
-  type MetaProgressionRecipe,
-  type PacingId,
-  type PacingRecipe,
-  type PhysicsModelId,
-  type PhysicsModelRecipe,
-  type PlayerModeId,
-  type PlayerModeRecipe,
-  type SettingId,
-  type SettingRecipe,
-  type ToneId,
-  type ToneRecipe,
-  type WorldGenId,
-  type WorldGenRecipe,
+  AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
+  COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES, COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES,
+  CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES, DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES,
+  FAIL_STATE_STYLE_IDS, FAIL_STATE_STYLE_RECIPES, HUD_STYLE_IDS, HUD_STYLE_RECIPES,
+  LIGHTING_MOOD_IDS, LIGHTING_MOOD_RECIPES, LOOP_STYLE_IDS, LOOP_STYLE_RECIPES,
+  META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, PACING_IDS, PACING_RECIPES,
+  PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
+  SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
+  TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES,
+  WORLD_GEN_IDS, WORLD_GEN_RECIPES,
+  inferAiBehaviorForGenreAndLoop, inferAudioForArtAndSetting,
+  inferColorPaletteMoodForArtAndSetting, inferCombatStyleForGenreAndPlay,
+  inferControlSchemeForPlay, inferDifficultyForGenreAndLoop,
+  inferFailStateForGenreLoopAndDifficulty, inferHudStyleForArtAndGenre,
+  inferLightingMoodForSettingAndArt, inferLoopForGenre,
+  inferMetaProgressionForGenreAndLoop, inferPacingForGenreAndLoop,
+  inferPhysicsForGenreAndPlay, inferPlayerModeForGenre,
+  inferSessionLengthForLoopAndPacing, inferSettingForGenre,
+  inferToneForSettingAndArt, inferVfxDensityForArtAndTone, inferWorldGenForGenreAndLoop,
+  isAiBehaviorId, isAudioStyleId, isColorPaletteMoodId, isCombatStyleId,
+  isControlSchemeId, isDifficultyCurveId, isFailStateStyleId, isHudStyleId,
+  isLightingMoodId, isLoopStyleId, isMetaProgressionId, isPacingId,
+  isPhysicsModelId, isPlayerModeId, isSessionLengthId, isSettingId,
+  isToneId, isVfxDensityId, isWorldGenId,
+  type AiBehaviorId, type AiBehaviorRecipe, type AudioStyleId, type AudioStyleRecipe,
+  type ColorPaletteMoodId, type ColorPaletteMoodRecipe, type CombatStyleId, type CombatStyleRecipe,
+  type ControlSchemeId, type ControlSchemeRecipe, type DifficultyCurveId, type DifficultyCurveRecipe,
+  type FailStateStyleId, type FailStateStyleRecipe, type HudStyleId, type HudStyleRecipe,
+  type LightingMoodRecipe, type LoopStyleId, type LoopStyleRecipe, type MetaProgressionRecipe,
+  type PacingId, type PacingRecipe, type PhysicsModelId, type PhysicsModelRecipe,
+  type PlayerModeId, type PlayerModeRecipe, type SessionLengthId, type SessionLengthRecipe,
+  type SettingId, type SettingRecipe, type ToneId, type ToneRecipe,
+  type VfxDensityId, type VfxDensityRecipe, type WorldGenId, type WorldGenRecipe,
 } from './matrix-axes.ts';
 import type {
-  ActiveDevice,
-  GameRenderMode,
-  GenreProfile,
-  LightingMoodId,
-  MetaProgressionId,
-  MusicMoodId,
-  ShellThemeOverrides,
-  VisualPresetId,
+  ActiveDevice, GameRenderMode, GenreProfile, LightingMoodId,
+  MetaProgressionId, MusicMoodId, ShellThemeOverrides, VisualPresetId,
 } from './types.ts';
 
 export type ScaffoldArchetype = 'action' | 'pointer' | 'blank';
@@ -157,6 +79,10 @@ export interface GameMatrixInput {
   readonly controlScheme?: ControlSchemeId;
   readonly colorPaletteMood?: ColorPaletteMoodId;
   readonly failStateStyle?: FailStateStyleId;
+  readonly combatStyle?: CombatStyleId;
+  readonly aiBehavior?: AiBehaviorId;
+  readonly vfxDensity?: VfxDensityId;
+  readonly sessionLength?: SessionLengthId;
   readonly archetype?: ScaffoldArchetype;
   readonly profile?: GenreProfile;
   readonly preset?: VisualPresetId;
@@ -204,6 +130,10 @@ export interface ComposedGameBlueprint {
   readonly controlScheme: ControlSchemeId;
   readonly colorPaletteMood: ColorPaletteMoodId;
   readonly failStateStyle: FailStateStyleId;
+  readonly combatStyle: CombatStyleId;
+  readonly aiBehavior: AiBehaviorId;
+  readonly vfxDensity: VfxDensityId;
+  readonly sessionLength: SessionLengthId;
   readonly mode: GameRenderMode;
   readonly preset: VisualPresetId;
   readonly musicMood: MusicMoodId;
@@ -241,6 +171,10 @@ export interface ComposedGameBlueprint {
     readonly controlScheme: ControlSchemeRecipe;
     readonly colorPaletteMood: ColorPaletteMoodRecipe;
     readonly failStateStyle: FailStateStyleRecipe;
+    readonly combatStyle: CombatStyleRecipe;
+    readonly aiBehavior: AiBehaviorRecipe;
+    readonly vfxDensity: VfxDensityRecipe;
+    readonly sessionLength: SessionLengthRecipe;
   };
 }
 
@@ -266,6 +200,10 @@ export interface MatrixAxesSummary {
   readonly controlSchemes: readonly ControlSchemeId[];
   readonly colorPaletteMoods: readonly ColorPaletteMoodId[];
   readonly failStateStyles: readonly FailStateStyleId[];
+  readonly combatStyles: readonly CombatStyleId[];
+  readonly aiBehaviors: readonly AiBehaviorId[];
+  readonly vfxDensities: readonly VfxDensityId[];
+  readonly sessionLengths: readonly SessionLengthId[];
   readonly orientations: readonly ViewportOrientation[];
   readonly renderModes: readonly GameRenderMode[];
 }
@@ -278,6 +216,11 @@ const MODE_PRIMITIVES: Readonly<Record<GameRenderMode, readonly string[]>> = {
 };
 
 const RENDER_MODES: readonly GameRenderMode[] = ['2d', '3d', 'canvas2d', 'custom'];
+
+const STATUS_EFFECT_GENRES: ReadonlySet<GenreId> = new Set<GenreId>([
+  'tactical-srpg', 'turn-based-jrpg', 'action-rpg-soulslike', 'topdown-rpg-roguelike',
+  'card-deckbuilder', 'deck-tactics-grid', 'alchemy-potion-craft', 'tower-climb-roguelike',
+]);
 
 function resolveGenreId(input: GameMatrixInput): GenreId {
   if (input.genre && isGenreId(input.genre)) return input.genre;
@@ -431,6 +374,30 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       : inferFailStateForGenreLoopAndDifficulty(genreId, loopId, difficultyId);
   const fs = FAIL_STATE_STYLE_RECIPES[failStateStyleId];
 
+  const combatStyleId: CombatStyleId =
+    input.combatStyle && isCombatStyleId(input.combatStyle)
+      ? input.combatStyle
+      : inferCombatStyleForGenreAndPlay(genreId, playId);
+  const cb = COMBAT_STYLE_RECIPES[combatStyleId];
+
+  const aiBehaviorId: AiBehaviorId =
+    input.aiBehavior && isAiBehaviorId(input.aiBehavior)
+      ? input.aiBehavior
+      : inferAiBehaviorForGenreAndLoop(genreId, loopId);
+  const ai = AI_BEHAVIOR_RECIPES[aiBehaviorId];
+
+  const vfxDensityId: VfxDensityId =
+    input.vfxDensity && isVfxDensityId(input.vfxDensity)
+      ? input.vfxDensity
+      : inferVfxDensityForArtAndTone(artId, toneId);
+  const vf = VFX_DENSITY_RECIPES[vfxDensityId];
+
+  const sessionLengthId: SessionLengthId =
+    input.sessionLength && isSessionLengthId(input.sessionLength)
+      ? input.sessionLength
+      : inferSessionLengthForLoopAndPacing(loopId, pacingId);
+  const sl = SESSION_LENGTH_RECIPES[sessionLengthId];
+
   const genreProfile: GenreProfile = input.profile ?? g.genreProfile;
   const preset: VisualPresetId = input.preset ?? a.basePreset;
   const themeOverrides: ShellThemeOverrides = {
@@ -471,7 +438,9 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     playId !== 'command-queue-program' &&
     playId !== 'typing-text' &&
     playId !== 'idle-incremental' &&
-    playId !== 'narrative-choice';
+    playId !== 'narrative-choice' &&
+    playId !== 'dialogue-cross-examine' &&
+    playId !== 'deck-grid-placement';
 
   const craftTargets: BlueprintCraftTargets = {
     minFocalPx: g.minFocalPx,
@@ -481,6 +450,22 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     pixelArt: a.pixelArt,
   };
 
+  const extraAutoPrimitives: string[] = [];
+  if (l.needsSaveStore || mp.usesSaveStore) extraAutoPrimitives.push('createSaveStore');
+  if (fs.allowRewind) extraAutoPrimitives.push('createHistoryStack');
+  if (aiBehaviorId === 'swarm-flocking') extraAutoPrimitives.push('flocking2D');
+  if (aiBehaviorId === 'stealth-patrol-alert' || aiBehaviorId === 'tactical-flanking' || combatStyleId === 'stealth-takedown') {
+    extraAutoPrimitives.push('visionConeCheck2D');
+  }
+  if (aiBehaviorId === 'adaptive-director' || difficultyId === 'director-intensity-wave' || loopId === 'wave-survival') {
+    extraAutoPrimitives.push('createWaveDirector');
+  }
+  if (STATUS_EFFECT_GENRES.has(genreId) || combatStyleId === 'card-synergy-combo' || combatStyleId === 'turn-tactical-grid') {
+    extraAutoPrimitives.push('createStatusEffectManager');
+  }
+  if (worldGenId === 'dungeon-bsp-rooms') extraAutoPrimitives.push('generateBspDungeon');
+  if (worldGenId === 'cave-cellular-automata') extraAutoPrimitives.push('generateCellularCave');
+
   const enginePrimitives = Array.from(
     new Set<string>([
       ...MODE_PRIMITIVES[mode],
@@ -488,8 +473,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       ...p.extraPrimitives,
       ...ph.primitives,
       ...wg.primitives,
-      ...(l.needsSaveStore || mp.usesSaveStore ? ['createSaveStore'] : []),
-      ...(fs.allowRewind ? ['createHistoryStack'] : []),
+      ...extraAutoPrimitives,
     ]),
   );
 
@@ -527,6 +511,15 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (controlSchemeId === 'typing-keyboard' && orientation === 'portrait') {
     warnings.push('Control scheme "typing-keyboard" paired with "portrait" viewport — physical keyboard typing usually plays best in landscape.');
   }
+  if (vfxDensityId === 'juicy-arcade' && pacingId === 'zen-meditative') {
+    warnings.push('VFX density "juicy-arcade" paired with "zen-meditative" pacing — consider "minimal-clean" or "crisp-tactile" VFX for serene clarity.');
+  }
+  if (combatStyleId === 'non-violent-puzzle' && aiBehaviorId === 'boss-phase-scripted') {
+    warnings.push('Combat style "non-violent-puzzle" paired with "boss-phase-scripted" AI — confirm non-violent boss encounter mechanics.');
+  }
+  if (sessionLengthId === 'micro-2min' && loopId === 'narrative-chapters') {
+    warnings.push('Session length "micro-2min" paired with "narrative-chapters" loop — 2-minute bursts rarely fit multi-chapter story arcs.');
+  }
 
   return {
     genre: genreId,
@@ -550,6 +543,10 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     controlScheme: controlSchemeId,
     colorPaletteMood: colorPaletteMoodId,
     failStateStyle: failStateStyleId,
+    combatStyle: combatStyleId,
+    aiBehavior: aiBehaviorId,
+    vfxDensity: vfxDensityId,
+    sessionLength: sessionLengthId,
     mode,
     preset,
     musicMood,
@@ -587,6 +584,10 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       controlScheme: cs,
       colorPaletteMood: cm,
       failStateStyle: fs,
+      combatStyle: cb,
+      aiBehavior: ai,
+      vfxDensity: vf,
+      sessionLength: sl,
     },
   };
 }
@@ -612,6 +613,10 @@ export function listMatrixAxes(): MatrixAxesSummary {
     controlSchemes: CONTROL_SCHEME_IDS,
     colorPaletteMoods: COLOR_PALETTE_MOOD_IDS,
     failStateStyles: FAIL_STATE_STYLE_IDS,
+    combatStyles: COMBAT_STYLE_IDS,
+    aiBehaviors: AI_BEHAVIOR_IDS,
+    vfxDensities: VFX_DENSITY_IDS,
+    sessionLengths: SESSION_LENGTH_IDS,
     orientations: VIEWPORT_ORIENTATIONS,
     renderModes: RENDER_MODES,
   };

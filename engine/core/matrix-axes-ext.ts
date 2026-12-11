@@ -1,79 +1,43 @@
 /**
- * Extended Orthogonal Game Matrix Axes (Axes 13-20):
- * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 19 styles)
- * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 15 tones)
- * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 16 moods)
- * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 13 metas)
- * - Axis 17: Pacing & Telegraph Rhythm (`PACING_IDS`, 10 pacings)
- * - Axis 18: Control Scheme & Ergonomics (`CONTROL_SCHEME_IDS`, 11 schemes)
- * - Axis 19: Color Palette Mood & Accessibility (`COLOR_PALETTE_MOOD_IDS`, 12 moods)
- * - Axis 20: Fail State & Recovery Style (`FAIL_STATE_STYLE_IDS`, 10 fail states)
+ * Extended Orthogonal Game Matrix Axes (Axes 13-16; Axes 17-24 live in `matrix-axes-adv.ts`):
+ * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 24 styles)
+ * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 20 tones)
+ * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 20 moods)
+ * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 16 metas)
  * Pure TypeScript data — zero DOM, Canvas, or Three.js dependencies.
  */
 
 import type { ArtStyleId } from './art-recipes.ts';
-import type { GenreId, PlayStyleId, ViewportOrientation } from './genre-catalog.ts';
-import type { DifficultyCurveId, LoopStyleId, SettingId } from './matrix-axes.ts';
+import type { GenreId } from './genre-catalog.ts';
+import type { LoopStyleId, SettingId } from './matrix-axes.ts';
 import {
-  COLOR_PALETTE_MOOD_IDS,
-  CONTROL_SCHEME_IDS,
-  FAIL_STATE_STYLE_IDS,
   HUD_STYLE_IDS,
   LIGHTING_MOOD_IDS,
   META_PROGRESSION_IDS,
-  PACING_IDS,
-  RUNTIME_COLOR_PALETTE_MOODS,
-  RUNTIME_CONTROL_SCHEMES,
-  RUNTIME_FAIL_STATE_STYLES,
   RUNTIME_LIGHTING_MOODS,
   RUNTIME_META_DEFAULTS,
-  RUNTIME_PACING,
   RUNTIME_TONE_SCALES,
   TONE_IDS,
-  isColorPaletteMoodId,
-  isControlSchemeId,
-  isFailStateStyleId,
   isHudStyleId,
   isLightingMoodId,
   isMetaProgressionId,
-  isPacingId,
   isToneId,
-  type ColorPaletteMoodId,
-  type ControlSchemeId,
-  type FailStateStyleId,
   type HudStyleId,
-  type PacingId,
-  type RuntimeColorPaletteMood,
-  type RuntimeControlScheme,
-  type RuntimeFailStateStyle,
   type RuntimeLightingMood,
-  type RuntimePacing,
   type ToneId,
 } from './runtime-recipes.ts';
 import type { LightingMoodId, MetaProgressionId } from './types.ts';
 
 export {
-  COLOR_PALETTE_MOOD_IDS,
-  CONTROL_SCHEME_IDS,
-  FAIL_STATE_STYLE_IDS,
   HUD_STYLE_IDS,
   LIGHTING_MOOD_IDS,
   META_PROGRESSION_IDS,
-  PACING_IDS,
   TONE_IDS,
-  isColorPaletteMoodId,
-  isControlSchemeId,
-  isFailStateStyleId,
   isHudStyleId,
   isLightingMoodId,
   isMetaProgressionId,
-  isPacingId,
   isToneId,
-  type ColorPaletteMoodId,
-  type ControlSchemeId,
-  type FailStateStyleId,
   type HudStyleId,
-  type PacingId,
   type ToneId,
 };
 
@@ -105,30 +69,6 @@ export interface MetaProgressionRecipe {
   readonly replayHook: string;
 }
 
-export interface PacingRecipe extends RuntimePacing {
-  readonly id: PacingId;
-  readonly label: string;
-  readonly cadenceNote: string;
-}
-
-export interface ControlSchemeRecipe extends RuntimeControlScheme {
-  readonly id: ControlSchemeId;
-  readonly label: string;
-  readonly ergonomicsNote: string;
-}
-
-export interface ColorPaletteMoodRecipe extends RuntimeColorPaletteMood {
-  readonly id: ColorPaletteMoodId;
-  readonly label: string;
-  readonly harmonyNote: string;
-}
-
-export interface FailStateStyleRecipe extends RuntimeFailStateStyle {
-  readonly id: FailStateStyleId;
-  readonly label: string;
-  readonly recoveryNote: string;
-}
-
 export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
   'cockpit-mfd': { id: 'cockpit-mfd', label: 'Cockpit MFD', layoutCue: 'Corner segmented hull/shield gauges + tabular telemetry strip', borderTreatment: 'Chamfered glass bezel with hairline cyan/amber accents' },
   'parchment-ribbon': { id: 'parchment-ribbon', label: 'Illuminated Parchment Ribbon', layoutCue: 'Top vellum header scrolls + wax-seal action badges', borderTreatment: 'Double-ruled sepia ink borders with serif numerals' },
@@ -148,6 +88,11 @@ export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
   'hand-drawn-sketch': { id: 'hand-drawn-sketch', label: 'Hand-Drawn Sketch Margin', layoutCue: 'Graphite margin tallies, hand-inked heart icons, and paper tape notes', borderTreatment: 'Organic double-sketched ink strokes on textured paper card' },
   'glass-frosted-card': { id: 'glass-frosted-card', label: 'Frosted Glass Cards', layoutCue: 'Floating translucent metric tiles with soft specular top-edge sheen', borderTreatment: '1px luminous rim stroke over subtle frosted backdrop blur' },
   'retro-lcd-bezel': { id: 'retro-lcd-bezel', label: 'Handheld LCD Bezel', layoutCue: 'Dot-matrix segmented status bar with battery/stage indicator LEDs', borderTreatment: 'Recessed matte olive/slate handheld bezel with 4-shade LCD cells' },
+  'sonar-scope-dial': { id: 'sonar-scope-dial', label: 'Sonar Scope Dial', layoutCue: 'Circular sweep bearing ring, depth/pressure gauge, and ping telemetry strip', borderTreatment: 'Phosphor-etched circular reticle bezel with radial degree ticks' },
+  'courtroom-evidence-bar': { id: 'courtroom-evidence-bar', label: 'Courtroom Evidence Bar', layoutCue: 'Bottom testimony ribbon, witness credibility meter, and exhibit drawer', borderTreatment: 'Gilded gavel-framed docket strip with crisp brass tabs' },
+  'potion-shelf-ribbon': { id: 'potion-shelf-ribbon', label: 'Apothecary Potion Shelf', layoutCue: 'Labeled vial rack, cauldron heat gauge, and parchment order slips', borderTreatment: 'Carved oak shelf rail with wax-sealed reagent badges' },
+  'railroad-timetable': { id: 'railroad-timetable', label: 'Railroad Timetable Board', layoutCue: 'Split-flap schedule strip, locomotive budget counter, and route signal lights', borderTreatment: 'Enamel station-board framing with brass rivets and tabular clocks' },
+  'brutalist-monolith-bar': { id: 'brutalist-monolith-bar', label: 'Brutalist Monolith Bar', layoutCue: 'Heavy typographic slabs, razor-sharp telemetry blocks, and high-contrast bars', borderTreatment: 'Zero-radius solid concrete slab borders with stark geometric dividers' },
   custom: { id: 'custom', label: 'Custom World-Themed HUD', layoutCue: 'Bespoke mountHud tailored to the game fiction', borderTreatment: 'Matched to meta.artStyle CSS variables' },
 };
 
@@ -170,6 +115,11 @@ export const TONE_RECIPES: Readonly<Record<ToneId, ToneRecipe>> = {
   'mythic-solemn': makeToneRecipe('mythic-solemn', 'Mythic & Solemn', 'Ceremonial inscriptions, deliberate weight, and stately gravity'),
   'mischievous-heist': makeToneRecipe('mischievous-heist', 'Mischievous Caper', 'Sly jazz-age quips, crisp vault snaps, and playful swagger'),
   'surreal-dreamlike': makeToneRecipe('surreal-dreamlike', 'Surreal & Dreamlike', 'Uncanny hushed whispers, soft transitions, and floating reverie'),
+  'hardboiled-cynical': makeToneRecipe('hardboiled-cynical', 'Hardboiled & Cynical', 'Dry world-weary noir monologues and stark matter-of-fact feedback'),
+  'cozy-pastoral-warm': makeToneRecipe('cozy-pastoral-warm', 'Cozy Pastoral Warmth', 'Sunlit rural hospitality, gentle acoustic flourishes, and unhurried charm'),
+  'frantic-slapstick': makeToneRecipe('frantic-slapstick', 'Frantic Slapstick Chaos', 'Boisterous cartoon chaos, rubbery bounce cues, and escalating comic gags'),
+  'occult-esoteric': makeToneRecipe('occult-esoteric', 'Occult & Esoteric', 'Cryptic alchemical inscriptions, hushed arcane resonance, and mythic awe'),
+  'hopeful-solarpunk': makeToneRecipe('hopeful-solarpunk', 'Hopeful Solarpunk', 'Optimistic craft stewardship, sunlit community wins, and bright tactile chimes'),
   custom: makeToneRecipe('custom', 'Custom Narrative Tone', 'Bespoke voice and feedback pacing defined in DESIGN.md'),
 };
 
@@ -193,6 +143,10 @@ export const LIGHTING_MOOD_RECIPES: Readonly<Record<LightingMoodId, LightingMood
   'volcanic-ember': makeLightingRecipe('volcanic-ember', 'Volcanic Ember Glow'),
   'underwater-caustics': makeLightingRecipe('underwater-caustics', 'Sunlit Reef Caustics'),
   'eclipse-crimson': makeLightingRecipe('eclipse-crimson', 'Crimson Solar Eclipse'),
+  'foggy-gaslamp': makeLightingRecipe('foggy-gaslamp', 'Foggy Gaslamp Alley'),
+  'neon-rain-wet': makeLightingRecipe('neon-rain-wet', 'Wet Neon Rain Reflections'),
+  'sunlit-dust-motes': makeLightingRecipe('sunlit-dust-motes', 'Sunlit Dust Motes'),
+  'biolum-cavern-indigo': makeLightingRecipe('biolum-cavern-indigo', 'Bioluminescent Indigo Cavern'),
   custom: makeLightingRecipe('custom', 'Custom Lighting Mood'),
 };
 
@@ -213,78 +167,10 @@ export const META_PROGRESSION_RECIPES: Readonly<Record<MetaProgressionId, MetaPr
   'town-hub-rebuild': makeMetaRecipe('town-hub-rebuild', 'Town Hub Reconstruction', 'Invest expedition salvage into persistent hub buildings and vendors'),
   'deck-relic-collection': makeMetaRecipe('deck-relic-collection', 'Deck & Relic Collection', 'Unlock synergy cards, relics, and ascension modifiers across runs'),
   'season-ladder-elo': makeMetaRecipe('season-ladder-elo', 'Seasonal Elo Ladder', 'Climb ranked match divisions and track season win streaks vs rivals'),
+  'museum-artifact-gallery': makeMetaRecipe('museum-artifact-gallery', 'Museum Artifact Gallery', 'Curate excavated relics across themed museum wings and rare collections'),
+  'recipe-grimoire-book': makeMetaRecipe('recipe-grimoire-book', 'Alchemy Recipe Grimoire', 'Discover, record, and master reagent combinations in an illustrated tome'),
+  'fleet-garage-hangar': makeMetaRecipe('fleet-garage-hangar', 'Fleet Garage & Hangar', 'Acquire, refit, and customize ships, trains, or chassis between runs'),
   custom: makeMetaRecipe('custom', 'Custom Meta-Progression', 'Bespoke cross-session persistence defined in DESIGN.md'),
-};
-
-function makePacingRecipe(id: PacingId, label: string, cadenceNote: string): PacingRecipe {
-  return { id, label, ...RUNTIME_PACING[id], cadenceNote };
-}
-
-export const PACING_RECIPES: Readonly<Record<PacingId, PacingRecipe>> = {
-  'zen-meditative': makePacingRecipe('zen-meditative', 'Zen Meditative', 'Unhurried flow with generous breathing room and zero panic timers'),
-  'contemplative-turn': makePacingRecipe('contemplative-turn', 'Contemplative Turn-Based', 'Zero real-time clock pressure; rewards deep lookahead and clean moves'),
-  'steady-adventure': makePacingRecipe('steady-adventure', 'Steady Adventure', 'Balanced exploration beats punctuated by fair escalating set-pieces'),
-  'tactical-deliberate': makePacingRecipe('tactical-deliberate', 'Tactical Deliberate', 'Methodical positioning, clear enemy intents, and readable cooldowns'),
-  'brisk-arcade': makePacingRecipe('brisk-arcade', 'Brisk Arcade Tempo', 'Snappy 20-second escalation cadence with crisp combo windows'),
-  'frantic-bullethell': makePacingRecipe('frantic-bullethell', 'Frantic Bullet-Hell', 'Dense telegraphed patterns (>=0.50s floor) with high-octane dodge flow'),
-  'micro-burst-5sec': makePacingRecipe('micro-burst-5sec', '5-Second Micro-Bursts', 'Rapid-fire 5-second microgame swaps with instant visual rules'),
-  'slow-burn-tension': makePacingRecipe('slow-burn-tension', 'Slow-Burn Tension', 'Quiet stalking intervals building into sharp high-stakes encounters'),
-  'rhythm-locked': makePacingRecipe('rhythm-locked', 'Rhythm Beat-Locked', 'All hazards, spawns, and player actions quantized to musical beat grid'),
-  custom: makePacingRecipe('custom', 'Custom Pacing Rhythm', 'Bespoke session cadence defined in DESIGN.md'),
-};
-
-function makeControlSchemeRecipe(id: ControlSchemeId, label: string, ergonomicsNote: string): ControlSchemeRecipe {
-  return { id, label, ...RUNTIME_CONTROL_SCHEMES[id], ergonomicsNote };
-}
-
-export const CONTROL_SCHEME_RECIPES: Readonly<Record<ControlSchemeId, ControlSchemeRecipe>> = {
-  'universal-hybrid': makeControlSchemeRecipe('universal-hybrid', 'Universal KB + Mouse + Gamepad + Touch', 'Seamless automatic switching across all four input devices'),
-  'one-hand-tap': makeControlSchemeRecipe('one-hand-tap', 'One-Hand Tap / Single Action', 'Comfortable portrait thumb-play or spacebar/click one-button timing'),
-  'pointer-drag-drop': makeControlSchemeRecipe('pointer-drag-drop', 'Pointer Drag & Drop', 'Direct tactile dragging, aiming slingshots, or placing tiles/cards'),
-  'twin-stick-aim': makeControlSchemeRecipe('twin-stick-aim', 'Twin-Stick Move & Aim', 'Independent movement and 360-degree aiming via WASD+mouse or dual sticks'),
-  'keyboard-precision': makeControlSchemeRecipe('keyboard-precision', 'Keyboard / D-Pad Precision', 'Crisp buffered digital inputs with coyote time and zero analog drift'),
-  'mouse-only-tactical': makeControlSchemeRecipe('mouse-only-tactical', 'Mouse / Tap Tactical Only', 'Entire game playable cleanly with left/right click or single-finger tap'),
-  'typing-keyboard': makeControlSchemeRecipe('typing-keyboard', 'Physical Keyboard Typing', 'Word-entry combat or parser commands built for landscape keyboards'),
-  'touch-gesture-swipe': makeControlSchemeRecipe('touch-gesture-swipe', 'Touch Gesture & Flick Swipe', 'Directional swipe/flick impulses with mouse-drag desktop parity'),
-  'gamepad-first': makeControlSchemeRecipe('gamepad-first', 'Gamepad-First Analog', 'Tuned for analog sticks, triggers, and face buttons with full KB fallback'),
-  'accessibility-one-switch': makeControlSchemeRecipe('accessibility-one-switch', 'One-Switch Accessible Scan', 'Full game operable via a single switch, tap, or timed scan confirmation'),
-  custom: makeControlSchemeRecipe('custom', 'Custom Control Scheme', 'Bespoke ergonomics documented in DESIGN.md'),
-};
-
-function makeColorPaletteMoodRecipe(id: ColorPaletteMoodId, label: string, harmonyNote: string): ColorPaletteMoodRecipe {
-  return { id, label, ...RUNTIME_COLOR_PALETTE_MOODS[id], harmonyNote };
-}
-
-export const COLOR_PALETTE_MOOD_RECIPES: Readonly<Record<ColorPaletteMoodId, ColorPaletteMoodRecipe>> = {
-  'style-native': makeColorPaletteMoodRecipe('style-native', 'Art-Style Native Palette', 'Preserves the exact palette defined by the chosen ArtStyle recipe'),
-  'high-contrast-accessible': makeColorPaletteMoodRecipe('high-contrast-accessible', 'WCAG High-Contrast Accessible', 'Maximized luminance separation and crisp figure-ground contrast ratios'),
-  'colorblind-okabe-ito': makeColorPaletteMoodRecipe('colorblind-okabe-ito', 'Okabe-Ito Colorblind-Safe', 'Scientifically validated 7-hue Okabe-Ito palette legible across CVD types'),
-  'warm-sunset-analogous': makeColorPaletteMoodRecipe('warm-sunset-analogous', 'Warm Sunset Analogous', 'Cohesive amber, coral, and plum harmony for golden emotional warmth'),
-  'cool-nordic-triad': makeColorPaletteMoodRecipe('cool-nordic-triad', 'Cool Nordic Triad', 'Crisp slate, frost cyan, and muted ochre with calm Nordic readability'),
-  'acid-cyber-complementary': makeColorPaletteMoodRecipe('acid-cyber-complementary', 'Acid Cyber Complementary', 'Electric cyan/magenta/chartreuse split accents over obsidian darks'),
-  'sepia-archival': makeColorPaletteMoodRecipe('sepia-archival', 'Sepia Archival Print', 'Sun-aged vellum, espresso ink, and vermilion stamp focal highlights'),
-  'pastel-macaron': makeColorPaletteMoodRecipe('pastel-macaron', 'Pastel Macaron Confections', 'Soft airy sherbet hues with readable desaturated ink outlines'),
-  'monochrome-accent': makeColorPaletteMoodRecipe('monochrome-accent', 'Monochrome + Single Accent', 'High-contrast grayscale stage punctuated by one unmistakable focal hue'),
-  'jewel-rich': makeColorPaletteMoodRecipe('jewel-rich', 'Rich Jewel Tones', 'Deep sapphire, emerald, ruby, and gilded gold over velvet darks'),
-  'earth-terracotta': makeColorPaletteMoodRecipe('earth-terracotta', 'Earth & Terracotta Clay', 'Grounded sienna, sage, sandstone, and charcoal natural pigments'),
-  custom: makeColorPaletteMoodRecipe('custom', 'Custom Palette Mood', 'Bespoke palette override defined in game art direction'),
-};
-
-function makeFailStateRecipe(id: FailStateStyleId, label: string, recoveryNote: string): FailStateStyleRecipe {
-  return { id, label, ...RUNTIME_FAIL_STATE_STYLES[id], recoveryNote };
-}
-
-export const FAIL_STATE_STYLE_RECIPES: Readonly<Record<FailStateStyleId, FailStateStyleRecipe>> = {
-  'permadeath-run': makeFailStateRecipe('permadeath-run', 'Permadeath Run Reset', 'Defeat ends the run cleanly while keeping meta unlocks and fresh seed'),
-  'checkpoint-retry': makeFailStateRecipe('checkpoint-retry', 'Instant Checkpoint Retry', 'Zero-friction respawn at the last room or split checkpoint'),
-  'lives-arcade': makeFailStateRecipe('lives-arcade', 'Arcade Lives Counter', 'Classic 3-life stock with invulnerability blink and bonus extra lives'),
-  'hp-respawn-penalty': makeFailStateRecipe('hp-respawn-penalty', 'HP Respawn with Penalty', 'Respawn at sanctuary/base at the cost of score streak or recoverable drop'),
-  'no-fail-cozy': makeFailStateRecipe('no-fail-cozy', 'No-Fail Cozy Flow', 'Impossible to softlock or game-over; rewards optimization and discovery'),
-  'undo-turn-rewind': makeFailStateRecipe('undo-turn-rewind', 'Unlimited Undo & Turn Rewind', 'Full move history stack lets players step back or reset boards instantly'),
-  'extraction-lose-loot': makeFailStateRecipe('extraction-lose-loot', 'Extraction Lose Unbanked Loot', 'Dying forfeits unextracted bag loot while preserving banked stash'),
-  'time-over-score': makeFailStateRecipe('time-over-score', 'Time-Over Score Tally', 'Fixed session clock concludes with medal rank and instant replay'),
-  'ironman-hardcore': makeFailStateRecipe('ironman-hardcore', 'Ironman Hardcore Wipe', 'Single unforgiving save slot wiped on defeat for ultimate stakes'),
-  custom: makeFailStateRecipe('custom', 'Custom Fail State', 'Bespoke defeat and retry rules documented in DESIGN.md'),
 };
 
 export function getHudStyleRecipe(hudStyle?: HudStyleId | string | null): HudStyleRecipe {
@@ -299,134 +185,92 @@ export function getLightingMoodRecipe(mood?: LightingMoodId | string | null): Li
 export function getMetaProgressionRecipe(meta?: MetaProgressionId | string | null): MetaProgressionRecipe {
   return isMetaProgressionId(meta) ? META_PROGRESSION_RECIPES[meta] : META_PROGRESSION_RECIPES.custom;
 }
-export function getPacingRecipe(pacing?: PacingId | string | null): PacingRecipe {
-  return isPacingId(pacing) ? PACING_RECIPES[pacing] : PACING_RECIPES.custom;
-}
-export function getControlSchemeRecipe(scheme?: ControlSchemeId | string | null): ControlSchemeRecipe {
-  return isControlSchemeId(scheme) ? CONTROL_SCHEME_RECIPES[scheme] : CONTROL_SCHEME_RECIPES.custom;
-}
-export function getColorPaletteMoodRecipe(mood?: ColorPaletteMoodId | string | null): ColorPaletteMoodRecipe {
-  return isColorPaletteMoodId(mood) ? COLOR_PALETTE_MOOD_RECIPES[mood] : COLOR_PALETTE_MOOD_RECIPES['style-native'];
-}
-export function getFailStateStyleRecipe(style?: FailStateStyleId | string | null): FailStateStyleRecipe {
-  return isFailStateStyleId(style) ? FAIL_STATE_STYLE_RECIPES[style] : FAIL_STATE_STYLE_RECIPES.custom;
-}
 
 export function inferHudStyleForArtAndGenre(art: ArtStyleId, genre: GenreId): HudStyleId {
-  if (art === 'retro-crt' || art === 'analog-vhs' || art === 'blueprint-schematic' || genre === 'typing-combat') return 'crt-terminal';
+  if (genre === 'submarine-sonar-sim') return 'sonar-scope-dial';
+  if (genre === 'courtroom-debate-mystery') return 'courtroom-evidence-bar';
+  if (genre === 'alchemy-potion-craft') return 'potion-shelf-ribbon';
+  if (genre === 'train-railroad-tycoon') return 'railroad-timetable';
+  if (art === 'retro-crt' || art === 'analog-vhs' || art === 'blueprint-schematic' || art === 'amber-phosphor-crt' || art === 'hologram-wire' || genre === 'typing-combat' || genre === 'hacking-netrunner-sim') return 'crt-terminal';
   if (art === 'retro-gb-4shade') return 'retro-lcd-bezel';
-  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'monochrome-1bit' || art === 'isometric-pixel') return 'pixel-frame';
-  if (art === 'art-deco-gilded') return 'art-deco-marquee';
+  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'monochrome-1bit' || art === 'isometric-pixel' || art === 'retro-ega-16' || art === 'pico-micro-pixel') return 'pixel-frame';
+  if (art === 'art-deco-gilded' || art === 'obsidian-gold-lacquer') return 'art-deco-marquee';
   if (art === 'frosted-glass') return 'glass-frosted-card';
-  if (art === 'chalkboard-sketch' || art === 'gouache-storybook' || art === 'paper-theater') return 'hand-drawn-sketch';
+  if (art === 'brutalist-concrete') return 'brutalist-monolith-bar';
+  if (art === 'chalkboard-sketch' || art === 'gouache-storybook' || art === 'paper-theater' || art === 'pastel-chalk-soft' || art === 'zine-collage') return 'hand-drawn-sketch';
   if (art === 'comic-halftone' || art === 'rubberhose-1930s') return 'comic-speech';
   if (genre === 'mystery-detective' || genre === 'escape-room-adventure' || genre === 'hidden-object-seek') return 'typewriter-dossier';
-  if (genre === 'sports-arcade' || genre === 'racing-driving' || genre === 'golf-precision' || genre === 'skate-trick-arcade') return 'broadcast-scoreboard';
-  if (genre === 'turn-based-jrpg' || genre === 'dungeon-crawler-fp' || genre === 'creature-collector') return 'rpg-spellbook';
-  if (art === 'hand-painted-parchment' || art === 'dark-gothic' || art === 'sumi-e-wash' || art === 'tarot-occult') return 'parchment-ribbon';
-  if (art === 'watercolor-storybook' || art === 'cozy-pastel' || art === 'botanical-herbarium' || art === 'embroidered-textile' || art === 'kawaii-sticker') return 'storybook-banner';
-  if (art === 'risograph-duotone' || art === 'cel-oceanic' || genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match') return 'minimal-floating-pips';
-  if (art === 'minimalist-bauhaus' || art === 'noir-monochrome' || art === 'brutalist-concrete') return 'minimal-floating';
-  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter' || genre === 'mech-vehicular-combat') return 'cockpit-mfd';
-  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop' || genre === 'factory-automation' || genre === 'colony-management' || genre === 'shopkeeper-merchant' || genre === 'heist-caper-tactics' || genre === 'naval-maritime-combat') return 'tactical-bezel';
+  if (genre === 'sports-arcade' || genre === 'racing-driving' || genre === 'golf-precision' || genre === 'skate-trick-arcade' || genre === 'sports-management-gm' || genre === 'taxi-delivery-arcade') return 'broadcast-scoreboard';
+  if (genre === 'turn-based-jrpg' || genre === 'dungeon-crawler-fp' || genre === 'creature-collector' || genre === 'monster-ranch-breeder') return 'rpg-spellbook';
+  if (art === 'hand-painted-parchment' || art === 'dark-gothic' || art === 'sumi-e-wash' || art === 'tarot-occult' || art === 'alchemy-manuscript' || art === 'linocut-woodcut' || art === 'nordic-tapestry') return 'parchment-ribbon';
+  if (art === 'watercolor-storybook' || art === 'cozy-pastel' || art === 'botanical-herbarium' || art === 'embroidered-textile' || art === 'kawaii-sticker' || art === 'porcelain-delft' || art === 'solarpunk-ceramic') return 'storybook-banner';
+  if (art === 'risograph-duotone' || art === 'cel-oceanic' || art === 'terracotta-fresco' || genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'music-sandbox-sequencer') return 'minimal-floating-pips';
+  if (art === 'minimalist-bauhaus' || art === 'noir-monochrome') return 'minimal-floating';
+  if (art === 'orbital-hdr' || art === 'sci-fi-industrial' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'cassette-futurism' || art === 'neon-noir-rain' || genre === 'flight-space-sim' || genre === 'fps-tps-shooter' || genre === 'mech-vehicular-combat' || genre === 'space-trading-freelancer') return 'cockpit-mfd';
+  if (genre === 'tower-defense' || genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'board-tabletop' || genre === 'factory-automation' || genre === 'colony-management' || genre === 'shopkeeper-merchant' || genre === 'heist-caper-tactics' || genre === 'naval-maritime-combat' || genre === 'deck-tactics-grid' || genre === 'archeology-excavation' || genre === 'physics-bridge-builder') return 'tactical-bezel';
   if (genre === 'custom') return 'custom';
   return 'arcade-marquee';
 }
 
 export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): ToneId {
-  if (setting === 'horror-eldritch' || setting === 'dark-medieval' || setting === 'noir-detective-1940s' || art === 'dark-gothic' || art === 'noir-monochrome' || art === 'analog-vhs' || art === 'tarot-occult') return 'tense-suspense';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile') return 'cozy-wholesome';
+  if (art === 'neon-noir-rain') return 'hardboiled-cynical';
+  if (art === 'alchemy-manuscript') return 'occult-esoteric';
+  if (art === 'solarpunk-ceramic') return 'hopeful-solarpunk';
+  if (setting === 'victorian-london-fog' || setting === 'haunted-mansion-estate' || setting === 'horror-eldritch' || setting === 'dark-medieval' || setting === 'noir-detective-1940s' || art === 'dark-gothic' || art === 'noir-monochrome' || art === 'analog-vhs' || art === 'tarot-occult' || art === 'linocut-woodcut') return 'tense-suspense';
+  if (setting === 'cozy-train-express') return 'cozy-pastoral-warm';
+  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile' || art === 'pastel-chalk-soft' || art === 'porcelain-delft') return 'cozy-wholesome';
   if (setting === 'dreamcore-surreal') return 'surreal-dreamlike';
-  if (setting === 'suburban-1990s-nostalgia' || art === 'risograph-duotone' || art === 'paper-theater') return 'bittersweet-nostalgic';
-  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-egypt-desert') return 'mythic-solemn';
-  if (setting === 'post-apocalyptic' || setting === 'biopunk-organic' || art === 'tactical-clean' || art === 'sci-fi-industrial' || art === 'brutalist-concrete') return 'gritty-tactical';
-  if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus' || art === 'frosted-glass' || art === 'vector-wireframe') return 'cerebral-clinical';
-  if (art === 'comic-halftone' || art === 'rubberhose-1930s') return 'campy-pulp';
-  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || art === 'ink-cel-manga' || art === 'cel-oceanic') return 'heroic-epic';
-  if (setting === 'underwater-abyss' || setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || art === 'sumi-e-wash') return 'melancholic-poetic';
-  if (setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky' || art === 'gouache-storybook' || art === 'kawaii-sticker') return 'whimsical-playful';
+  if (setting === 'suburban-1990s-nostalgia' || setting === 'retro-1970s-space-age' || art === 'risograph-duotone' || art === 'paper-theater' || art === 'cassette-futurism') return 'bittersweet-nostalgic';
+  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-egypt-desert' || setting === 'aztec-mesoamerican' || setting === 'volcanic-forge-citadel' || art === 'terracotta-fresco' || art === 'nordic-tapestry' || art === 'obsidian-gold-lacquer') return 'mythic-solemn';
+  if (setting === 'post-apocalyptic' || setting === 'biopunk-organic' || art === 'tactical-clean' || art === 'sci-fi-industrial' || art === 'brutalist-concrete' || art === 'amber-phosphor-crt') return 'gritty-tactical';
+  if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus' || art === 'frosted-glass' || art === 'vector-wireframe' || art === 'hologram-wire') return 'cerebral-clinical';
+  if (art === 'comic-halftone' || art === 'rubberhose-1930s' || art === 'zine-collage') return 'campy-pulp';
+  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || setting === 'arabian-desert-bazaar' || art === 'ink-cel-manga' || art === 'cel-oceanic') return 'heroic-epic';
+  if (setting === 'underwater-abyss' || setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || setting === 'deep-cave-crystalline' || art === 'sumi-e-wash') return 'melancholic-poetic';
+  if (setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky' || art === 'gouache-storybook' || art === 'kawaii-sticker' || art === 'pico-micro-pixel') return 'whimsical-playful';
   if (setting === 'custom' && art === 'custom') return 'custom';
   return 'arcade-kinetic';
 }
 
 export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtStyleId): LightingMoodId {
+  if (setting === 'victorian-london-fog') return 'foggy-gaslamp';
+  if (art === 'neon-noir-rain') return 'neon-rain-wet';
+  if (setting === 'deep-cave-crystalline') return 'biolum-cavern-indigo';
+  if (art === 'alchemy-manuscript' || art === 'terracotta-fresco' || setting === 'cozy-train-express') return 'sunlit-dust-motes';
   if (art === 'bioluminescent-abyss' || setting === 'underwater-abyss' || setting === 'biopunk-organic') return 'abyssal-biolum';
   if (art === 'cel-oceanic') return 'underwater-caustics';
-  if (art === 'tarot-occult') return 'eclipse-crimson';
-  if (setting === 'prehistoric-primal') return 'volcanic-ember';
-  if (setting === 'arctic-expedition' || setting === 'alpine-mountain-peak') return 'aurora-polar';
-  if (art === 'noir-monochrome' || art === 'monochrome-1bit' || setting === 'noir-detective-1940s') return 'noir-chiaroscuro';
-  if (art === 'neon-cyber' || art === 'synthwave-vapor' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || setting === 'cyberpunk-metro') return 'neon-night';
+  if (art === 'tarot-occult' || art === 'obsidian-gold-lacquer') return 'eclipse-crimson';
+  if (setting === 'prehistoric-primal' || setting === 'volcanic-forge-citadel') return 'volcanic-ember';
+  if (setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || art === 'nordic-tapestry') return 'aurora-polar';
+  if (art === 'noir-monochrome' || art === 'monochrome-1bit' || art === 'linocut-woodcut' || setting === 'noir-detective-1940s' || setting === 'haunted-mansion-estate') return 'noir-chiaroscuro';
+  if (art === 'neon-cyber' || art === 'synthwave-vapor' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'hologram-wire' || art === 'amber-phosphor-crt' || setting === 'cyberpunk-metro') return 'neon-night';
   if (art === 'dark-gothic' || art === 'steampunk-brass' || setting === 'dark-medieval') return 'candlelit-warm';
-  if (art === 'minimalist-bauhaus' || art === 'blueprint-schematic' || art === 'chalkboard-sketch') return 'studio-flat';
-  if (setting === 'western-frontier' || setting === 'post-apocalyptic' || setting === 'ancient-egypt-desert' || art === 'mosaic-byzantine') return 'harsh-desert';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'kawaii-sticker' || art === 'frosted-glass') return 'dawn-pastel';
+  if (art === 'minimalist-bauhaus' || art === 'blueprint-schematic' || art === 'chalkboard-sketch' || art === 'porcelain-delft' || art === 'zine-collage') return 'studio-flat';
+  if (setting === 'western-frontier' || setting === 'post-apocalyptic' || setting === 'ancient-egypt-desert' || setting === 'arabian-desert-bazaar' || setting === 'aztec-mesoamerican' || art === 'mosaic-byzantine') return 'harsh-desert';
+  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || art === 'cozy-pastel' || art === 'kawaii-sticker' || art === 'frosted-glass' || art === 'pastel-chalk-soft' || art === 'solarpunk-ceramic') return 'dawn-pastel';
   if (setting === 'horror-eldritch' || art === 'sumi-e-wash' || art === 'brutalist-concrete' || art === 'risograph-duotone') return 'overcast-mist';
-  if (setting === 'sci-fi-space' || art === 'orbital-hdr') return 'moonlit-silver';
+  if (setting === 'sci-fi-space' || setting === 'retro-1970s-space-age' || art === 'orbital-hdr' || art === 'cassette-futurism') return 'moonlit-silver';
   if (setting === 'high-fantasy' || setting === 'pirate-maritime' || setting === 'floating-sky-islands' || setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'suburban-1990s-nostalgia' || setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'gouache-storybook' || art === 'paper-theater') return 'golden-hour';
   if (setting === 'custom' && art === 'custom') return 'custom';
   return 'golden-hour';
 }
 
 export function inferMetaProgressionForGenreAndLoop(genre: GenreId, loop: LoopStyleId): MetaProgressionId {
+  if (genre === 'archeology-excavation') return 'museum-artifact-gallery';
+  if (genre === 'alchemy-potion-craft') return 'recipe-grimoire-book';
+  if (genre === 'train-railroad-tycoon' || genre === 'space-trading-freelancer' || genre === 'submarine-sonar-sim' || genre === 'taxi-delivery-arcade') return 'fleet-garage-hangar';
   if (loop === 'idle-prestige' || genre === 'tycoon-idle') return 'prestige-reset';
   if (loop === 'daily-challenge' || genre === 'word-trivia') return 'daily-streak-calendar';
-  if (genre === 'card-deckbuilder' || genre === 'casino-dice-roguelike') return 'deck-relic-collection';
+  if (genre === 'card-deckbuilder' || genre === 'casino-dice-roguelike' || genre === 'deck-tactics-grid' || genre === 'tower-climb-roguelike') return 'deck-relic-collection';
   if (genre === 'city-base-builder' || genre === 'colony-management' || genre === 'shopkeeper-merchant') return 'town-hub-rebuild';
-  if (loop === 'tournament-bracket' || genre === 'fighting-duel' || genre === 'sports-arcade') return 'season-ladder-elo';
-  if (loop === 'narrative-chapters' || genre === 'visual-novel-narrative' || genre === 'mystery-detective') return 'branching-endings';
+  if (loop === 'tournament-bracket' || genre === 'fighting-duel' || genre === 'sports-arcade' || genre === 'sports-management-gm') return 'season-ladder-elo';
+  if (loop === 'narrative-chapters' || loop === 'courtroom-trial-arc' || genre === 'visual-novel-narrative' || genre === 'mystery-detective' || genre === 'courtroom-debate-mystery') return 'branching-endings';
   if (genre === 'platformer-metroidvania' || genre === 'escape-room-adventure') return 'ability-gate-keys';
   if (genre === 'turn-based-jrpg' || genre === 'action-rpg-soulslike' || genre === 'tactical-srpg') return 'skill-tree-rpg';
-  if (genre === 'creature-collector' || genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim') return 'unlock-codex';
+  if (genre === 'creature-collector' || genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim' || genre === 'monster-ranch-breeder') return 'unlock-codex';
   if (loop === 'roguelike-run' || loop === 'extraction-expedition' || loop === 'heist-plan-execute' || loop === 'procedural-expedition-map') return 'meta-currency-shop';
   if (loop === 'puzzle-pack' || loop === 'stage-campaign' || loop === 'time-attack-trial' || loop === 'mystery-case-deduction') return 'star-rating-mastery';
   if (loop === 'endless-score-chase' || loop === 'match-versus') return 'score-only';
   if (genre === 'custom') return 'custom';
   return 'meta-currency-shop';
-}
-
-export function inferPacingForGenreAndLoop(genre: GenreId, loop: LoopStyleId): PacingId {
-  if (genre === 'rhythm-music') return 'rhythm-locked';
-  if (genre === 'party-minigame') return 'micro-burst-5sec';
-  if (genre === 'shmup-bullet-hell') return 'frantic-bullethell';
-  if (genre === 'horror-stealth' || genre === 'heist-caper-tactics' || genre === 'survival-crafting' || loop === 'extraction-expedition' || loop === 'heist-plan-execute') return 'slow-burn-tension';
-  if (genre === 'fishing-foraging-cozy' || genre === 'farming-life-sim' || genre === 'sandbox-creative' || genre === 'tycoon-idle' || genre === 'visual-novel-narrative' || genre === 'hidden-object-seek') return 'zen-meditative';
-  if (genre === 'puzzle-match-logic' || genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'word-trivia' || genre === 'board-tabletop' || genre === 'card-deckbuilder' || genre === 'turn-based-jrpg' || genre === 'escape-room-adventure' || genre === 'mystery-detective') return 'contemplative-turn';
-  if (genre === 'tactical-srpg' || genre === 'rts-4x' || genre === 'tower-defense' || genre === 'city-base-builder' || genre === 'factory-automation' || genre === 'colony-management' || genre === 'auto-battler' || genre === 'dungeon-crawler-fp' || genre === 'artillery-trajectory' || genre === 'golf-precision' || genre === 'naval-maritime-combat') return 'tactical-deliberate';
-  if (genre === 'action-survivor' || genre === 'endless-runner' || genre === 'arcade-pinball-breaker' || genre === 'falling-block-arcade' || genre === 'brawler-beatemup' || genre === 'fighting-duel' || genre === 'racing-driving' || genre === 'rail-shooter' || genre === 'skate-trick-arcade' || genre === 'sports-arcade' || genre === 'typing-combat' || loop === 'endless-score-chase' || loop === 'boss-rush' || loop === 'time-attack-trial') return 'brisk-arcade';
-  if (genre === 'custom') return 'custom';
-  return 'steady-adventure';
-}
-
-export function inferControlSchemeForPlay(play: PlayStyleId, _orientation?: ViewportOrientation): ControlSchemeId {
-  if (play === 'typing-text') return 'typing-keyboard';
-  if (play === 'one-button-timing') return 'one-hand-tap';
-  if (play === 'drag-and-drop' || play === 'physics-slingshot' || play === 'draw-sketch-path') return 'pointer-drag-drop';
-  if (play === 'swipe-flick-gesture') return 'touch-gesture-swipe';
-  if (play === 'twin-stick-aim') return 'twin-stick-aim';
-  if (play === 'pointer-tactile' || play === 'turn-based' || play === 'realtime-with-pause' || play === 'command-queue-program' || play === 'idle-incremental' || play === 'narrative-choice') return 'mouse-only-tactical';
-  if (play === 'precision-platformer' || play === 'fighting-command' || play === 'rhythm-timing' || play === 'grid-step-turn') return 'keyboard-precision';
-  if (play === 'vehicle-steering') return 'gamepad-first';
-  if (play === 'custom') return 'custom';
-  return 'universal-hybrid';
-}
-
-export function inferColorPaletteMoodForArtAndSetting(_art: ArtStyleId, _setting: SettingId): ColorPaletteMoodId {
-  return 'style-native';
-}
-
-export function inferFailStateForGenreLoopAndDifficulty(
-  genre: GenreId,
-  loop: LoopStyleId,
-  difficulty: DifficultyCurveId,
-): FailStateStyleId {
-  if (difficulty === 'sandbox-peaceful' || genre === 'sandbox-creative' || genre === 'farming-life-sim' || genre === 'fishing-foraging-cozy' || genre === 'tycoon-idle' || genre === 'visual-novel-narrative') return 'no-fail-cozy';
-  if (loop === 'extraction-expedition' || loop === 'heist-plan-execute') return 'extraction-lose-loot';
-  if (loop === 'roguelike-run' || loop === 'procedural-expedition-map') return 'permadeath-run';
-  if (genre === 'sokoban-push-puzzle' || genre === 'nonogram-logic' || genre === 'mahjong-tile-match' || genre === 'puzzle-match-logic' || genre === 'escape-room-adventure' || genre === 'mystery-detective' || genre === 'hidden-object-seek' || difficulty === 'fair-puzzle-par' || difficulty === 'puzzle-hint-graduated') return 'undo-turn-rewind';
-  if (loop === 'time-attack-trial' || genre === 'cooking-time-mgmt' || genre === 'skate-trick-arcade' || genre === 'party-minigame') return 'time-over-score';
-  if (loop === 'endless-score-chase' || genre === 'arcade-pinball-breaker' || genre === 'falling-block-arcade' || genre === 'shmup-bullet-hell' || genre === 'endless-runner') return 'lives-arcade';
-  if (genre === 'action-rpg-soulslike' || genre === 'survival-crafting' || genre === 'colony-management') return 'hp-respawn-penalty';
-  if (genre === 'custom') return 'custom';
-  return 'checkpoint-retry';
 }

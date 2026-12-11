@@ -20,7 +20,10 @@ export type StylizedTerrainKind2D =
   | 'brass-rivets'
   | 'dither-matrix'
   | 'voxel-grid'
-  | 'concrete-slabs';
+  | 'concrete-slabs'
+  | 'porcelain-tile'
+  | 'fresco-plaster'
+  | 'circuit-trace';
 
 export function paintDarkMetalDeck(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -397,6 +400,113 @@ export function paintConcreteSlabs(ctx: CanvasRenderingContext2D, w: number, h: 
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintPorcelainTile(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * tiles);
+    const sv = v * tiles - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const col = Math.floor(u * tiles);
+      const su = u * tiles - col;
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const glaze = periodicFbm(u, v, 8, 2, seed + 41);
+      const dx = su - 0.5;
+      const dy = sv - 0.5;
+      const r = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const petals = ((col + row) & 1) === 0 ? 4 : 8;
+      const petalR = 0.16 + 0.11 * Math.cos(ang * petals);
+      const floral = r < petalR ? (r < 0.055 ? 0.92 : 0.72) : r < petalR + 0.03 ? 0.35 : 0;
+      const corner = Math.hypot(Math.min(su, 1 - su), Math.min(sv, 1 - sv)) < 0.145 ? 0.68 : 0;
+      const frame = edge > 0.072 && edge < 0.1 ? 0.62 : 0;
+      const cobalt = Math.min(0.95, Math.max(floral, corner, frame));
+      const [wr, wg, wb] = mix3(234, 240, 248, 249, 251, 255, glaze);
+      const [cr, cg, cb] = mix3(wr, wg, wb, 34, 76, 156, cobalt);
+      const sheen = 0.94 + (1 - su) * 0.05 + (1 - sv) * 0.05;
+      const i = (y * w + x) * 4;
+      if (edge < 0.038) {
+        const g = 0.78 + (edge / 0.038) * 0.22;
+        d[i] = clampByte(192 * g);
+        d[i + 1] = clampByte(198 * g);
+        d[i + 2] = clampByte(208 * g);
+      } else {
+        d[i] = clampByte(cr * sheen);
+        d[i + 1] = clampByte(cg * sheen);
+        d[i + 2] = clampByte(cb * sheen);
+      }
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintFrescoPlaster(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const lime = periodicFbm(u, v, 4, 3, seed + 61);
+      const ochre = periodicFbm(u + 0.31, v + 0.17, 6, 3, seed + 173);
+      const trowel = periodicNoise(u * 0.5, v * 2, 24, seed + 293);
+      const c1 = Math.abs(periodicFbm(u, v, 10, 3, seed + 419) - 0.5);
+      const c2 = Math.abs(periodicFbm(u + 0.43, v + 0.29, 18, 2, seed + 577) - 0.5);
+      const crack = Math.min(c1, c2) < 0.018 ? 1 - Math.min(c1, c2) / 0.018 : 0;
+      const grit = (hashGrid(x, y, w, seed + 733) - 0.5) * 11;
+      const [br, bg, bb] = mix3(220, 202, 174, 242, 232, 212, lime);
+      const [wr, wg, wb] = mix3(br, bg, bb, 186, 128, 86, Math.max(0, (ochre - 0.32) * 0.85));
+      const [r, g, b] = mix3(wr, wg, wb, 110, 88, 66, crack * 0.62);
+      const shade = 0.94 + (trowel - 0.5) * 0.14;
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r * shade + grit);
+      d[i + 1] = clampByte(g * shade + grit);
+      d[i + 2] = clampByte(b * shade + grit * 0.85);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintCircuitTrace(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const cells = 8;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const cy = Math.floor(v * cells);
+    const fv = v * cells - cy;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const cx = Math.floor(u * cells);
+      const fu = u * cells - cx;
+      const ch = hashGrid(cx, cy, cells, seed + 19);
+      const sub = periodicFbm(u, v, 6, 2, seed + 89);
+      const weave = 0.5 + 0.5 * Math.sin(u * 96 * Math.PI) * Math.sin(v * 96 * Math.PI);
+      const hBus = ch > 0.22 && (Math.abs(fv - 0.25) < 0.06 || Math.abs(fv - 0.75) < 0.055);
+      const vBus = ch < 0.78 && Math.abs(fu - 0.5) < 0.06;
+      const diag = ((cx + cy) & 1) === 0 && Math.abs(fu - fv) < 0.06;
+      const vDist = Math.hypot(fu - 0.5, fv - 0.5);
+      const drill = vDist < 0.065;
+      const goldPad = !drill && vDist < 0.16;
+      let [r, g, b] = mix3(11, 38, 30, 22, 66, 50, sub * 0.7 + weave * 0.3);
+      if (hBus || vBus || diag) [r, g, b] = mix3(38, 118, 76, 188, 142, 46, ch > 0.55 ? 0.72 : 0.28);
+      if (goldPad) [r, g, b] = mix3(204, 158, 48, 242, 206, 94, 1 - vDist / 0.16);
+      if (drill) [r, g, b] = [8, 16, 14];
+      const i = (y * w + x) * 4;
+      d[i] = clampByte(r);
+      d[i + 1] = clampByte(g);
+      d[i + 2] = clampByte(b);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D, TerrainPainter2D>> = {
   'dark-metal-deck': paintDarkMetalDeck,
   'paper-grain': paintPaperGrain,
@@ -408,4 +518,7 @@ export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D
   'dither-matrix': paintDitherMatrix,
   'voxel-grid': paintVoxelGrid,
   'concrete-slabs': paintConcreteSlabs,
+  'porcelain-tile': paintPorcelainTile,
+  'fresco-plaster': paintFrescoPlaster,
+  'circuit-trace': paintCircuitTrace,
 };

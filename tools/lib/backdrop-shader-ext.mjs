@@ -1,7 +1,8 @@
 /**
- * Extended WebGL2 fragment shader presets (10-16) for `tools/lib/backdrop-shader.mjs`:
+ * Extended WebGL2 fragment shader presets (10-19) for `tools/lib/backdrop-shader.mjs`:
  *   10 = blueprint-grid, 11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
- *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean.
+ *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
+ *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern.
  */
 
 export const BACKDROP_GLSL_EXT = `
@@ -138,5 +139,82 @@ vec3 renderSunlitOcean(vec2 uv) {
   float gw = mix(0.025, 0.15, 1.0 - uv.y / hor);
   float glint = exp(-pow((uv.x - 0.68) / gw, 2.0)) * step(0.48, fract(row * 1.8 + sin(uv.x * 38.0) * 0.18));
   return sea + vec3(0.98, 0.94, 0.74) * glint * 0.58;
+}
+
+vec3 renderNeonRainAlley(vec2 uv) {
+  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
+  vec3 col = mix(vec3(0.03, 0.04, 0.09), vec3(0.09, 0.06, 0.18), smoothstep(0.28, 0.96, uv.y));
+  float mist = fbm(vec2(uv.x * 4.5 + uSeed, uv.y * 5.2));
+  col += vec3(0.05, 0.14, 0.22) * mist * smoothstep(0.18, 0.85, uv.y) * 0.45;
+  float wallH = 0.34 + abs(uv.x - 0.5) * 1.15 + floor(hash21(vec2(floor(uv.x * 14.0), 3.0)) * 4.0) * 0.06;
+  if (uv.y < wallH && abs(uv.x - 0.5) > 0.16) {
+    col = mix(vec3(0.035, 0.04, 0.075), vec3(0.08, 0.09, 0.15), hash21(floor(uv * vec2(14.0, 22.0))) * 0.35);
+    vec2 win = fract(uv * vec2(28.0, 34.0));
+    float lit = step(0.76, hash21(floor(uv * vec2(28.0, 34.0)))) * step(0.22, win.x) * step(win.x, 0.78) * step(0.26, win.y) * step(win.y, 0.74);
+    col += mix(vec3(0.12, 0.78, 0.94), vec3(0.96, 0.28, 0.62), step(0.5, uv.x)) * lit * 0.42;
+  }
+  float dCyan = length((uv - vec2(0.26, 0.56)) * aspect);
+  float dMag = length((uv - vec2(0.74, 0.52)) * aspect);
+  col += vec3(0.08, 0.86, 0.96) * exp(-dCyan * 4.8) * 0.55 + vec3(0.96, 0.18, 0.58) * exp(-dMag * 4.6) * 0.58;
+  if (uv.y < 0.32) {
+    float ripple = fbm(vec2(uv.x * 16.0 + uSeed, uv.y * 52.0));
+    float reflC = exp(-abs(uv.x - 0.26 + (ripple - 0.5) * 0.06) * 12.0);
+    float reflM = exp(-abs(uv.x - 0.74 + (ripple - 0.5) * 0.06) * 12.0);
+    col = mix(vec3(0.025, 0.035, 0.065), col, 0.28);
+    col += (vec3(0.08, 0.82, 0.94) * reflC + vec3(0.94, 0.20, 0.56) * reflM) * (0.45 + 0.55 * ripple) * smoothstep(0.0, 0.32, uv.y) * 0.65;
+  }
+  float rain = smoothstep(0.72, 0.96, fbm(vec2((uv.x + uv.y * 0.18) * 68.0 + uSeed, uv.y * 9.0)));
+  return col + vec3(0.45, 0.66, 0.86) * rain * 0.18;
+}
+
+vec3 renderFoggyGaslamp(vec2 uv) {
+  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
+  vec3 col = mix(vec3(0.11, 0.12, 0.13), vec3(0.04, 0.06, 0.09), smoothstep(0.18, 0.96, uv.y));
+  float cloud = fbm(vec2(uv.x * 3.4 + uSeed, uv.y * 4.6));
+  col = mix(col, vec3(0.19, 0.21, 0.20), smoothstep(0.36, 0.82, cloud) * 0.52);
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    float roof = 0.40 - fi * 0.07 + floor(hash21(vec2(floor(uv.x * (8.0 + fi * 5.0) + uSeed), fi + 1.0)) * 3.0) * 0.055;
+    float chimney = step(0.84, fract(uv.x * (8.0 + fi * 5.0))) * 0.04;
+    if (uv.y < roof + chimney) col = mix(col, mix(vec3(0.08, 0.09, 0.10), vec3(0.04, 0.045, 0.055), fi), 0.88);
+  }
+  float l1 = length((uv - vec2(0.28, 0.42)) * aspect);
+  float l2 = length((uv - vec2(0.72, 0.38)) * aspect);
+  col += vec3(0.96, 0.68, 0.28) * (exp(-l1 * 5.4) * 0.68 + exp(-l2 * 6.0) * 0.56);
+  col += vec3(1.0, 0.88, 0.62) * (smoothstep(0.022, 0.008, l1) + smoothstep(0.019, 0.007, l2)) * 0.85;
+  float fog = fbm(vec2(uv.x * 4.2 + uSeed * 1.4, uv.y * 6.5));
+  col = mix(col, vec3(0.34, 0.33, 0.28), smoothstep(0.30, 0.84, fog) * smoothstep(0.62, 0.04, uv.y) * 0.58);
+  if (uv.y < 0.20) {
+    float cob = fbm(vec2(uv.x * 26.0, uv.y * 42.0 + uSeed));
+    col = mix(col, vec3(0.09, 0.09, 0.10) + vec3(0.45, 0.30, 0.12) * exp(-abs(uv.x - 0.28) * 6.5) * cob, 0.62);
+  }
+  return col;
+}
+
+vec3 renderCrystallineCavern(vec2 uv) {
+  vec3 col = mix(vec3(0.03, 0.04, 0.12), vec3(0.09, 0.12, 0.28), smoothstep(0.0, 0.58, uv.y));
+  col = mix(col, vec3(0.02, 0.03, 0.09), smoothstep(0.55, 1.0, uv.y));
+  float glow = fbm(vec2(uv.x * 4.2 + uSeed, uv.y * 3.8));
+  col += vec3(0.14, 0.32, 0.56) * smoothstep(0.38, 0.84, glow) * 0.42;
+  float ceilH = 0.82 - abs(sin(uv.x * 11.0 + uSeed)) * 0.14 - fbm(vec2(uv.x * 6.0, 2.3)) * 0.10;
+  float floorH = 0.22 + abs(sin(uv.x * 9.0 + uSeed * 1.3)) * 0.11 + fbm(vec2(uv.x * 5.0 + 3.1, 1.7)) * 0.08;
+  if (uv.y > ceilH || uv.y < floorH) col = mix(col, vec3(0.035, 0.04, 0.095), 0.88);
+  for (int c = 0; c < 4; c++) {
+    float fc = float(c);
+    float cx = fract(0.16 + fc * 0.23 + hash21(vec2(fc, 7.1)) * 0.08);
+    float h = 0.26 + hash21(vec2(fc, 2.9)) * 0.22;
+    float w = 0.042 + hash21(vec2(fc, 5.3)) * 0.024;
+    float dx = abs(uv.x - cx);
+    float spire = h * max(0.0, 1.0 - dx / w);
+    if (uv.y < spire + 0.12) {
+      float facet = step(cx, uv.x) * 0.35 + smoothstep(0.0, spire, uv.y) * 0.65;
+      vec3 crystal = mix(vec3(0.18, 0.78, 0.92), vec3(0.62, 0.34, 0.96), mod(fc, 2.0));
+      col = mix(col, crystal * (0.45 + facet * 0.75), 0.90);
+    }
+    col += mix(vec3(0.14, 0.72, 0.90), vec3(0.56, 0.28, 0.88), mod(fc, 2.0)) * exp(-length(uv - vec2(cx, spire * 0.65)) * 7.5) * 0.34;
+  }
+  float mote = hash21(floor(uv * vec2(260.0, 150.0)));
+  if (mote > 0.994) col += vec3(0.44, 0.90, 0.98) * fract(mote * 613.1) * 0.72;
+  return col;
 }
 `;

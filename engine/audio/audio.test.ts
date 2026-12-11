@@ -126,8 +126,12 @@ describe('createAudioDirector in Node', () => {
       'cathedral-organ',
       'electric-piano',
       'space-pad',
+      'bowed-strings',
+      'muted-twang',
+      'glitch-bitcrush',
+      'sonar-pulse',
     ];
-    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 13);
+    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 17);
     for (const timbre of expectedTimbres) {
       const voice = MUSIC_TIMBRE_VOICES[timbre];
       assert.ok(voice, `Missing timbre voice for ${timbre}`);

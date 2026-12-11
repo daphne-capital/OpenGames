@@ -10,6 +10,16 @@ export interface ParticleBurstOptions {
   readonly size?: number;
   readonly spread?: number;
   readonly angle?: number;
+  readonly densityScale?: number;
+}
+
+export interface ParticleSystem2DOptions {
+  readonly densityScale?: number;
+}
+
+function clampDensityScale(scale?: number): number {
+  if (typeof scale !== 'number' || !Number.isFinite(scale)) return 1;
+  return Math.max(0.15, Math.min(2.0, scale));
 }
 
 const STRIDE = 13; // x, y, vx, vy, drag, grav, age, life, s0, s1, rot, spin, glow
@@ -20,6 +30,7 @@ const SHAPE_DIAMOND = 3;
 
 export class ParticleSystem2D {
   readonly capacity: number;
+  private densityScale: number;
   private active = 0;
   private cursor = 0;
   private rngState = 0x9e3779b9;
@@ -30,11 +41,20 @@ export class ParticleSystem2D {
   private readonly shape: Uint8Array;
   private readonly drawOpts: { glow: number; alpha: number; mat: Material2D } = { glow: 0, alpha: 1, mat: 'emissive' };
 
-  constructor(capacity = 2048) {
+  constructor(capacity = 2048, opts?: ParticleSystem2DOptions) {
     this.capacity = Math.max(64, capacity | 0);
+    this.densityScale = clampDensityScale(opts?.densityScale);
     this.buf = new Float32Array(this.capacity * STRIDE);
     this.col = new Uint32Array(this.capacity);
     this.shape = new Uint8Array(this.capacity);
+  }
+
+  getDensityScale(): number {
+    return this.densityScale;
+  }
+
+  setDensityScale(scale: number): void {
+    this.densityScale = clampDensityScale(scale);
   }
 
   get activeCount(): number {
@@ -111,9 +131,14 @@ export class ParticleSystem2D {
   burst(kind: ParticleBurstKind, x: number, y: number, opts?: ParticleBurstOptions): void {
     const spread = opts?.spread ?? (kind === 'thruster' ? 0.46 : kind === 'dust' ? Math.PI : Math.PI * 2);
     const baseAngle = opts?.angle ?? (kind === 'thruster' ? Math.PI : kind === 'dust' ? -Math.PI * 0.5 : 0);
+    const scale = opts?.densityScale !== undefined ? clampDensityScale(opts.densityScale) : this.densityScale;
+    const scaleCount = (base: number): number => {
+      if (base <= 0) return 0;
+      return scale === 1 ? base : Math.max(1, Math.round(base * scale));
+    };
 
     if (kind === 'ring') {
-      const n = opts?.count ?? 1;
+      const n = scaleCount(opts?.count ?? 1);
       const col = opts?.color ?? 0x00f0ff;
       const endR = opts?.size ?? 54;
       for (let k = 0; k < n; k += 1) {
@@ -123,7 +148,7 @@ export class ParticleSystem2D {
     }
 
     if (kind === 'explosion') {
-      const n = opts?.count ?? 26;
+      const n = scaleCount(opts?.count ?? 26);
       const col = opts?.color ?? 0xff5424;
       const hotCol = lerpColorHex(col, 0xfff2b2, 0.52);
       const spd = opts?.speed ?? 240;
@@ -145,7 +170,7 @@ export class ParticleSystem2D {
     }
 
     if (kind === 'pickup') {
-      const n = opts?.count ?? 12;
+      const n = scaleCount(opts?.count ?? 12);
       const col = opts?.color ?? 0xffd166;
       const spd = opts?.speed ?? 135;
       const sz = opts?.size ?? 5.5;
@@ -163,7 +188,7 @@ export class ParticleSystem2D {
       return;
     }
 
-    const n = opts?.count ?? (kind === 'sparks' ? 14 : kind === 'thruster' ? 4 : 8);
+    const n = scaleCount(opts?.count ?? (kind === 'sparks' ? 14 : kind === 'thruster' ? 4 : 8));
     const col = opts?.color ?? (kind === 'sparks' ? 0xffcc44 : kind === 'thruster' ? 0x38f8ff : 0x94a3b8);
     const spd = opts?.speed ?? (kind === 'sparks' ? 260 : kind === 'thruster' ? 175 : 75);
     const sz = opts?.size ?? (kind === 'sparks' ? 3.0 : kind === 'thruster' ? 4.5 : 5.0);

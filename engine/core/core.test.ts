@@ -635,4 +635,10 @@ test('createMetaSaveStore: canonical schema defaults and typed extra fields', ()
     { schema: ladder.schema, elo: ladder.elo, peak: ladder.peakElo, tier: ladder.rankTier, w: ladder.wins, l: ladder.losses },
     { schema: 'season-ladder-elo', elo: 1000, peak: 1000, tier: 'bronze', w: 0, l: 0 },
   );
+  const museum = createMetaSaveStore('g13', 'museum-artifact-gallery', undefined, { storage }).load();
+  assert.deepEqual([museum.schema, museum.artifacts, museum.wingsUnlocked, museum.exhibitionScore], ['museum-artifact-gallery', [], [], 0]);
+  const grimoire = createMetaSaveStore('g14', 'recipe-grimoire-book', undefined, { storage }).load();
+  assert.deepEqual([grimoire.schema, grimoire.discoveredRecipes, grimoire.recipeMastery, grimoire.ingredientsSeen], ['recipe-grimoire-book', [], {}, []]);
+  const hangar = createMetaSaveStore('g15', 'fleet-garage-hangar', undefined, { storage }).load();
+  assert.deepEqual([hangar.schema, hangar.ownedVessels, hangar.activeVesselId, hangar.loadouts, hangar.hangarSlots], ['fleet-garage-hangar', [], null, {}, 1]);
 });

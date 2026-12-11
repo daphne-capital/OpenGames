@@ -17,6 +17,7 @@ import { VisualMetricsTracker2D } from './metrics2d.ts';
 import { CameraRig2D, computeSpriteFrameUV } from './camera-and-tiles2d.ts';
 import { createSpriteAnimator2D } from './sprite-anim2d.ts';
 import { createCanvas2DFx } from './canvas2d-fx.ts';
+import { ParticleSystem2D } from './particles2d.ts';
 import { QualityGovernor, minQualityTier } from '../render3d/quality-governor.ts';
 import { overlapCapsuleSphere3D, raycastAABB3D } from '../physics/physics3d.ts';
 import { CharacterMover2D } from '../physics/character2d.ts';
@@ -125,8 +126,11 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
 
-  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 13 kinds
-  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 13);
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 16 kinds
+  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 16);
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('porcelain'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('fresco'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('circuit'));
   for (const kind of PROCEDURAL_SURFACE_KINDS) {
     const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
@@ -179,8 +183,11 @@ function createMockCanvas2D(): {
   return { ctx, ops, lastImage: () => image };
 }
 
-test('all 17 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
-  assert.equal(TERRAIN_KINDS_2D.length, 17);
+test('all 20 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
+  assert.equal(TERRAIN_KINDS_2D.length, 20);
+  assert.ok(TERRAIN_KINDS_2D.includes('porcelain-tile'));
+  assert.ok(TERRAIN_KINDS_2D.includes('fresco-plaster'));
+  assert.ok(TERRAIN_KINDS_2D.includes('circuit-trace'));
   for (const kind of TERRAIN_KINDS_2D) {
     const mockA = createMockCanvas2D();
     const mockB = createMockCanvas2D();
@@ -304,4 +311,33 @@ test('createSpriteAnimator2D and createCanvas2DFx run deterministically in Node'
   assert.equal(fx.activeParticles, 0);
   assert.equal(fx.activeRings, 0);
   assert.equal(fx.activePopups, 0);
+
+  // densityScale option scales particle bursts cleanly and clamps to [0.15, 2.0]
+  const fxScaled = createCanvas2DFx(64, 8, 4, { densityScale: 0.5 });
+  assert.equal(fxScaled.densityScale, 0.5);
+  fxScaled.burst(100, 100, { count: 10, lifeSec: 0.3, seed: 7 });
+  assert.equal(fxScaled.activeParticles, 5);
+  fxScaled.clear();
+  fxScaled.setDensityScale(5.0);
+  assert.equal(fxScaled.densityScale, 2.0);
+  fxScaled.burst(100, 100, { count: 10, lifeSec: 0.3, seed: 7 });
+  assert.equal(fxScaled.activeParticles, 20);
+  fxScaled.clear();
+  const fxMin = createCanvas2DFx({ maxParticles: 64, densityScale: 0.01 });
+  assert.equal(fxMin.densityScale, 0.15);
+  fxMin.burst(100, 100, { count: 20, lifeSec: 0.3, seed: 7 });
+  assert.equal(fxMin.activeParticles, 3);
+  fxMin.clear();
+  fxMin.burst(100, 100, { count: 10, lifeSec: 0.3, seed: 7, densityScale: 1.5 });
+  assert.equal(fxMin.activeParticles, 15);
+
+  const ps = new ParticleSystem2D(256, { densityScale: 0.5 });
+  assert.equal(ps.getDensityScale(), 0.5);
+  ps.burst('sparks', 0, 0, { count: 14 });
+  assert.equal(ps.activeCount, 7);
+  ps.clear();
+  ps.setDensityScale(9.0);
+  assert.equal(ps.getDensityScale(), 2.0);
+  ps.burst('sparks', 0, 0, { count: 10 });
+  assert.equal(ps.activeCount, 20);
 });

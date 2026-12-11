@@ -1,11 +1,12 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets (17):
+ * Presets (20):
  *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
  *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow,
  *   8 = art-deco-sunburst, 9 = sumi-ink-mountains, 10 = blueprint-grid,
  *   11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
- *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean.
+ *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
+ *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern.
  */
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
@@ -16,6 +17,7 @@ export const BACKDROP_PRESETS = Object.freeze([
   'gothic-cathedral', 'synthwave-horizon', 'abyssal-ocean', 'watercolor-meadow',
   'art-deco-sunburst', 'sumi-ink-mountains', 'blueprint-grid', 'halftone-comic',
   'chalkboard-slate', 'desert-mosaic', 'vector-grid', 'aurora-glass', 'sunlit-ocean',
+  'neon-rain-alley', 'foggy-gaslamp', 'crystalline-cavern',
 ]);
 
 const SETTING_TO_BACKDROP = Object.freeze({
@@ -33,7 +35,12 @@ const SETTING_TO_BACKDROP = Object.freeze({
   'ancient-egypt-desert': 'desert-mosaic', 'mythic-olympus': 'twilight-sky',
   'suburban-1990s-nostalgia': 'twilight-sky', 'alpine-mountain-peak': 'sumi-ink-mountains',
   'floating-sky-islands': 'watercolor-meadow', 'biopunk-organic': 'abyssal-ocean',
-  'miniature-backyard-insects': 'forest-canopy', custom: 'twilight-sky',
+  'miniature-backyard-insects': 'forest-canopy',
+  'victorian-london-fog': 'foggy-gaslamp', 'aztec-mesoamerican': 'desert-mosaic',
+  'arabian-desert-bazaar': 'desert-mosaic', 'retro-1970s-space-age': 'deep-nebula',
+  'deep-cave-crystalline': 'crystalline-cavern', 'volcanic-forge-citadel': 'gothic-cathedral',
+  'haunted-mansion-estate': 'gothic-cathedral', 'cozy-train-express': 'watercolor-meadow',
+  custom: 'twilight-sky',
 });
 
 /** Resolve a backdrop shader preset from explicit `--preset`, `--art` (ArtStyleId), or `--setting` (SettingId). */
@@ -240,7 +247,8 @@ void main() {
            : uPreset == 10 ? renderBlueprintGrid(uv) : uPreset == 11 ? renderHalftoneComic(uv)
            : uPreset == 12 ? renderChalkboardSlate(uv) : uPreset == 13 ? renderDesertMosaic(uv)
            : uPreset == 14 ? renderVectorGrid(uv) : uPreset == 15 ? renderAuroraGlass(uv)
-           : renderSunlitOcean(uv);
+           : uPreset == 16 ? renderSunlitOcean(uv) : uPreset == 17 ? renderNeonRainAlley(uv)
+           : uPreset == 18 ? renderFoggyGaslamp(uv) : renderCrystallineCavern(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

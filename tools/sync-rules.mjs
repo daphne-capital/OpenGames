@@ -1,5 +1,5 @@
-// Verifies `AGENTS.md` (<140 lines), validates single-source `.agents/skills/*/SKILL.md` against the
-// `agentskills.io` YAML frontmatter specification, and verifies all 7 AI coding harness bridge files exist.
+// Verifies single-source `AGENTS.md` (<140 lines) and validates `.agents/skills/*/SKILL.md` against the
+// `agentskills.io` YAML frontmatter specification.
 // Usage: node tools/sync-rules.mjs [--verify] [--sync] [--json]
 
 import fs from 'node:fs';
@@ -14,16 +14,6 @@ import {
 } from './lib/cli.mjs';
 
 export const MAX_AGENTS_MD_LINES = 140;
-
-export const HARNESS_BRIDGE_FILES = Object.freeze([
-  'CLAUDE.md',
-  'GEMINI.md',
-  '.cursor/rules/opengames.mdc',
-  '.windsurf/rules/opengames.md',
-  '.clinerules/opengames.md',
-  '.github/copilot-instructions.md',
-  '.aider.conf.yml',
-]);
 
 const SKILL_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -137,26 +127,12 @@ export function syncAndVerifyRules(opts = {}) {
     }
   }
 
-  // 3. Verify all 7 harness bridge files exist and are non-empty
-  const bridges = [];
-  for (const rel of HARNESS_BRIDGE_FILES) {
-    const full = path.join(rootDir, rel);
-    const exists = fs.existsSync(full) && fs.statSync(full).isFile() && fs.statSync(full).size > 0;
-    if (!exists) {
-      errors.push(`Missing or empty harness bridge file: ${rel}`);
-    }
-    bridges.push({ file: rel, exists });
-  }
-
   return {
     ok: errors.length === 0,
     mode: verifyOnly ? 'verify' : 'sync',
     agentsMd: { exists: fs.existsSync(agentsMdPath), lines: agentsLines, maxLines: MAX_AGENTS_MD_LINES },
     skillsCount: skillsChecked.length,
     skills: skillsChecked,
-    bridgesCount: bridges.filter((b) => b.exists).length,
-    expectedBridges: HARNESS_BRIDGE_FILES.length,
-    bridges,
     errors,
   };
 }
@@ -169,13 +145,13 @@ function main() {
     failResult(
       'RULES_SYNC_FAILED',
       `Rule verification failed (${res.errors.length} error(s)): ${res.errors[0]}`,
-      'Fix AGENTS.md line count, .agents/skills/*/SKILL.md frontmatter, or missing harness bridge files.',
+      'Fix AGENTS.md line count or .agents/skills/*/SKILL.md frontmatter.',
       res,
       isJson,
     );
   }
   emitResult(res, isJson, (d) =>
-    `[sync-rules] OK (${d.mode}): AGENTS.md=${d.agentsMd.lines} lines, ${d.skillsCount} skill(s), ${d.bridgesCount}/${d.expectedBridges} harness bridges.`);
+    `[sync-rules] OK (${d.mode}): AGENTS.md=${d.agentsMd.lines} lines, ${d.skillsCount} skill(s) in .agents/skills/.`);
 }
 
 if (isMainModule(import.meta.url)) {

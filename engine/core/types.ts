@@ -228,7 +228,11 @@ export type MusicTimbreId =
   | 'synth-arp'
   | 'cathedral-organ'
   | 'electric-piano'
-  | 'space-pad';
+  | 'space-pad'
+  | 'bowed-strings'
+  | 'muted-twang'
+  | 'glitch-bitcrush'
+  | 'sonar-pulse';
 
 export type LightingMoodId =
   | 'golden-hour'
@@ -246,6 +250,10 @@ export type LightingMoodId =
   | 'volcanic-ember'
   | 'underwater-caustics'
   | 'eclipse-crimson'
+  | 'foggy-gaslamp'
+  | 'neon-rain-wet'
+  | 'sunlit-dust-motes'
+  | 'biolum-cavern-indigo'
   | 'custom';
 
 export type MetaProgressionId =
@@ -261,6 +269,9 @@ export type MetaProgressionId =
   | 'town-hub-rebuild'
   | 'deck-relic-collection'
   | 'season-ladder-elo'
+  | 'museum-artifact-gallery'
+  | 'recipe-grimoire-book'
+  | 'fleet-garage-hangar'
   | 'custom';
 
 export type PacingId =
@@ -273,6 +284,8 @@ export type PacingId =
   | 'micro-burst-5sec'
   | 'slow-burn-tension'
   | 'rhythm-locked'
+  | 'escalating-crescendo'
+  | 'turn-timed-blitz'
   | 'custom';
 
 export type ControlSchemeId =
@@ -286,6 +299,8 @@ export type ControlSchemeId =
   | 'touch-gesture-swipe'
   | 'gamepad-first'
   | 'accessibility-one-switch'
+  | 'radial-wheel-menu'
+  | 'voice-or-macro-hotkeys'
   | 'custom';
 
 export type ColorPaletteMoodId =
@@ -300,6 +315,9 @@ export type ColorPaletteMoodId =
   | 'monochrome-accent'
   | 'jewel-rich'
   | 'earth-terracotta'
+  | 'colorblind-deuteranopia-safe'
+  | 'cyber-amber-terminal'
+  | 'botanical-sage-cream'
   | 'custom';
 
 export type FailStateStyleId =
@@ -312,7 +330,27 @@ export type FailStateStyleId =
   | 'extraction-lose-loot'
   | 'time-over-score'
   | 'ironman-hardcore'
+  | 'bankruptcy-debt-bailout'
+  | 'narrative-branch-consequence'
   | 'custom';
+
+export type CombatStyleId =
+  | 'non-violent-puzzle' | 'melee-combo-parry' | 'projectile-ranged' | 'turn-tactical-grid'
+  | 'card-synergy-combo' | 'stealth-takedown' | 'physics-collision-knockback' | 'tower-automated'
+  | 'economy-trade-outbid' | 'dodge-graze-survival' | 'custom';
+
+export type AiBehaviorId =
+  | 'pattern-choreographed' | 'swarm-flocking' | 'tactical-flanking' | 'stealth-patrol-alert'
+  | 'adaptive-director' | 'utility-colony-needs' | 'card-heuristic-bot' | 'racing-spline-rival'
+  | 'boss-phase-scripted' | 'passive-ambient-wildlife' | 'custom';
+
+export type VfxDensityId =
+  | 'minimal-clean' | 'crisp-tactile' | 'juicy-arcade' | 'cinematic-atmospheric'
+  | 'retro-pixel-burst' | 'ink-calligraphic' | 'reduced-accessibility' | 'custom';
+
+export type SessionLengthId =
+  | 'micro-2min' | 'coffee-break-5min' | 'arcade-10min' | 'roguelike-25min'
+  | 'campaign-episodic' | 'endless-chill' | 'daily-one-shot' | 'custom';
 
 export interface MusicState {
   readonly mood?: MusicMoodId;
@@ -426,6 +464,10 @@ export interface GameMeta {
   readonly controlScheme?: ControlSchemeId;
   readonly colorPaletteMood?: ColorPaletteMoodId;
   readonly failStateStyle?: FailStateStyleId;
+  readonly combatStyle?: CombatStyleId;
+  readonly aiBehavior?: AiBehaviorId;
+  readonly vfxDensity?: VfxDensityId;
+  readonly sessionLength?: SessionLengthId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

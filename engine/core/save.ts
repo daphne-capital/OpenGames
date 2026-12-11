@@ -198,6 +198,9 @@ export type MetaProgressionSchemaId =
   | 'town-hub-rebuild'
   | 'deck-relic-collection'
   | 'season-ladder-elo'
+  | 'museum-artifact-gallery'
+  | 'recipe-grimoire-book'
+  | 'fleet-garage-hangar'
   | 'custom';
 
 export interface MetaSaveBase {
@@ -235,6 +238,16 @@ export interface MetaSaveBase {
   readonly rankTier?: string;
   readonly wins?: number;
   readonly losses?: number;
+  readonly artifacts?: string[];
+  readonly wingsUnlocked?: string[];
+  readonly exhibitionScore?: number;
+  readonly discoveredRecipes?: string[];
+  readonly recipeMastery?: Record<string, number>;
+  readonly ingredientsSeen?: string[];
+  readonly ownedVessels?: string[];
+  readonly activeVesselId?: string | null;
+  readonly loadouts?: Record<string, string[]>;
+  readonly hangarSlots?: number;
 }
 
 export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
@@ -308,6 +321,31 @@ function buildMetaDefaults(metaProgression: string): MetaSaveBase {
         rankTier: 'bronze',
         wins: 0,
         losses: 0,
+      };
+    case 'museum-artifact-gallery':
+      return {
+        schema: 'museum-artifact-gallery',
+        ...base,
+        artifacts: [],
+        wingsUnlocked: [],
+        exhibitionScore: 0,
+      };
+    case 'recipe-grimoire-book':
+      return {
+        schema: 'recipe-grimoire-book',
+        ...base,
+        discoveredRecipes: [],
+        recipeMastery: {},
+        ingredientsSeen: [],
+      };
+    case 'fleet-garage-hangar':
+      return {
+        schema: 'fleet-garage-hangar',
+        ...base,
+        ownedVessels: [],
+        activeVesselId: null,
+        loadouts: {},
+        hangarSlots: 1,
       };
     default:
       return { schema: 'custom', ...base };

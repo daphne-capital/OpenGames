@@ -10,7 +10,7 @@ Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
 <a href="https://antgames.ai/play/warship-workshop/"><img src="docs/media/warship-workshop-home.webp" alt="Warship Workshop home screen: warships fight behind the title, one of the sample games at antgames.ai" width="1000"></a>
 
-**[▶ Play Warship Workshop free](https://antgames.ai/play/warship-workshop/)** · [🎬 Home screen with sound (16 s MP4)](docs/media/warship-workshop-home.mp4)
+**[▶ Play Warship Workshop free](https://antgames.ai/play/warship-workshop/)** · [🎬 Watch on YouTube](https://youtu.be/9vXekMqk-tM) · [16 s MP4 with sound](docs/media/warship-workshop-home.mp4)
 
 ## What It Does
 

@@ -126,8 +126,8 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   juice.setReducedMotion?.(true);
   assert.deepEqual(juice.getShakeOffset(), { x: 0, y: 0, angle: 0 });
 
-  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 22 kinds
-  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 22);
+  // Procedural Canvas2D surface synthesizer produces deterministic textured pixels across all 25 kinds
+  assert.equal(PROCEDURAL_SURFACE_KINDS.length, 25);
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('porcelain'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('fresco'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('circuit'));
@@ -137,6 +137,9 @@ test('CharacterMover2D 1-tick tap jump is not cut on initiation tick and Pool re
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('jade'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('terracotta-pottery'));
   assert.ok(PROCEDURAL_SURFACE_KINDS.includes('runestone'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('tatami'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('lava-crust'));
+  assert.ok(PROCEDURAL_SURFACE_KINDS.includes('coral'));
   for (const kind of PROCEDURAL_SURFACE_KINDS) {
     const a = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
     const b = synthesizeSurfacePixels(kind, 32, 32, { seed: 77 });
@@ -189,8 +192,8 @@ function createMockCanvas2D(): {
   return { ctx, ops, lastImage: () => image };
 }
 
-test('all 26 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
-  assert.equal(TERRAIN_KINDS_2D.length, 26);
+test('all 30 2D terrain kinds paint deterministically with non-flat RGBA data', () => {
+  assert.equal(TERRAIN_KINDS_2D.length, 30);
   assert.ok(TERRAIN_KINDS_2D.includes('porcelain-tile'));
   assert.ok(TERRAIN_KINDS_2D.includes('fresco-plaster'));
   assert.ok(TERRAIN_KINDS_2D.includes('circuit-trace'));
@@ -200,6 +203,10 @@ test('all 26 2D terrain kinds paint deterministically with non-flat RGBA data', 
   assert.ok(TERRAIN_KINDS_2D.includes('jade-carving'));
   assert.ok(TERRAIN_KINDS_2D.includes('greek-terracotta'));
   assert.ok(TERRAIN_KINDS_2D.includes('runestone-slate'));
+  assert.ok(TERRAIN_KINDS_2D.includes('bamboo-tatami'));
+  assert.ok(TERRAIN_KINDS_2D.includes('lava-basalt'));
+  assert.ok(TERRAIN_KINDS_2D.includes('coral-reef'));
+  assert.ok(TERRAIN_KINDS_2D.includes('stained-cathedral'));
   for (const kind of TERRAIN_KINDS_2D) {
     const mockA = createMockCanvas2D();
     const mockB = createMockCanvas2D();

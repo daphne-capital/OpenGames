@@ -281,7 +281,7 @@
         <div id="stageWrap" class="stage-wrap">
           <div id="emptyStage" class="empty-state" style="display:none;">
             <h3 style="margin:0 0 8px 0;">No Games in Catalog Yet</h3>
-            <p style="color:var(--text-1);margin:0;">Compose any 2D, Canvas2D, or 3D cartridge from the 32-Axis Matrix:</p>
+            <p style="color:var(--text-1);margin:0;">Compose any 2D, Canvas2D, or 3D cartridge from the 36-Axis Matrix:</p>
             <code>node tools/new-game.mjs ash-citadel --from-prompt "dark gothic turn-based hex roguelike" --json</code>
           </div>
           <div id="iframeShell" class="iframe-shell" style="width:1280px;height:720px;display:none;">
@@ -333,7 +333,7 @@
         </section>
 
         <section id="matrixPanel" class="panel" style="display:none;">
-          <div class="panel-title"><span>32-Axis Matrix Profile</span></div>
+          <div class="panel-title"><span>36-Axis Matrix Profile</span></div>
           <div id="matrixGrid" class="hud-grid"></div>
         </section>
 
@@ -401,6 +401,7 @@
             g.combatStyle, g.aiBehavior, g.vfxDensity, g.sessionLength,
             g.economyModel, g.narrativeDelivery, g.physicsFeel, g.cameraJuice,
             g.progressionCurve, g.worldScale, g.soundMix, g.uiDensity,
+            g.accessibilityPreset, g.proceduralAudioFoley, g.animationStyle, g.scoringStructure,
             g.preset, g.musicMood, g.quality, g.target, g.stage, g.viewport && g.viewport.orientation,
             g.description,
           ].filter(Boolean).join(' ').toLowerCase();
@@ -510,7 +511,7 @@
           document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('active', b.dataset.vp === state.viewport));
         }
 
-        // Populate 32-Axis Matrix Profile inspector panel
+        // Populate 36-Axis Matrix Profile inspector panel
         const matrixEntries = [
           ['Mode', game.mode], ['Profile', game.genreProfile],
           ['Art', game.artStyle], ['Genre', game.genreId], ['Play', game.playStyle], ['Camera', game.cameraStyle],
@@ -522,6 +523,7 @@
           ['Combat', game.combatStyle], ['AI', game.aiBehavior], ['VFX', game.vfxDensity], ['Session', game.sessionLength],
           ['Economy', game.economyModel], ['Narrative', game.narrativeDelivery], ['Physics Feel', game.physicsFeel], ['Cam Juice', game.cameraJuice],
           ['Prog Curve', game.progressionCurve], ['World Scale', game.worldScale], ['Sound Mix', game.soundMix], ['UI Density', game.uiDensity],
+          ['A11y', game.accessibilityPreset], ['Foley', game.proceduralAudioFoley], ['Anim', game.animationStyle], ['Scoring', game.scoringStructure],
           ['Orient', game.viewport && game.viewport.orientation],
         ].filter(([, v]) => Boolean(v));
         const mPanel = el('matrixPanel');

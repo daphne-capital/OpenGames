@@ -22,6 +22,7 @@ export * from './render2d/particles2d.ts';
 export * from './render2d/glyphs.ts';
 export * from './render2d/renderer2d.ts';
 export * from './render2d/camera-and-tiles2d.ts';
+export * from './render2d/camera-rig-ext2d.ts';
 export * from './render2d/sprite-anim2d.ts';
 export * from './render2d/canvas2d-stage.ts';
 export * from './render2d/canvas2d-textures.ts';

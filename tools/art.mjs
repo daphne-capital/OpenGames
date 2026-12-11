@@ -10,7 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ROOT,
+  codedError,
+  toRelPath,
   parseArgs,
   emitResult,
   failResult,
@@ -24,50 +25,31 @@ export { BACKDROP_PRESETS, resolveBackdropPreset };
 
 const COPYCAT_RE = /\b(?:mario|zelda|pokemon|pikachu|nintendo|minecraft|fortnite|roblox|genshin|overwatch|valorant|call\s+of\s+duty|warcraft|diablo|elden\s+ring|hollow\s+knight|cuphead|celeste|undertale|stardew\s+valley|disney|pixar|marvel|star\s+wars|mickey\s+mouse|sonic\s+the\s+hedgehog)\b|(?:\bcopycat\b|\bclone\s+of\b|\bripoff\s+of\b|\bscreenshot\s+from\b)/i;
 
+function writeOutFile(outPath, buf) {
+  const absOut = path.isAbsolute(outPath) ? outPath : path.resolve(process.cwd(), outPath);
+  fs.mkdirSync(path.dirname(absOut), { recursive: true });
+  fs.writeFileSync(absOut, buf);
+  const relOut = toRelPath(absOut);
+  return relOut.startsWith('..') ? absOut : relOut;
+}
+
 /** Report configured optional BYOK env-var art providers plus local Blender & offline backdrop baker availability. */
 export function getArtStatus(env = process.env) {
   const blenderExe = findBlenderExecutable();
   let browserExe = null;
   try { browserExe = findBrowserExecutable(); } catch { browserExe = null; }
-
   const openaiBaseUrl = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
   return {
     ok: true,
     providers: {
-      openai: {
-        supported: true,
-        configured: Boolean(env.OPENAI_API_KEY),
-        baseUrl: openaiBaseUrl,
-        envVars: ['OPENAI_API_KEY', 'OPENAI_BASE_URL'],
-      },
-      gemini: {
-        supported: false,
-        configured: Boolean(env.GEMINI_API_KEY),
-        envVars: ['GEMINI_API_KEY'],
-      },
-      comfyui: {
-        supported: false,
-        configured: Boolean(env.COMFYUI_URL),
-        url: env.COMFYUI_URL || null,
-        envVars: ['COMFYUI_URL'],
-      },
-      hy3d: {
-        supported: false,
-        configured: Boolean(env.HY3D_CMD),
-        command: env.HY3D_CMD || null,
-        envVars: ['HY3D_CMD'],
-      },
+      openai: { supported: true, configured: Boolean(env.OPENAI_API_KEY), baseUrl: openaiBaseUrl, envVars: ['OPENAI_API_KEY', 'OPENAI_BASE_URL'] },
+      gemini: { supported: false, configured: Boolean(env.GEMINI_API_KEY), envVars: ['GEMINI_API_KEY'] },
+      comfyui: { supported: false, configured: Boolean(env.COMFYUI_URL), url: env.COMFYUI_URL || null, envVars: ['COMFYUI_URL'] },
+      hy3d: { supported: false, configured: Boolean(env.HY3D_CMD), command: env.HY3D_CMD || null, envVars: ['HY3D_CMD'] },
     },
     localBakers: {
-      blender: {
-        available: Boolean(blenderExe),
-        executable: blenderExe,
-      },
-      backdropBaker: {
-        available: Boolean(browserExe),
-        executable: browserExe,
-        presets: [...BACKDROP_PRESETS],
-      },
+      blender: { available: Boolean(blenderExe), executable: blenderExe },
+      backdropBaker: { available: Boolean(browserExe), executable: browserExe, presets: [...BACKDROP_PRESETS] },
     },
   };
 }
@@ -76,23 +58,26 @@ export function getArtStatus(env = process.env) {
 export function validateImagePrompt(prompt) {
   const text = String(prompt ?? '').trim();
   if (text.length < 8) {
-    const err = new Error('Image --prompt must be at least 8 characters long.');
-    err.code = 'MISSING_PROMPT';
-    err.suggestedFix = 'Provide a descriptive art prompt ending with "no text, no watermark".';
-    throw err;
+    throw codedError(
+      'MISSING_PROMPT',
+      'Image --prompt must be at least 8 characters long.',
+      'Provide a descriptive art prompt ending with "no text, no watermark".',
+    );
   }
   const copyHit = COPYCAT_RE.exec(text);
   if (copyHit) {
-    const err = new Error(`Prompt hygiene rejected brand/game copycat phrase: "${copyHit[0]}".`);
-    err.code = 'PROMPT_HYGIENE_COPYCAT';
-    err.suggestedFix = 'Describe original visual forms, materials, lighting, and palette instead of protected franchises or brands.';
-    throw err;
+    throw codedError(
+      'PROMPT_HYGIENE_COPYCAT',
+      `Prompt hygiene rejected brand/game copycat phrase: "${copyHit[0]}".`,
+      'Describe original visual forms, materials, lighting, and palette instead of protected franchises or brands.',
+    );
   }
   if (!/\bno\s+text\b/i.test(text) || !/\bno\s+watermarks?\b/i.test(text)) {
-    const err = new Error('Prompt hygiene rejected prompt missing required guard phrase "no text, no watermark".');
-    err.code = 'PROMPT_HYGIENE_MISSING_GUARD';
-    err.suggestedFix = 'Append ", no text, no watermark" to your --prompt.';
-    throw err;
+    throw codedError(
+      'PROMPT_HYGIENE_MISSING_GUARD',
+      'Prompt hygiene rejected prompt missing required guard phrase "no text, no watermark".',
+      'Append ", no text, no watermark" to your --prompt.',
+    );
   }
   return text;
 }
@@ -100,30 +85,25 @@ export function validateImagePrompt(prompt) {
 /** Generate a 2D image asset via OpenAI-compatible `v1/images/generations` when `OPENAI_API_KEY` is configured. */
 export async function generateArtImage(opts = {}) {
   const cleanPrompt = validateImagePrompt(opts.prompt);
-  if (!opts.out) {
-    const err = new Error('Missing `--out <file.png>` output path.');
-    err.code = 'MISSING_OUT_PATH';
-    err.suggestedFix = 'Pass --out games/<slug>/assets/art.png.';
-    throw err;
-  }
+  if (!opts.out) throw codedError('MISSING_OUT_PATH', 'Missing `--out <file.png>` output path.', 'Pass --out games/<slug>/assets/art.png.');
 
   const env = opts.env || process.env;
   const apiKey = opts.apiKey ?? env.OPENAI_API_KEY;
   if (!apiKey) {
     const status = getArtStatus(env);
-    const err = new Error('OPENAI_API_KEY is not configured for remote image generation.');
-    err.code = 'ART_PROVIDER_UNCONFIGURED';
-    err.suggestedFix =
-      'Set OPENAI_API_KEY (and optional OPENAI_BASE_URL) for remote generation, or bake offline procedural art via `node tools/art.mjs bake-backdrop --preset twilight-sky --out <file.png> --json` and `node tools/blender.mjs run <script.py> --json`.';
-    err.details = {
-      providers: status.providers,
-      localBakers: status.localBakers,
-      offlineGuidance: [
-        'node tools/art.mjs bake-backdrop --preset twilight-sky --out games/<slug>/assets/backdrop.png --json',
-        'node tools/blender.mjs run <builder.py> --json (builds normalized .glb + 2D turntable spritesheets offline)',
-      ],
-    };
-    throw err;
+    throw codedError(
+      'ART_PROVIDER_UNCONFIGURED',
+      'OPENAI_API_KEY is not configured for remote image generation.',
+      'Set OPENAI_API_KEY (and optional OPENAI_BASE_URL) for remote generation, or bake offline procedural art via `node tools/art.mjs bake-backdrop --preset twilight-sky --out <file.png> --json` and `node tools/blender.mjs run <script.py> --json`.',
+      {
+        providers: status.providers,
+        localBakers: status.localBakers,
+        offlineGuidance: [
+          'node tools/art.mjs bake-backdrop --preset twilight-sky --out games/<slug>/assets/backdrop.png --json',
+          'node tools/blender.mjs run <builder.py> --json (builds normalized .glb + 2D turntable spritesheets offline)',
+        ],
+      },
+    );
   }
 
   const baseUrl = String(opts.baseUrl ?? env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -133,28 +113,20 @@ export async function generateArtImage(opts = {}) {
   const fetchFn = opts.fetchImpl || globalThis.fetch;
 
   const body = {
-    model,
-    prompt: cleanPrompt,
-    size,
-    n: 1,
+    model, prompt: cleanPrompt, size, n: 1,
     ...(transparent ? { background: 'transparent' } : {}),
     ...(model.startsWith('dall-e') ? { response_format: 'b64_json' } : {}),
   };
 
   const res = await fetchFn(`${baseUrl}/images/generations`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 
   if (!res.ok) {
     const errBody = await res.text().catch(() => '');
-    const err = new Error(`Image provider HTTP ${res.status}: ${errBody.slice(0, 320)}`);
-    err.code = 'ART_PROVIDER_HTTP_ERROR';
-    throw err;
+    throw codedError('ART_PROVIDER_HTTP_ERROR', `Image provider HTTP ${res.status}: ${errBody.slice(0, 320)}`);
   }
 
   const payload = await res.json();
@@ -168,25 +140,10 @@ export async function generateArtImage(opts = {}) {
     pngBuf = Buffer.from(await imgRes.arrayBuffer());
   }
   if (!pngBuf || pngBuf.length < 32) {
-    const err = new Error('Image provider returned empty image data.');
-    err.code = 'ART_PROVIDER_EMPTY_RESPONSE';
-    throw err;
+    throw codedError('ART_PROVIDER_EMPTY_RESPONSE', 'Image provider returned empty image data.');
   }
 
-  const absOut = path.isAbsolute(opts.out) ? opts.out : path.resolve(process.cwd(), opts.out);
-  fs.mkdirSync(path.dirname(absOut), { recursive: true });
-  fs.writeFileSync(absOut, pngBuf);
-  const relOut = path.relative(ROOT, absOut).replace(/\\/g, '/');
-
-  return {
-    ok: true,
-    provider: 'openai',
-    model,
-    size,
-    transparent,
-    outFile: relOut.startsWith('..') ? absOut : relOut,
-    bytes: pngBuf.length,
-  };
+  return { ok: true, provider: 'openai', model, size, transparent, outFile: writeOutFile(opts.out, pngBuf), bytes: pngBuf.length };
 }
 
 /** Render a `1600x900` multi-layered atmospheric backdrop PNG offline via headless Chromium WebGL2. */
@@ -194,22 +151,17 @@ export async function bakeBackdrop(opts = {}) {
   const preset = resolveBackdropPreset({ preset: opts.preset, art: opts.art, setting: opts.setting });
   const presetIdx = BACKDROP_PRESETS.indexOf(preset);
   if (presetIdx === -1) {
-    const err = new Error(`Invalid backdrop preset "${opts.preset || opts.art || opts.setting || ''}". Allowed: ${BACKDROP_PRESETS.join(', ')}`);
-    err.code = 'INVALID_BACKDROP_PRESET';
-    err.suggestedFix = `Pass --preset <${BACKDROP_PRESETS.join('|')}>, or --art <ArtStyleId>, or --setting <SettingId>.`;
-    throw err;
+    throw codedError(
+      'INVALID_BACKDROP_PRESET',
+      `Invalid backdrop preset "${opts.preset || opts.art || opts.setting || ''}". Allowed: ${BACKDROP_PRESETS.join(', ')}`,
+      `Pass --preset <${BACKDROP_PRESETS.join('|')}>, or --art <ArtStyleId>, or --setting <SettingId>.`,
+    );
   }
-  if (!opts.out) {
-    const err = new Error('Missing `--out <file.png>` output path.');
-    err.code = 'MISSING_OUT_PATH';
-    err.suggestedFix = 'Pass --out games/<slug>/assets/backdrop.png.';
-    throw err;
-  }
+  if (!opts.out) throw codedError('MISSING_OUT_PATH', 'Missing `--out <file.png>` output path.', 'Pass --out games/<slug>/assets/backdrop.png.');
 
   const width = Math.max(64, Math.min(4096, Number(opts.w || opts.width || 1600) | 0));
   const height = Math.max(64, Math.min(4096, Number(opts.h || opts.height || 900) | 0));
   const seed = Number.isFinite(Number(opts.seed)) ? Number(opts.seed) : 1;
-  const absOut = path.isAbsolute(opts.out) ? opts.out : path.resolve(process.cwd(), opts.out);
 
   const session = await launchSession({ gpu: opts.gpu });
   try {
@@ -263,18 +215,7 @@ export async function bakeBackdrop(opts = {}) {
       }, [width, height, seed, presetIdx, BACKDROP_GLSL]);
 
       const pngBuf = Buffer.from(b64Png, 'base64');
-      fs.mkdirSync(path.dirname(absOut), { recursive: true });
-      fs.writeFileSync(absOut, pngBuf);
-      const relOut = path.relative(ROOT, absOut).replace(/\\/g, '/');
-      return {
-        ok: true,
-        preset,
-        width,
-        height,
-        seed,
-        outFile: relOut.startsWith('..') ? absOut : relOut,
-        bytes: pngBuf.length,
-      };
+      return { ok: true, preset, width, height, seed, outFile: writeOutFile(opts.out, pngBuf), bytes: pngBuf.length };
     } finally {
       await page.close().catch(() => {});
     }
@@ -336,6 +277,4 @@ async function main() {
   }
 }
 
-if (isMainModule(import.meta.url)) {
-  main();
-}
+if (isMainModule(import.meta.url)) main();

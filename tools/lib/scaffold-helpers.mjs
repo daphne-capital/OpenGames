@@ -4,6 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { walkFiles } from './cli.mjs';
 import { blueprintToMatrixMeta, buildControlsAndHowTo } from './matrix.mjs';
 
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.html', '.css', '.md', '.glsl', '.wgsl', '.svg']);
@@ -12,7 +13,7 @@ export function slugToTitle(slug) {
   return slug.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 
-export function escapeForExt(ext, value) {
+function escapeForExt(ext, value) {
   const str = String(value);
   if (ext === '.ts' || ext === '.tsx' || ext === '.js' || ext === '.mjs') {
     return JSON.stringify(str).slice(1, -1).replace(/'/g, "\\'");
@@ -22,11 +23,10 @@ export function escapeForExt(ext, value) {
 
 export function copyTemplateDir(srcDir, destDir, tokens) {
   fs.mkdirSync(destDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    const srcPath = path.join(srcDir, entry.name);
-    const destPath = path.join(destDir, entry.name);
-    if (entry.isDirectory()) { copyTemplateDir(srcPath, destPath, tokens); continue; }
-    const ext = path.extname(entry.name).toLowerCase();
+  for (const srcPath of walkFiles(srcDir)) {
+    const destPath = path.join(destDir, path.relative(srcDir, srcPath));
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    const ext = path.extname(srcPath).toLowerCase();
     if (TEXT_EXTS.has(ext)) {
       let text = fs.readFileSync(srcPath, 'utf8');
       for (const [placeholder, value] of Object.entries(tokens)) {
@@ -45,7 +45,7 @@ export function buildDescription({ title, mode, genre, rawDescription }) {
   return `${title} is a fast-paced ${mode.toUpperCase()} ${genre.toLowerCase()} browser game featuring responsive universal controls, deterministic simulation, and procedural WebAudio.`;
 }
 
-export function defaultTourStops() {
+function defaultTourStops() {
   return [
     { id: 'title', label: 'Title Screen', query: 'dev=1&manual=1', seconds: 0.5 },
     { id: 'early-play', label: 'Early Gameplay', query: 'dev=1&auto=1&bot=1&manual=1', seconds: 5 },

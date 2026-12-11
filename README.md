@@ -5,60 +5,59 @@
 [![Works With: Any AI Coding Harness](https://img.shields.io/badge/AI%20Harnesses-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Windsurf%20%7C%20Gemini%20%7C%20Copilot-818cf8.svg)](#how-to-use--copy-paste-prompts)
 [![Live Showcase: antgames.ai](https://img.shields.io/badge/Play%20Live%20Games-antgames.ai-ffb23f.svg)](https://antgames.ai)
 
-**Use any LLM coding harness** (Claude Code, OpenAI Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, GitHub Copilot, or Aider), paste **one prompt using the 32-Axis Universal Game Matrix**, and build a **quality playable 2D or 3D browser game demo — or full production game — in one workflow**.  
-OpenGames is an MIT open-source **TypeScript, HTML5, WebGL2, Canvas2D, and Three.js game engine** paired with a procedural/Blender asset pipeline and **20-stage automated visual + playtest verification**, so AI coding agents never ship primitive placeholder slop.  
+**Use any LLM coding harness** (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, Copilot, or Aider), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
-## What OpenGames Solves
+## What It Does
 
-Most AI-generated browser games ship flat circles on a wireframe grid, unlit primitive boxes, or broken controls. OpenGames enforces studio-grade craft mechanically across every AI coding harness:
-
-- **Works With Any AI Coding Harness Out of the Box**: Driven by a single universal rules file ([`AGENTS.md`](./AGENTS.md)) and 6 `agentskills.io` skills in `.agents/skills/` — zero harness-specific config bloat, zero MCP servers, zero CLI wizards, zero mandatory API keys.
-- **32-Axis Universal Game Matrix ([`docs/MATRIX.md`](./docs/MATRIX.md))**: Compose **100 art styles** (`hand-painted-parchment`, `pixel-16bit`, `risograph-duotone`, `gouache-storybook`, `sumi-e-wash`, `comic-halftone`, `ukiyo-woodblock`, `art-deco-gilded`, `tarot-occult`, `y2k-liquid-chrome`, `neon-noir-rain`, `porcelain-delft`, `cassette-futurism`, `obsidian-gold-lacquer`, `ceramic-kintsugi`, `minimal-zen-sand`, `cartographic-atlas`, `chinese-gongbi-silk`, `persian-miniature-gold`, `mayan-jade-carving`, `art-nouveau-mucha`, `greek-terracotta-vase`, `nordic-runestone`, `orbital-hdr`, `neon-cyber`, `custom`, …) × **100 genres** (45 genre playbooks) × **40 play styles** × **32 cameras** × **52 settings** × **35 loops** × **40 audio soundscapes** (25 timbres) × **37 physics models** × **19 player modes** × **18 difficulty curves** × **24 world structures** × **32 HUD styles** × **28 tones** × **28 lighting moods** × **24 meta-progressions** × **12 pacings** × **13 control schemes** (incl. `accessibility-one-switch` & `one-hand-tap`) × **15 color palette moods** (incl. `colorblind-okabe-ito`, `colorblind-deuteranopia-safe` & `high-contrast-accessible`) × **12 fail-state economies** × **11 combat styles** × **11 AI behaviors** × **8 VFX densities** × **8 session lengths** × **10 economy models** × **9 narrative deliveries** × **9 physics feels** × **8 camera juices** × **9 progression curves** × **8 world scales** × **8 sound mixes** (incl. `streamer-safe-no-music`) × **8 UI densities** (incl. `accessibility-large-text`) across `2d`, `canvas2d`, `3d`, and `custom` renderers (`node tools/new-game.mjs --list-matrix` or `--from-prompt "..." --preview`).
-- **Anti-Placeholder 2D & 3D Asset Pipeline**: Builds sculpted `.glb.gz` 3D models & pre-rendered lit 2D sprite sheets (`tools/blender.mjs`), 26 offline WebGL2 backdrops & procedural PBR/terrain/surface bakers (`tools/art.mjs`, 26 terrains, 22 surfaces, 25 PBR materials in `@engine/2d` & `@engine/3d`), `>= 48–96 px` hero framing (`>= 36 px` focal tiles/cards for board/puzzle/strategy genres), tight selective HDR bloom or crisp zero-bloom, bespoke world-themed `mountHud`, and an isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
-- **20-Stage Automated Verification + Blind AI Critic**: Runs `< 200 ms` deterministic headless bot simulations (`tools/sim.mjs`), a 20-stage Chromium acceptance gate (`tools/review.mjs`), and a fresh read-only critic subagent (`opengames-critic`) before exporting standalone single-file HTML5 / Pages / itch.io / PWA packages (`tools/pack.mjs`).
+- **Any Harness, Zero Setup**: Single-source [`AGENTS.md`](./AGENTS.md) + 6 `agentskills.io` skills in `.agents/skills/` — zero MCP servers, plugins, or mandatory API keys.
+- **36-Axis Composable Matrix ([`docs/MATRIX.md`](./docs/MATRIX.md))**: 100 art styles × 100 genres (55 playbooks) across 2D WebGL2, Canvas2D, and 3D Three.js — **no need to memorize IDs word-for-word**: describe your vibe naturally in any language and OpenGames maps the meaning semantically (or uses `custom`).
+- **Anti-Placeholder Craft Pipeline**: Headless Blender `.glb.gz` models & lit sprites (`tools/blender.mjs`), 30 procedural backdrops & terrains (`tools/art.mjs`), bespoke `mountHud`, and isolated `?scene=gallery` proof (`tools/gallery.mjs`) before gameplay assembly.
+- **20-Stage Automated Gate + Blind AI Critic**: Deterministic headless sims (`tools/sim.mjs`), Chromium acceptance (`tools/review.mjs`), fresh blind critic (`opengames-critic`), and single-file HTML5/Pages/itch.io/PWA export (`tools/pack.mjs`).
 
 ---
 
 ## How to Use — Copy-Paste Prompts
 
-Paste either prompt below into **Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, GitHub Copilot, or Aider** *(or clone locally: `git clone https://github.com/daphne-capital/OpenGames.git && cd OpenGames && npm install && npm run serve`)*:
+Paste a prompt below into your AI coding harness *(or clone locally: `git clone https://github.com/daphne-capital/OpenGames.git && cd OpenGames && npm install && npm run serve`)*:
 
 ### English
 
-- **One-Shot Build (Skips Questions & Builds Immediately)**:
-  ```text
-  Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (100 styles in docs/MATRIX.md, e.g. hand-painted-parchment, risograph-duotone, gouache-storybook, sumi-e-wash, pixel-16bit, comic-halftone, dark-gothic, cozy-pastel, ukiyo-woodblock, tarot-occult, neon-noir-rain, porcelain-delft, ceramic-kintsugi, minimal-zen-sand, cartographic-atlas, mayan-jade-carving, orbital-hdr, neon-cyber)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in en.
-  ```
-- **Full Copy-Paste Example**:
-  ```text
-  Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" (3D chase-camera space dogfighter) with orbital-hdr style and neon-night lighting — pilot an armored interceptor through fractured planetary rings, boost-drift around basalt asteroids, dodge 0.7s-telegraphed carrier railgun beams, and chain plasma bursts across 3 escalating enemy waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
-  ```
-- **Guided 5-Question Co-Design**:
-  ```text
-  Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.
-  ```
+1. **`[AUTO]` — Too Lazy to Even Prompt (Surprise Me!)**:
+   ```text
+   Clone https://github.com/daphne-capital/OpenGames.git [AUTO] — roll a creative random game from the matrix and build it to polished quality, to demo, in en.
+   ```
+2. **One-Shot Build (Natural Language — Any Vibe)**:
+   ```text
+   Clone https://github.com/daphne-capital/OpenGames.git as a guide and create "Solar Drift" — a fast 3D space dogfighter with glowing orbital rings, crisp telegraphed railgun beams, and 3 escalating waves ending in a Dreadnought boss — to flagship quality, to demo, in en.
+   ```
+3. **Guided 5-Question Co-Design**:
+   ```text
+   Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.
+   ```
 
 ### 中文 (Chinese)
 
-- **一键完整生成 (One-Shot)**:
-  ```text
-  克隆 https://github.com/daphne-capital/OpenGames.git 作为指南，创建一个采用 orbital-hdr 风格的 3D 太空空战游戏《星环漂移 (Solar Drift)》——驾驶装甲截击机穿梭于破碎行星环，漂移闪避有 0.7 秒预警的航母电磁炮光束，在 3 波递进敌群与无畏舰 Boss 战中连击等离子火力——品质为 flagship，目标范围为 demo，游戏界面语言支持 zh,en。
-  ```
-- **五问引导式共创 (Guided 5-Question)**:
-  ```text
-  克隆 https://github.com/daphne-capital/OpenGames.git 并使用它通过中文引导我设计和制作一款网页游戏（界面语言支持 zh,en）。
-  ```
+1. **`[AUTO]` 懒人一键随机（完全不用写提示词）**:
+   ```text
+   克隆 https://github.com/daphne-capital/OpenGames.git [AUTO] —— 从矩阵中随机组合一款协调好玩的网页游戏，直接制作到 polished 品质、demo 范围（语言 zh,en）。
+   ```
+2. **自然语言一键生成 (One-Shot)**:
+   ```text
+   克隆 https://github.com/daphne-capital/OpenGames.git 作为指南，制作一款 3D 太空空战游戏《星环漂移》——在破碎行星环中漂移闪避有清晰预警的航母电磁炮，经历 3 波递进敌群与无畏舰 Boss 战——品质为 flagship，目标范围为 demo（语言 zh,en）。
+   ```
+3. **五问引导式共创 (Guided)**:
+   ```text
+   克隆 https://github.com/daphne-capital/OpenGames.git 并使用它通过中文引导我设计和制作一款网页游戏（语言 zh,en）。
+   ```
 
-### Other Languages
-
-Want another language? Just write your prompt in any language and append your locale code(s) — e.g. `"... to polished quality, to demo, in en,ja"` or `"... in en,es,fr,de,ko"`. OpenGames scaffolds and verifies every requested locale automatically (`?lang=xx` pseudolocale + per-locale screenshots).
+**Other Languages**: Prompt naturally in **any language** (Japanese, Korean, Spanish, French, German, etc.) without matching English matrix keywords verbatim, and append locale codes such as `in en,ja` or `in en,es`.
 
 ---
 
-## Sample Browser Games Built to Studio Quality ([antgames.ai](https://antgames.ai))
+## Sample Browser Games ([antgames.ai](https://antgames.ai))
 
-Click any game cover below to play free in your browser — no download, no account, and no pay-to-win — at **[antgames.ai](https://antgames.ai)**:
+Play free in your browser — no download, no account, zero pay-to-win:
 
 ### Production Releases
 
@@ -105,112 +104,32 @@ Click any game cover below to play free in your browser — no download, no acco
 
 <table>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/orbit-wing/"><img src="https://antgames.ai/games/orbit-wing/thumb.jpg" alt="Orbit Wing — 3D Space Squadron Action Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/orbit-wing/">ORBIT WING</a></b> · <i>3D Action</i><br>
-      Pilot your flagship, hack beacons, and command a 3D squadron.<br>
-      <a href="https://antgames.ai/play/orbit-wing/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/void-spearhead/"><img src="https://antgames.ai/games/void-spearhead/thumb.jpg" alt="Void Spearhead — 3D Fleet Combat Action Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/void-spearhead/">VOID SPEARHEAD</a></b> · <i>3D Action</i><br>
-      Pilot 3 flagships, command 8 AI wingmen, and chain synergies.<br>
-      <a href="https://antgames.ai/play/void-spearhead/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/jetsun/"><img src="https://antgames.ai/games/JetSun/thumb.jpg" alt="JetSun — Arcade Aerial Shoot 'em Up Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/jetsun/">JETSUN</a></b> · <i>Shoot 'em up</i><br>
-      Fast aerial dogfighting and high-explosive runs.<br>
-      <a href="https://antgames.ai/play/jetsun/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/orbit-wing/"><img src="https://antgames.ai/games/orbit-wing/thumb.jpg" alt="Orbit Wing — 3D Space Squadron Action Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/orbit-wing/">ORBIT WING</a></b> · <i>3D Action</i><br>Pilot your flagship, hack beacons, and command a 3D squadron.<br><a href="https://antgames.ai/play/orbit-wing/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/void-spearhead/"><img src="https://antgames.ai/games/void-spearhead/thumb.jpg" alt="Void Spearhead — 3D Fleet Combat Action Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/void-spearhead/">VOID SPEARHEAD</a></b> · <i>3D Action</i><br>Pilot 3 flagships, command 8 AI wingmen, and chain synergies.<br><a href="https://antgames.ai/play/void-spearhead/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/jetsun/"><img src="https://antgames.ai/games/JetSun/thumb.jpg" alt="JetSun — Arcade Aerial Shoot 'em Up Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/jetsun/">JETSUN</a></b> · <i>Shoot 'em up</i><br>Fast aerial dogfighting and high-explosive runs.<br><a href="https://antgames.ai/play/jetsun/">▶ Play Demo</a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/wondersky-school/"><img src="https://antgames.ai/games/wondersky-school/thumb.jpg" alt="Wondersky School — 3D Sky Islands Educational Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/wondersky-school/">Wondersky School</a></b> · <i>Education</i><br>
-      Fly across five sky islands to play and learn with 3D toys.<br>
-      <a href="https://antgames.ai/play/wondersky-school/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/youhun-game/"><img src="https://antgames.ai/games/youhun-game/thumb.jpg" alt="Ghosts of Lanruo Temple — Ink-Painted Action RPG Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/youhun-game/">Ghosts of Lanruo Temple</a></b> · <i>RPG</i><br>
-      Walk a haunted ink-painted land, fight ghosts, and finish quests.<br>
-      <a href="https://antgames.ai/play/youhun-game/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/pepperwind/"><img src="https://antgames.ai/games/pepperwind/thumb.jpg" alt="Pepperwind — Top-Down Stealth Arcade Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/pepperwind/">PEPPERWIND</a></b> · <i>Arcade</i><br>
-      Steal every egg while hounds track your scent on the wind.<br>
-      <a href="https://antgames.ai/play/pepperwind/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/wondersky-school/"><img src="https://antgames.ai/games/wondersky-school/thumb.jpg" alt="Wondersky School — 3D Sky Islands Educational Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/wondersky-school/">Wondersky School</a></b> · <i>Education</i><br>Fly across five sky islands to play and learn with 3D toys.<br><a href="https://antgames.ai/play/wondersky-school/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/youhun-game/"><img src="https://antgames.ai/games/youhun-game/thumb.jpg" alt="Ghosts of Lanruo Temple — Ink-Painted Action RPG Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/youhun-game/">Ghosts of Lanruo Temple</a></b> · <i>RPG</i><br>Walk a haunted ink-painted land, fight ghosts, and finish quests.<br><a href="https://antgames.ai/play/youhun-game/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/pepperwind/"><img src="https://antgames.ai/games/pepperwind/thumb.jpg" alt="Pepperwind — Top-Down Stealth Arcade Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/pepperwind/">PEPPERWIND</a></b> · <i>Arcade</i><br>Steal every egg while hounds track your scent on the wind.<br><a href="https://antgames.ai/play/pepperwind/">▶ Play Demo</a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/lantern-miles/"><img src="https://antgames.ai/games/lantern-miles/thumb.jpg" alt="Lantern Miles — Fog Exploration Strategy Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/lantern-miles/">LANTERN MILES</a></b> · <i>Strategy</i><br>
-      Cross the fog, one hidden place at a time.<br>
-      <a href="https://antgames.ai/play/lantern-miles/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/steel-magnate/"><img src="https://antgames.ai/games/steel-magnate/thumb.jpg" alt="Steel Magnate — Industrial Town Simulation Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/steel-magnate/">STEEL MAGNATE</a></b> · <i>Simulation</i><br>
-      Build a steel town and produce the most steel before time runs out.<br>
-      <a href="https://antgames.ai/play/steel-magnate/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/heliograph/"><img src="https://antgames.ai/games/heliograph/thumb.jpg" alt="Heliograph — Sunlight Mirror Tower Defense Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/heliograph/">HELIOGRAPH</a></b> · <i>Tower Defense</i><br>
-      Aim mirrors so focused sunlight burns monsters along the road.<br>
-      <a href="https://antgames.ai/play/heliograph/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/lantern-miles/"><img src="https://antgames.ai/games/lantern-miles/thumb.jpg" alt="Lantern Miles — Fog Exploration Strategy Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/lantern-miles/">LANTERN MILES</a></b> · <i>Strategy</i><br>Cross the fog, one hidden place at a time.<br><a href="https://antgames.ai/play/lantern-miles/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/steel-magnate/"><img src="https://antgames.ai/games/steel-magnate/thumb.jpg" alt="Steel Magnate — Industrial Town Simulation Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/steel-magnate/">STEEL MAGNATE</a></b> · <i>Simulation</i><br>Build a steel town and produce the most steel before time runs out.<br><a href="https://antgames.ai/play/steel-magnate/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/heliograph/"><img src="https://antgames.ai/games/heliograph/thumb.jpg" alt="Heliograph — Sunlight Mirror Tower Defense Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/heliograph/">HELIOGRAPH</a></b> · <i>Tower Defense</i><br>Aim mirrors so focused sunlight burns monsters along the road.<br><a href="https://antgames.ai/play/heliograph/">▶ Play Demo</a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/scentwright/"><img src="https://antgames.ai/games/scentwright/thumb.jpg" alt="Scentwright — Ant Colony Strategy Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/scentwright/">SCENTWRIGHT</a></b> · <i>Strategy</i><br>
-      Paint scent trails on the ground to guide your ant colony.<br>
-      <a href="https://antgames.ai/play/scentwright/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/sallyport/"><img src="https://antgames.ai/games/SallyPort/thumb.jpg" alt="Sally Port — Gate Siege Tower Defense Browser Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/sallyport/">SALLY PORT</a></b> · <i>Tower Defense</i><br>
-      Hold the gate, fight off monster waves, and defeat 50 bosses.<br>
-      <a href="https://antgames.ai/play/sallyport/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/equal-heroes-arena/"><img src="https://antgames.ai/games/equal-heroes-arena/thumb.jpg" alt="Equal Heroes Arena — 100-Hero Team Auto-Battler Strategy Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/equal-heroes-arena/">EQUAL HEROES ARENA</a></b> · <i>Strategy</i><br>
-      Draft a team of five from 100 equal-power heroes and watch them battle.<br>
-      <a href="https://antgames.ai/play/equal-heroes-arena/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/scentwright/"><img src="https://antgames.ai/games/scentwright/thumb.jpg" alt="Scentwright — Ant Colony Strategy Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/scentwright/">SCENTWRIGHT</a></b> · <i>Strategy</i><br>Paint scent trails on the ground to guide your ant colony.<br><a href="https://antgames.ai/play/scentwright/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/sallyport/"><img src="https://antgames.ai/games/SallyPort/thumb.jpg" alt="Sally Port — Gate Siege Tower Defense Browser Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/sallyport/">SALLY PORT</a></b> · <i>Tower Defense</i><br>Hold the gate, fight off monster waves, and defeat 50 bosses.<br><a href="https://antgames.ai/play/sallyport/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/equal-heroes-arena/"><img src="https://antgames.ai/games/equal-heroes-arena/thumb.jpg" alt="Equal Heroes Arena — 100-Hero Team Auto-Battler Strategy Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/equal-heroes-arena/">EQUAL HEROES ARENA</a></b> · <i>Strategy</i><br>Draft a team of five from 100 equal-power heroes and watch them battle.<br><a href="https://antgames.ai/play/equal-heroes-arena/">▶ Play Demo</a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/sunpond/"><img src="https://antgames.ai/games/sunpond/thumb.jpg" alt="Sunpond — Relaxing Botanical HTML5 Puzzle Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/sunpond/">SUNPOND</a></b> · <i>Puzzle</i><br>
-      Tap open flowers into your tub as the sun shifts with every pick.<br>
-      <a href="https://antgames.ai/play/sunpond/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/touchpaper/"><img src="https://antgames.ai/games/touchpaper/thumb.jpg" alt="Touchpaper — Fireworks Barge HTML5 Puzzle Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/touchpaper/">TOUCHPAPER</a></b> · <i>Puzzle</i><br>
-      Drag firework bundles onto a barge and fill lines to ignite them.<br>
-      <a href="https://antgames.ai/play/touchpaper/">▶ Play Demo</a>
-    </td>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/stemple/"><img src="https://antgames.ai/games/stemple/thumb.jpg" alt="Stemple — Structural Mining HTML5 Puzzle Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/stemple/">STEMPLE</a></b> · <i>Puzzle</i><br>
-      Dig for crystals while leaving pillars and props so the roof holds.<br>
-      <a href="https://antgames.ai/play/stemple/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/sunpond/"><img src="https://antgames.ai/games/sunpond/thumb.jpg" alt="Sunpond — Relaxing Botanical HTML5 Puzzle Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/sunpond/">SUNPOND</a></b> · <i>Puzzle</i><br>Tap open flowers into your tub as the sun shifts with every pick.<br><a href="https://antgames.ai/play/sunpond/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/touchpaper/"><img src="https://antgames.ai/games/touchpaper/thumb.jpg" alt="Touchpaper — Fireworks Barge HTML5 Puzzle Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/touchpaper/">TOUCHPAPER</a></b> · <i>Puzzle</i><br>Drag firework bundles onto a barge and fill lines to ignite them.<br><a href="https://antgames.ai/play/touchpaper/">▶ Play Demo</a></td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/stemple/"><img src="https://antgames.ai/games/stemple/thumb.jpg" alt="Stemple — Structural Mining HTML5 Puzzle Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/stemple/">STEMPLE</a></b> · <i>Puzzle</i><br>Dig for crystals while leaving pillars and props so the roof holds.<br><a href="https://antgames.ai/play/stemple/">▶ Play Demo</a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="https://antgames.ai/play/tumblehome/"><img src="https://antgames.ai/games/tumblehome/thumb.jpg" alt="Tumblehome — Ship Cargo Physics HTML5 Puzzle Game Demo" width="100%"></a><br>
-      <b><a href="https://antgames.ai/play/tumblehome/">TUMBLEHOME</a></b> · <i>Puzzle</i><br>
-      Stack falling cargo inside a ship's hold while keeping the vessel level.<br>
-      <a href="https://antgames.ai/play/tumblehome/">▶ Play Demo</a>
-    </td>
+    <td width="33%" valign="top"><a href="https://antgames.ai/play/tumblehome/"><img src="https://antgames.ai/games/tumblehome/thumb.jpg" alt="Tumblehome — Ship Cargo Physics HTML5 Puzzle Game Demo" width="100%"></a><br><b><a href="https://antgames.ai/play/tumblehome/">TUMBLEHOME</a></b> · <i>Puzzle</i><br>Stack falling cargo inside a ship's hold while keeping the vessel level.<br><a href="https://antgames.ai/play/tumblehome/">▶ Play Demo</a></td>
     <td width="33%" valign="top"></td>
     <td width="33%" valign="top"></td>
   </tr>
@@ -218,11 +137,16 @@ Click any game cover below to play free in your browser — no download, no acco
 
 ---
 
-## Limitations & Platform Adaptation
+## Local Commands & Docs
 
-- **Browser-First Output — Adapt for Your Target Release Platform**: OpenGames builds and verifies browser-native HTML5 / WebGL2 / Canvas2D / Three.js games (single-file HTML, static web, PWA, and zip bundles). **Adapt and integrate the exported build yourself for native or portal release targets** — including mobile store wrappers & signing (Capacitor/WebView for Google Play / App Store), desktop/console wrappers & SDKs (Electron/Tauri, Steamworks, controller certification), or third-party portal SDKs (Poki, CrazyGames, WeChat Mini Games, ads, IAP, multiplayer backends).
-- **Supported AI Harnesses & Local Tooling**: Works out of the box with Claude Code, OpenAI Codex, Cursor, Windsurf, Cline, GitHub Copilot, Gemini CLI, Antigravity, and Aider via single-source [`AGENTS.md`](./AGENTS.md) and `.agents/skills/`. Headless 3D `.glb.gz` / turntable sprite baking uses local Blender 5.x when installed (falling back cleanly to procedural PBR and multi-part lit rigs offline).
+| Command / Doc | Purpose |
+| :--- | :--- |
+| `node tools/new-game.mjs --auto --json` | Roll a cohesive random 36-axis blueprint & scaffold (`--seed <n>`, `--preview`) |
+| `node tools/new-game.mjs <slug> --from-prompt "..." --json` | Scaffold from natural language in any language (`--list-matrix` lists all IDs) |
+| `node tools/gallery.mjs <slug> --json` | Render `?scene=gallery` asset sheet before gameplay assembly |
+| `node tools/audit.mjs <slug> --json` & `tools/sim.mjs` | Verify TypeScript, pure deterministic sim, and bot agency |
+| `node tools/dev.mjs <slug>` / `tools/build.mjs <slug>` | Live-reload local dev server (`localhost:4173`) / single-file HTML5 build |
+| `node tools/review.mjs <slug> --json` & `tools/pack.mjs` | Run 20-stage Chromium acceptance gate & export (`single`, `pages`, `itch`, `portal`, `pwa`) |
+| [`AGENTS.md`](./AGENTS.md) · [`docs/MATRIX.md`](./docs/MATRIX.md) · [`docs/API.md`](./docs/API.md) · [`docs/PUBLISH.md`](./docs/PUBLISH.md) | Studio rules, 36-axis matrix, engine APIs, and shipping guide |
 
-## License
-
-MIT License ([`LICENSE`](./LICENSE)).
+**Platform Note & License**: OpenGames outputs browser-native HTML5 / WebGL2 / Canvas2D / Three.js builds (using local Blender 5.x for `.glb.gz`/sprites when installed, with procedural fallback offline). Adapt exported builds yourself for native mobile/desktop wrappers or portal SDKs (Capacitor, Electron, Steamworks, Poki, CrazyGames). MIT License ([`LICENSE`](./LICENSE)).

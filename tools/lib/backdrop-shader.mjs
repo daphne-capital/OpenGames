@@ -1,6 +1,6 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets (26):
+ * Presets (30):
  *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
  *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow,
  *   8 = art-deco-sunburst, 9 = sumi-ink-mountains, 10 = blueprint-grid,
@@ -8,7 +8,9 @@
  *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
  *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern,
  *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar,
- *   23 = jade-temple-mist, 24 = aegean-vase-sunset, 25 = nordic-fjord-runes.
+ *   23 = jade-temple-mist, 24 = aegean-vase-sunset, 25 = nordic-fjord-runes,
+ *   26 = volcanic-caldera, 27 = bamboo-mist-dojo, 28 = coral-reef-sunbeams,
+ *   29 = retro-arcade-carpet.
  */
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
@@ -23,6 +25,7 @@ export const BACKDROP_PRESETS = Object.freeze([
   'neon-rain-alley', 'foggy-gaslamp', 'crystalline-cavern',
   'zen-garden-mist', 'neoclassical-sky', 'submerged-sonar',
   'jade-temple-mist', 'aegean-vase-sunset', 'nordic-fjord-runes',
+  'volcanic-caldera', 'bamboo-mist-dojo', 'coral-reef-sunbeams', 'retro-arcade-carpet',
 ]);
 
 const SETTING_TO_BACKDROP = Object.freeze({
@@ -52,6 +55,9 @@ const SETTING_TO_BACKDROP = Object.freeze({
   'mayan-jungle-temple': 'jade-temple-mist', 'ancient-greece-aegean': 'aegean-vase-sunset',
   'nordic-fjord-longhouse': 'nordic-fjord-runes', 'persian-palace-courtyard': 'desert-mosaic',
   'busy-metro-hospital': 'aurora-glass', 'harbor-ferry-archipelago': 'sunlit-ocean',
+  'bamboo-mountain-dojo': 'bamboo-mist-dojo', 'coral-reef-kingdom': 'coral-reef-sunbeams',
+  'neon-arcade-1980s': 'retro-arcade-carpet', 'volcanic-obsidian-caldera': 'volcanic-caldera',
+  'orbital-ring-megastructure': 'deep-nebula', 'cozy-lighthouse-coast': 'sunlit-ocean',
   custom: 'twilight-sky',
 });
 
@@ -264,7 +270,9 @@ void main() {
            : uPreset == 18 ? renderFoggyGaslamp(uv) : uPreset == 19 ? renderCrystallineCavern(uv)
            : uPreset == 20 ? renderZenGardenMist(uv) : uPreset == 21 ? renderNeoclassicalSky(uv)
            : uPreset == 22 ? renderSubmergedSonar(uv) : uPreset == 23 ? renderJadeTempleMist(uv)
-           : uPreset == 24 ? renderAegeanVaseSunset(uv) : renderNordicFjordRunes(uv);
+           : uPreset == 24 ? renderAegeanVaseSunset(uv) : uPreset == 25 ? renderNordicFjordRunes(uv)
+           : uPreset == 26 ? renderVolcanicCaldera(uv) : uPreset == 27 ? renderBambooMistDojo(uv)
+           : uPreset == 28 ? renderCoralReefSunbeams(uv) : renderRetroArcadeCarpet(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

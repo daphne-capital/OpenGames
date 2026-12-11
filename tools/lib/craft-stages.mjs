@@ -42,35 +42,21 @@ export function evaluateHeroScale(visualMetrics, frameStats, genre = '', genrePr
   const minHeroPx = minHeroPxForGenre(genre, genreProfile);
   /** @type {{ code: string, stage: string, message: string }[]} */
   const violations = [];
+  const add = (code, message) => violations.push({ code, stage: 'hero-scale', message });
 
   if (!visualMetrics || typeof visualMetrics !== 'object') {
-    violations.push({
-      code: 'MISSING_VISUAL_METRICS',
-      stage: 'hero-scale',
-      message: 'window.__GAME__.visualMetrics() returned null or non-object.',
-    });
+    add('MISSING_VISUAL_METRICS', 'window.__GAME__.visualMetrics() returned null or non-object.');
     return { ok: false, minHeroPx, violations };
   }
 
-  const heroPx = Math.max(
-    Number(visualMetrics.heroScreenSizePx ?? 0),
-    Number(visualMetrics.focalSubjectSizePx ?? 0),
-  );
+  const heroPx = Math.max(Number(visualMetrics.heroScreenSizePx ?? 0), Number(visualMetrics.focalSubjectSizePx ?? 0));
   if (!(heroPx >= minHeroPx)) {
-    violations.push({
-      code: 'HERO_TOO_SMALL',
-      stage: 'hero-scale',
-      message: `Focal/hero screen size ${heroPx}px is below minimum ${minHeroPx}px required for genre "${genre || genreProfile || 'default'}".`,
-    });
+    add('HERO_TOO_SMALL', `Focal/hero screen size ${heroPx}px is below minimum ${minHeroPx}px required for genre "${genre || genreProfile || 'default'}".`);
   }
 
   const domPct = Number(frameStats?.dominantBucketPct ?? 0);
   if (domPct > 82) {
-    violations.push({
-      code: 'EMPTY_VOID_DOMINANT_BG',
-      stage: 'hero-scale',
-      message: `Dominant single 4-bit color bucket covers ${domPct}% of the frame (maximum allowed is 82%).`,
-    });
+    add('EMPTY_VOID_DOMINANT_BG', `Dominant single 4-bit color bucket covers ${domPct}% of the frame (maximum allowed is 82%).`);
   }
 
   return { ok: violations.length === 0, minHeroPx, violations };
@@ -274,35 +260,22 @@ export async function checkProgressionArc(session, relDist, opts = {}) {
     assertZeroPageErrors(d, 'progression-arc');
     const minSigs = isNonAvatarProfile(opts?.genreProfile) ? 2 : 3;
     if (signatures.size < minSigs) {
-      throw new Error(
-        `progression-arc: Expected >= ${minSigs} distinct frame signatures across 180s bot play, got ${signatures.size}.`,
-      );
+      throw new Error(`progression-arc: Expected >= ${minSigs} distinct frame signatures across 180s bot play, got ${signatures.size}.`);
     }
     if (progStates.size < 2) {
-      throw new Error(
-        `progression-arc: Score, wave, and level failed to progress across t=10s..180s (remained ${Array.from(progStates)[0]}).`,
-      );
+      throw new Error(`progression-arc: Score, wave, and level failed to progress across t=10s..180s (remained ${Array.from(progStates)[0]}).`);
     }
     if (restarts >= 3 && maxWave <= 1 && maxScore < 20) {
-      throw new Error(
-        `progression-arc: Bot repeatedly died/restarted (${restarts}x) in wave 1 without meaningful progression (maxScore=${maxScore}).`,
-      );
+      throw new Error(`progression-arc: Bot repeatedly died/restarted (${restarts}x) in wave 1 without meaningful progression (maxScore=${maxScore}).`);
     }
 
     let film3Min = null;
     if (opts?.gameDir) {
-      const filmPath = path.join(opts.gameDir, '.shots', 'film-3min.png');
-      const stitched = await tileContactSheet(frames, filmPath, 3, session);
+      const stitched = await tileContactSheet(frames, path.join(opts.gameDir, '.shots', 'film-3min.png'), 3, session);
       film3Min = toRelPath(stitched.outPath);
     }
 
-    return {
-      distinctSignatures: signatures.size,
-      distinctProgressionStates: progStates.size,
-      restarts,
-      film3Min,
-      timeline,
-    };
+    return { distinctSignatures: signatures.size, distinctProgressionStates: progStates.size, restarts, film3Min, timeline };
   } finally {
     await d.close();
   }

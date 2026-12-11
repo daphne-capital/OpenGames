@@ -1,9 +1,9 @@
 /**
- * Extended Orthogonal Game Matrix Axes (Axes 13-16; Axes 17-24 in `matrix-axes-adv.ts`, Axes 25-32 in `matrix-axes-ops.ts`):
- * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 32 styles)
+ * Extended Orthogonal Game Matrix Axes (Axes 13-16; Axes 17-24 in `matrix-axes-adv.ts`, Axes 25-36 in `matrix-axes-ops.ts`):
+ * - Axis 13: HUD Chrome & Diegetic Style (`HUD_STYLE_IDS`, 36 styles)
  * - Axis 14: Emotional Tone & Narrative Voice (`TONE_IDS`, 28 tones)
- * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 28 moods)
- * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 24 metas)
+ * - Axis 15: Lighting Mood & Atmosphere (`LIGHTING_MOOD_IDS`, 32 moods)
+ * - Axis 16: Meta-Progression & Persistence (`META_PROGRESSION_IDS`, 28 metas)
  * Pure TypeScript data — zero DOM, Canvas, or Three.js dependencies.
  */
 
@@ -70,6 +70,10 @@ export const HUD_STYLE_RECIPES: Readonly<Record<HudStyleId, HudStyleRecipe>> = {
   'medical-triage-chart': { id: 'medical-triage-chart', label: 'Medical Triage Chart', layoutCue: 'Color-coded acuity queue, vitals strip, and ward capacity gauge', borderTreatment: 'Crisp clinical clipboard framing with high-contrast status bands' },
   'dj-mixer-deck': { id: 'dj-mixer-deck', label: 'DJ Mixer & Turntable Deck', layoutCue: 'Dual BPM pitch sliders, crossfader rail, and crowd-hype VU meter', borderTreatment: 'Brushed anodized console plate with glowing LED level segments' },
   'carved-stone-tablet': { id: 'carved-stone-tablet', label: 'Carved Stone & Jade Tablet', layoutCue: 'Chiseled glyph cartouches, relic medallions, and stepped stone meters', borderTreatment: 'Beveled jade or runestone relief slabs with inlaid mineral trim' },
+  'bamboo-scroll-strip': { id: 'bamboo-scroll-strip', label: 'Bamboo Scroll Strip', layoutCue: 'Vertical bamboo-slat header strip with crimson hanko rank seals', borderTreatment: 'Bound woven bamboo rail over pale washi parchment cards' },
+  'hologram-glass-arc': { id: 'hologram-glass-arc', label: 'Hologram Glass Arc', layoutCue: 'Curved translucent holo-arcs framing reticle telemetry and shields', borderTreatment: 'Prismatic luminous cyan/violet glass rim with subtle scan ticks' },
+  'newspaper-broadsheet': { id: 'newspaper-broadsheet', label: 'Newspaper Broadsheet', layoutCue: 'Columnar newsprint masthead, printed headlines, and ink score boxes', borderTreatment: 'Crisp double-rule broadsheet borders on warm newsprint stock' },
+  'arcade-neon-bezel': { id: 'arcade-neon-bezel', label: 'Arcade Neon Bezel', layoutCue: 'Cabinet-framed 1UP/HI-SCORE marquee, credit lamps, and glowing lives', borderTreatment: 'Saturated neon tube trim hugging dark matte arcade cabinet bezel' },
   custom: { id: 'custom', label: 'Custom World-Themed HUD', layoutCue: 'Bespoke mountHud tailored to the game fiction', borderTreatment: 'Matched to meta.artStyle CSS variables' },
 };
 
@@ -134,6 +138,10 @@ export const LIGHTING_MOOD_RECIPES: Readonly<Record<LightingMoodId, LightingMood
   'aegean-sunset-amber': makeLightingRecipe('aegean-sunset-amber', 'Aegean Sunset Amber'),
   'nordic-fjord-twilight': makeLightingRecipe('nordic-fjord-twilight', 'Nordic Fjord Twilight'),
   'club-strobe-magenta': makeLightingRecipe('club-strobe-magenta', 'Club Strobe Magenta'),
+  'bamboo-emerald-mist': makeLightingRecipe('bamboo-emerald-mist', 'Bamboo Emerald Mist'),
+  'lighthouse-beacon-fog': makeLightingRecipe('lighthouse-beacon-fog', 'Lighthouse Beacon Fog'),
+  'arcade-blacklight-uv': makeLightingRecipe('arcade-blacklight-uv', 'Arcade Blacklight UV'),
+  'celestial-starlight': makeLightingRecipe('celestial-starlight', 'Celestial Starlight'),
   custom: makeLightingRecipe('custom', 'Custom Lighting Mood'),
 };
 
@@ -162,6 +170,10 @@ export const META_PROGRESSION_RECIPES: Readonly<Record<MetaProgressionId, MetaPr
   'forensic-case-archive': makeMetaRecipe('forensic-case-archive', 'Forensic Case Archive', 'Build a solved-case dossier cabinet unlocking harder lab clearances'),
   'record-crate-vinyls': makeMetaRecipe('record-crate-vinyls', 'Record Crate & Vinyls', 'Collect rare stems, vinyl pressings, and club venues across headline sets'),
   'temple-relic-pantheon': makeMetaRecipe('temple-relic-pantheon', 'Temple Relic Pantheon', 'Enshrine recovered jade/runic relics to awaken pantheon blessings'),
+  'dojo-belt-mastery': makeMetaRecipe('dojo-belt-mastery', 'Dojo Belt & Kata Mastery', 'Earn colored martial belts and master disciplined kata trials across ranks'),
+  'lighthouse-logbook': makeMetaRecipe('lighthouse-logbook', 'Lighthouse Keeper Logbook', 'Record passing vessels, coastal storms, and harbor discoveries across nights'),
+  'arcade-cabinet-trophies': makeMetaRecipe('arcade-cabinet-trophies', 'Arcade Cabinet Trophies', 'Claim cabinet high-score initials, golden tokens, and showcase shelf trophies'),
+  'constellation-star-chart': makeMetaRecipe('constellation-star-chart', 'Constellation Star Chart', 'Chart newly discovered stars and link celestial constellations across voyages'),
   custom: makeMetaRecipe('custom', 'Custom Meta-Progression', 'Bespoke cross-session persistence defined in DESIGN.md'),
 };
 
@@ -216,8 +228,8 @@ export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): 
   if (setting === 'busy-metro-hospital') return 'clinical-urgent';
   if (setting === 'mayan-jungle-temple' || setting === 'nordic-fjord-longhouse' || setting === 'persian-palace-courtyard' || art === 'mayan-jade-carving' || art === 'nordic-runestone' || art === 'persian-miniature-gold' || art === 'chinese-gongbi-silk') return 'reverent-ceremonial';
   if (art === 'claymation-felt-stop' || art === 'isometric-paper-craft') return 'playful-tactile';
-  if (art === 'pop-art-screenprint' || art === 'neon-arcade-carpet') return 'swagger-street-style';
-  if (setting === 'zen-kyoto-garden' || art === 'minimal-zen-sand' || art === 'ceramic-kintsugi') return 'serene-contemplative';
+  if (art === 'pop-art-screenprint' || art === 'neon-arcade-carpet' || setting === 'neon-arcade-1980s') return 'swagger-street-style';
+  if (setting === 'zen-kyoto-garden' || setting === 'bamboo-mountain-dojo' || art === 'minimal-zen-sand' || art === 'ceramic-kintsugi') return 'serene-contemplative';
   if (setting === 'roman-colosseum-arena') return 'triumphant-sporting';
   if (setting === 'clockwork-observatory' || art === 'copperplate-etching' || art === 'steampunk-blueprint' || art === 'cartographic-atlas') return 'investigative-cerebral';
   if (art === 'folk-paper-cutout' || art === 'pastel-crayon-sketch' || art === 'pastel-risograph-zine') return 'eccentric-whimsy';
@@ -225,15 +237,15 @@ export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): 
   if (art === 'alchemy-manuscript' || art === 'woodcut-grimoire') return 'occult-esoteric';
   if (art === 'solarpunk-ceramic') return 'hopeful-solarpunk';
   if (setting === 'victorian-london-fog' || setting === 'haunted-mansion-estate' || setting === 'horror-eldritch' || setting === 'dark-medieval' || setting === 'noir-detective-1940s' || art === 'dark-gothic' || art === 'noir-monochrome' || art === 'analog-vhs' || art === 'tarot-occult' || art === 'linocut-woodcut' || art === 'biopunk-chitin-glow') return 'tense-suspense';
-  if (setting === 'cozy-train-express' || setting === 'harbor-ferry-archipelago') return 'cozy-pastoral-warm';
-  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || setting === 'coral-lagoon-atoll' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile' || art === 'pastel-chalk-soft' || art === 'porcelain-delft' || art === 'biolum-coral-reef' || art === 'art-nouveau-mucha') return 'cozy-wholesome';
+  if (setting === 'cozy-train-express' || setting === 'harbor-ferry-archipelago' || setting === 'cozy-lighthouse-coast') return 'cozy-pastoral-warm';
+  if (setting === 'cozy-pastoral' || setting === 'solarpunk-botanical' || setting === 'coral-lagoon-atoll' || setting === 'coral-reef-kingdom' || art === 'cozy-pastel' || art === 'watercolor-storybook' || art === 'embroidered-textile' || art === 'pastel-chalk-soft' || art === 'porcelain-delft' || art === 'biolum-coral-reef' || art === 'art-nouveau-mucha') return 'cozy-wholesome';
   if (setting === 'dreamcore-surreal' || art === 'chalk-pastel-twilight') return 'surreal-dreamlike';
   if (setting === 'suburban-1990s-nostalgia' || setting === 'retro-1970s-space-age' || setting === 'retro-1980s-mall' || art === 'risograph-duotone' || art === 'paper-theater' || art === 'cassette-futurism' || art === 'vaporwave-mallsoft' || art === 'retro-c64-palette' || art === 'retro-dos-vga') return 'bittersweet-nostalgic';
-  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-greece-aegean' || setting === 'ancient-egypt-desert' || setting === 'aztec-mesoamerican' || setting === 'volcanic-forge-citadel' || art === 'terracotta-fresco' || art === 'greek-terracotta-vase' || art === 'nordic-tapestry' || art === 'obsidian-gold-lacquer' || art === 'marble-neoclassical') return 'mythic-solemn';
+  if (setting === 'feudal-edo-japan' || setting === 'mythic-olympus' || setting === 'ancient-greece-aegean' || setting === 'ancient-egypt-desert' || setting === 'aztec-mesoamerican' || setting === 'volcanic-forge-citadel' || setting === 'volcanic-obsidian-caldera' || art === 'terracotta-fresco' || art === 'greek-terracotta-vase' || art === 'nordic-tapestry' || art === 'obsidian-gold-lacquer' || art === 'marble-neoclassical') return 'mythic-solemn';
   if (setting === 'post-apocalyptic' || setting === 'biopunk-organic' || setting === 'subterranean-mine-shaft' || setting === 'airspace-control-tower' || art === 'tactical-clean' || art === 'sci-fi-industrial' || art === 'brutalist-concrete' || art === 'amber-phosphor-crt' || art === 'cyber-hologram-ui') return 'gritty-tactical';
   if (art === 'blueprint-schematic' || art === 'minimalist-bauhaus' || art === 'isometric-bauhaus' || art === 'bauhaus-poster-bold' || art === 'frosted-glass' || art === 'vector-wireframe' || art === 'hologram-wire') return 'cerebral-clinical';
   if (art === 'comic-halftone' || art === 'rubberhose-1930s' || art === 'zine-collage') return 'campy-pulp';
-  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || setting === 'arabian-desert-bazaar' || setting === 'safari-savanna-reserve' || art === 'ink-cel-manga' || art === 'cel-oceanic' || art === 'monochrome-manga-tone') return 'heroic-epic';
+  if (setting === 'high-fantasy' || setting === 'mythic-eastern' || setting === 'floating-sky-islands' || setting === 'arabian-desert-bazaar' || setting === 'safari-savanna-reserve' || setting === 'orbital-ring-megastructure' || art === 'ink-cel-manga' || art === 'cel-oceanic' || art === 'monochrome-manga-tone') return 'heroic-epic';
   if (setting === 'underwater-abyss' || setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || setting === 'deep-cave-crystalline' || art === 'sumi-e-wash') return 'melancholic-poetic';
   if (setting === 'miniature-backyard-insects' || art === 'sunny-stylized' || art === 'lowpoly-clay' || art === 'voxel-blocky' || art === 'gouache-storybook' || art === 'kawaii-sticker' || art === 'pico-micro-pixel') return 'whimsical-playful';
   if (setting === 'custom' && art === 'custom') return 'custom';
@@ -241,6 +253,10 @@ export function inferToneForSettingAndArt(setting: SettingId, art: ArtStyleId): 
 }
 
 export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtStyleId): LightingMoodId {
+  if (setting === 'bamboo-mountain-dojo') return 'bamboo-emerald-mist';
+  if (setting === 'cozy-lighthouse-coast') return 'lighthouse-beacon-fog';
+  if (setting === 'neon-arcade-1980s') return 'arcade-blacklight-uv';
+  if (setting === 'orbital-ring-megastructure') return 'celestial-starlight';
   if (setting === 'mayan-jungle-temple' || art === 'mayan-jade-carving') return 'jade-canopy-dapple';
   if (setting === 'ancient-greece-aegean' || art === 'greek-terracotta-vase') return 'aegean-sunset-amber';
   if (setting === 'nordic-fjord-longhouse' || art === 'nordic-runestone') return 'nordic-fjord-twilight';
@@ -254,9 +270,9 @@ export function inferLightingMoodForSettingAndArt(setting: SettingId, art: ArtSt
   if (setting === 'deep-cave-crystalline' || setting === 'subterranean-mine-shaft') return 'biolum-cavern-indigo';
   if (art === 'alchemy-manuscript' || art === 'terracotta-fresco' || art === 'copperplate-etching' || art === 'persian-miniature-gold' || art === 'art-nouveau-mucha' || setting === 'cozy-train-express' || setting === 'clockwork-observatory' || setting === 'persian-palace-courtyard') return 'sunlit-dust-motes';
   if (art === 'bioluminescent-abyss' || art === 'biopunk-chitin-glow' || setting === 'underwater-abyss' || setting === 'biopunk-organic') return 'abyssal-biolum';
-  if (art === 'cel-oceanic' || art === 'biolum-coral-reef' || setting === 'coral-lagoon-atoll') return 'underwater-caustics';
+  if (art === 'cel-oceanic' || art === 'biolum-coral-reef' || setting === 'coral-lagoon-atoll' || setting === 'coral-reef-kingdom') return 'underwater-caustics';
   if (art === 'tarot-occult' || art === 'obsidian-gold-lacquer' || art === 'woodcut-grimoire') return 'eclipse-crimson';
-  if (setting === 'prehistoric-primal' || setting === 'volcanic-forge-citadel') return 'volcanic-ember';
+  if (setting === 'prehistoric-primal' || setting === 'volcanic-forge-citadel' || setting === 'volcanic-obsidian-caldera') return 'volcanic-ember';
   if (setting === 'arctic-expedition' || setting === 'alpine-mountain-peak' || art === 'nordic-tapestry') return 'aurora-polar';
   if (art === 'noir-monochrome' || art === 'monochrome-1bit' || art === 'linocut-woodcut' || art === 'cel-comic-noir' || art === 'noir-charcoal-sketch' || art === 'monochrome-manga-tone' || setting === 'noir-detective-1940s' || setting === 'haunted-mansion-estate') return 'noir-chiaroscuro';
   if (art === 'neon-cyber' || art === 'synthwave-vapor' || art === 'neon-synth-grid' || art === 'y2k-liquid-chrome' || art === 'vector-wireframe' || art === 'hologram-wire' || art === 'cyber-hologram-ui' || art === 'amber-phosphor-crt' || art === 'retro-cga-4color' || art === 'retro-amiga-copper' || art === 'retro-c64-palette' || art === 'retro-dos-vga' || setting === 'cyberpunk-metro') return 'neon-night';

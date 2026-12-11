@@ -1,7 +1,9 @@
 /**
- * Extended WebGL2 fragment shader presets (20-25) for `tools/lib/backdrop-shader.mjs`:
+ * Extended WebGL2 fragment shader presets (20-29) for `tools/lib/backdrop-shader.mjs`:
  *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar,
- *   23 = jade-temple-mist, 24 = aegean-vase-sunset, 25 = nordic-fjord-runes.
+ *   23 = jade-temple-mist, 24 = aegean-vase-sunset, 25 = nordic-fjord-runes,
+ *   26 = volcanic-caldera, 27 = bamboo-mist-dojo, 28 = coral-reef-sunbeams,
+ *   29 = retro-arcade-carpet.
  */
 
 export const BACKDROP_GLSL_EXT2 = `
@@ -158,6 +160,111 @@ vec3 renderNordicFjordRunes(vec2 uv) {
     float glyph = step(abs(rp.x), 0.006) + step(abs(abs(rp.x) - abs(uv.y - 0.24) * 0.55), 0.005) * step(0.14, uv.y) * step(uv.y, 0.30);
     col = mix(vec3(0.14, 0.17, 0.22), vec3(0.56, 0.86, 0.98), clamp(glyph, 0.0, 1.0) * 0.82);
   }
+  return col;
+}
+
+vec3 renderVolcanicCaldera(vec2 uv) {
+  vec3 col = mix(vec3(0.32, 0.09, 0.06), vec3(0.05, 0.03, 0.06), smoothstep(0.18, 0.95, uv.y));
+  float plume = fbm(vec2(uv.x * 3.6 + uSeed, uv.y * 4.4 - 0.5));
+  col = mix(col, vec3(0.16, 0.08, 0.10), smoothstep(0.38, 0.82, plume) * smoothstep(0.22, 0.92, uv.y) * 0.65);
+  col += vec3(0.88, 0.28, 0.07) * exp(-abs(uv.y - 0.24) * 7.5) * 0.55;
+  for (int r = 0; r < 2; r++) {
+    float fr = float(r);
+    float rim = 0.50 - fr * 0.14 + abs(uv.x - 0.5) * 0.32 + (fbm(vec2(uv.x * (4.2 + fr * 2.5) + uSeed + fr * 5.1, fr * 2.3)) - 0.5) * 0.14;
+    if (uv.y < rim) col = mix(col, mix(vec3(0.11, 0.07, 0.09), vec3(0.04, 0.03, 0.05), fr), 0.90);
+  }
+  if (uv.y < 0.24) {
+    float flow = fbm(vec2(uv.x * 7.5 + uSeed, uv.y * 22.0));
+    float crack = smoothstep(0.46, 0.62, flow);
+    vec3 lava = mix(vec3(0.08, 0.06, 0.08), mix(vec3(0.92, 0.28, 0.06), vec3(0.99, 0.82, 0.34), smoothstep(0.58, 0.80, flow)), crack);
+    col = mix(col, lava, smoothstep(0.24, 0.19, uv.y));
+  }
+  float ember = hash21(floor(uv * vec2(260.0, 150.0)));
+  if (ember > 0.9945) col += vec3(0.98, 0.52, 0.14) * fract(ember * 613.7) * 0.85;
+  return col;
+}
+
+vec3 renderBambooMistDojo(vec2 uv) {
+  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
+  vec3 col = mix(vec3(0.76, 0.85, 0.77), vec3(0.36, 0.56, 0.48), smoothstep(0.18, 0.96, uv.y));
+  float sunD = length((uv - vec2(0.70, 0.74)) * aspect);
+  col += vec3(0.22, 0.24, 0.16) * exp(-sunD * 4.4);
+  col = mix(col, vec3(0.95, 0.96, 0.88), smoothstep(0.075, 0.06, sunD) * 0.65);
+  float ridge = 0.42 + (fbm(vec2(uv.x * 3.0 + uSeed, 1.7)) - 0.5) * 0.14;
+  if (uv.y < ridge) col = mix(col, vec3(0.22, 0.36, 0.30), 0.72);
+  float roofDx = abs(uv.x - 0.52);
+  float eave = 0.25 + max(0.0, 0.11 - roofDx * 0.58) + pow(max(0.0, roofDx - 0.14), 2.0) * 1.4;
+  if (roofDx < 0.20 && uv.y > 0.16 && uv.y < eave) col = mix(col, vec3(0.11, 0.15, 0.14), 0.88);
+  for (int b = 0; b < 3; b++) {
+    float fb = float(b);
+    float freq = 10.0 + fb * 6.0;
+    float sway = sin(uv.y * 2.4 + fb * 1.7 + uSeed) * 0.014;
+    float colId = floor((uv.x + sway) * freq + fb * 3.1);
+    float fx = fract((uv.x + sway) * freq + fb * 3.1) - 0.5;
+    float show = step(0.44 + fb * 0.06, hash21(vec2(colId, fb + 4.0)));
+    float width = 0.12 - fb * 0.022;
+    if (show > 0.5 && abs(fx) < width) {
+      float node = 1.0 - smoothstep(0.0, 0.055, abs(fract(uv.y * (5.5 + fb * 2.0) + hash21(vec2(colId, 9.0))) - 0.5));
+      float cyl = 0.72 + 0.34 * cos((fx / width) * 1.57);
+      vec3 stalk = mix(vec3(0.26, 0.44, 0.32), vec3(0.08, 0.19, 0.14), fb / 2.0) * cyl + vec3(0.12, 0.16, 0.08) * node;
+      col = mix(col, stalk, 0.58 + fb * 0.18);
+    }
+  }
+  float mist = fbm(vec2(uv.x * 3.6 + uSeed, uv.y * 5.8));
+  return mix(col, vec3(0.84, 0.90, 0.86), smoothstep(0.34, 0.82, mist) * exp(-abs(uv.y - 0.28) * 5.5) * 0.62);
+}
+
+vec3 renderCoralReefSunbeams(vec2 uv) {
+  vec3 col = mix(vec3(0.04, 0.24, 0.38), vec3(0.14, 0.68, 0.78), pow(uv.y, 0.92));
+  float rays = pow(clamp(fbm(vec2(((uv.x - 0.42) * 2.6 + (1.0 - uv.y) * 0.75) * 4.4 + uSeed, uv.y * 1.1)), 0.0, 1.0), 1.9);
+  col += vec3(0.32, 0.66, 0.64) * rays * smoothstep(0.10, 0.98, uv.y) * 0.72;
+  float caus = pow(clamp(1.0 - abs(fbm(uv * vec2(12.0, 8.0) + uSeed) - fbm(uv * vec2(16.0, 10.0) + 2.3)) * 5.5, 0.0, 1.0), 2.0);
+  col += vec3(0.30, 0.76, 0.78) * caus * smoothstep(0.55, 1.0, uv.y) * 0.45;
+  for (int r = 0; r < 3; r++) {
+    float fr = float(r);
+    float mound = 0.30 - fr * 0.075 + (fbm(vec2(uv.x * (4.2 + fr * 2.4) + fr * 5.3 + uSeed, fr * 2.1)) - 0.5) * 0.16;
+    if (uv.y < mound) {
+      vec3 reefCol = r == 0 ? vec3(0.12, 0.34, 0.46) : (r == 1 ? vec3(0.76, 0.32, 0.38) : vec3(0.86, 0.48, 0.28));
+      float polyp = fbm(uv * (26.0 + fr * 12.0) + uSeed);
+      col = mix(col, reefCol * (0.68 + polyp * 0.48), 0.86);
+    }
+  }
+  float bub = hash21(floor(uv * vec2(220.0, 130.0)));
+  if (bub > 0.9945) col += vec3(0.68, 0.96, 0.98) * fract(bub * 519.1) * 0.72;
+  return col;
+}
+
+vec3 renderRetroArcadeCarpet(vec2 uv) {
+  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
+  float pile = fbm(uv * 54.0 + uSeed) * 0.6 + fbm(uv * 16.0) * 0.4;
+  vec3 col = mix(vec3(0.04, 0.03, 0.13), vec3(0.09, 0.05, 0.22), pile);
+  vec2 grid = uv * aspect * 6.5;
+  vec2 cid = floor(grid);
+  vec2 f = fract(grid) - 0.5;
+  float h = hash21(cid + uSeed * 0.37);
+  vec3 neon = h < 0.25 ? vec3(0.08, 0.92, 0.96) : (h < 0.50 ? vec3(0.96, 0.18, 0.64) : (h < 0.75 ? vec3(0.98, 0.86, 0.18) : vec3(0.56, 0.28, 0.98)));
+  float kind = floor(fract(h * 17.3) * 4.0);
+  float shape = 0.0;
+  if (kind < 0.5) {
+    float tri = max(abs(f.x) * 1.2 + f.y * 0.7, -f.y);
+    shape = 1.0 - smoothstep(0.14, 0.17, tri);
+  } else if (kind < 1.5) {
+    float sq = abs(f.y - sin(f.x * 14.0) * 0.09);
+    shape = (1.0 - smoothstep(0.025, 0.045, sq)) * step(abs(f.x), 0.32);
+  } else if (kind < 2.5) {
+    float r = length(f);
+    float ring = 1.0 - smoothstep(0.018, 0.036, abs(r - 0.19));
+    float core = 1.0 - smoothstep(0.07, 0.10, r);
+    shape = max(ring, core * 0.8);
+  } else {
+    float ang = atan(f.y, f.x);
+    float starR = 0.12 + 0.07 * cos(ang * 5.0);
+    shape = 1.0 - smoothstep(starR - 0.02, starR + 0.02, length(f));
+  }
+  col = mix(col, neon, shape * 0.84);
+  col += neon * exp(-length(f) * 7.5) * 0.18;
+  float speck = hash21(floor(uv * vec2(180.0, 100.0)));
+  if (speck > 0.992) col += mix(vec3(0.12, 0.92, 0.96), vec3(0.98, 0.26, 0.68), fract(speck * 73.1)) * 0.65;
   return col;
 }
 `;

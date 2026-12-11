@@ -15,10 +15,12 @@ import { createJuice } from './juice.ts';
 import { EventQueue } from './pool.ts';
 import { createRng } from './rng.ts';
 import {
+  getRuntimeAccessibilityPreset,
   getRuntimeAudioStyle,
   getRuntimeCameraJuice,
   getRuntimeControlScheme,
   getRuntimePacing,
+  getRuntimeProceduralAudioFoley,
   getRuntimeSoundMix,
   getRuntimeToneScale,
   getRuntimeVfxDensity,
@@ -30,6 +32,7 @@ import type {
   GameCartridge,
   GameMode,
   InputSnapshot,
+  JuiceInterface,
   QualityTier,
   RenderFrameContext,
   VisualMetrics,
@@ -170,6 +173,9 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
       music: soundMixRecipe.musicEnabled ? soundMixRecipe.musicVolume : 0,
     });
   }
+  if (cartridge.meta.proceduralAudioFoley) {
+    audio.setFoleyProfile(getRuntimeProceduralAudioFoley(cartridge.meta.proceduralAudioFoley));
+  }
   const input = createInputManager({
     target: canvas,
     uiRoot,
@@ -205,9 +211,13 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   const stuckTracker = new PlayerStuckTracker();
   const vfxRecipe = cartridge.meta.vfxDensity ? getRuntimeVfxDensity(cartridge.meta.vfxDensity) : null;
   const cameraJuiceRecipe = cartridge.meta.cameraJuice ? getRuntimeCameraJuice(cartridge.meta.cameraJuice) : null;
+  const a11yRecipe = cartridge.meta.accessibilityPreset
+    ? getRuntimeAccessibilityPreset(cartridge.meta.accessibilityPreset)
+    : null;
   const vfxReducedMotion = cartridge.meta.vfxDensity === 'reduced-accessibility';
   const cameraReducedMotion = Boolean(cameraJuiceRecipe?.reducedMotionDefault);
-  const forceReducedMotion = vfxReducedMotion || cameraReducedMotion;
+  const a11yReducedMotion = Boolean(a11yRecipe?.reducedMotion || a11yRecipe?.zeroFlashing);
+  const forceReducedMotion = vfxReducedMotion || cameraReducedMotion || a11yReducedMotion;
   const initialReducedMotion =
     forceReducedMotion ||
     (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
@@ -218,12 +228,19 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
         (vfxRecipe !== null ? vfxRecipe.flashScale : 1) *
         (cameraJuiceRecipe !== null ? cameraJuiceRecipe.shakeScale : 1)
       : null;
-  const juice = createJuice({
+  const baseJuice = createJuice({
     seed,
     reducedMotion: initialReducedMotion,
     ...(combinedJuiceScale !== null ? { scale: combinedJuiceScale } : {}),
     ...(pacingRecipe !== null ? { hitstopScale: pacingRecipe.hitstopScale } : {}),
   });
+  const juice: JuiceInterface = a11yRecipe?.zeroFlashing
+    ? {
+        ...baseJuice,
+        screenFlash: () => {},
+        flash: () => {},
+      }
+    : baseJuice;
 
   const createFreshWorld = (): TWorld => {
     tick = 0;

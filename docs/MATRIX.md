@@ -1,12 +1,21 @@
-# OpenGames 32-Axis Composable Universal Game Matrix
+# OpenGames 36-Axis Composable Universal Game Matrix
 
-OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, **player structure**, **difficulty curve**, **world generation**, **HUD & UI presentation**, **narrative tone**, **lighting mood**, **meta-progression**, **pacing & tempo**, **control scheme & accessibility**, **color palette & accessibility mood**, **fail-state & recovery economy**, **combat & conflict resolution style**, **AI & NPC behavior**, **VFX particle & flash density**, **target session length**, **economy & resource model**, **narrative & dialogue delivery**, **physics movement & control feel**, **camera juice & motion framing**, **progression curve**, **world scale**, **sound mix**, and **UI density** into thirty-two independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/art-recipes-data.ts`, `engine/core/art-recipes-data-ext.ts`, `engine/core/art-recipes-data-ext2.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix-axes-ext.ts`, `engine/core/matrix-axes-adv.ts`, `engine/core/matrix-axes-ops.ts`, `engine/core/runtime-recipes.ts`, `engine/core/runtime-recipes-ext.ts`, `engine/core/matrix-prompt.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` (or `--from-prompt "..."` / `--preview`) or compose defaults programmatically with `composeGameBlueprint(...)` from `@engine/matrix`.
+OpenGames decouples **art direction**, **genre**, **play style**, **camera perspective**, **render mode / viewport orientation**, **world setting**, **progression loop**, **audio soundscape**, **physics / sim model**, **player structure**, **difficulty curve**, **world generation**, **HUD & UI presentation**, **narrative tone**, **lighting mood**, **meta-progression**, **pacing & tempo**, **control scheme & accessibility**, **color palette & accessibility mood**, **fail-state & recovery economy**, **combat & conflict resolution style**, **AI & NPC behavior**, **VFX particle & flash density**, **target session length**, **economy & resource model**, **narrative & dialogue delivery**, **physics movement & control feel**, **camera juice & motion framing**, **progression curve**, **world scale**, **sound mix**, **UI density**, **accessibility preset**, **procedural audio foley**, **animation & motion style**, and **scoring & victory structure** into thirty-six independent, composable axes (`engine/core/art-recipes.ts`, `engine/core/art-recipes-data.ts`, `engine/core/art-recipes-data-ext.ts`, `engine/core/art-recipes-data-ext2.ts`, `engine/core/genre-catalog.ts`, `engine/core/matrix-axes.ts`, `engine/core/matrix-axes-ext.ts`, `engine/core/matrix-axes-adv.ts`, `engine/core/matrix-axes-ops.ts`, `engine/core/runtime-recipes.ts`, `engine/core/runtime-recipes-ext.ts`, `engine/core/matrix-prompt.ts`, `engine/core/matrix.ts`). Pick any combination via `node tools/new-game.mjs` (or `--from-prompt "..."` / `--preview`) or compose defaults programmatically with `composeGameBlueprint(...)` from `@engine/matrix`.
 
-Inspect the full live catalog from the CLI at any time:
+Inspect the full live catalog, preview natural-language mapping, or roll a random blueprint from the CLI at any time:
 
 ```bash
 node tools/new-game.mjs --list-matrix --json
+node tools/new-game.mjs --auto --preview --json
 ```
+
+### Natural-Language & Multilingual Mapping (No Exact IDs Needed)
+
+You never need to memorize or type English kebab-case matrix IDs word-for-word. Describe any visual vibe, setting, or mechanic naturally in **any language** (English, 中文, 日本語, 한국어, Español, Français, Deutsch, etc.); `--from-prompt` and the agent's semantic reasoning map similar meanings to the best-fit axes automatically (or use `custom` + `themeOverrides` for bespoke styles).
+
+### `[AUTO]` Surprise-Me Mode
+
+Too lazy to even prompt? Include `[AUTO]` in a chat prompt — or run `node tools/new-game.mjs --auto [--seed <n>] [--preview] [--json]` — to roll a cohesive, warning-free 36-axis game blueprint automatically. Combine `--auto` with any explicit flag (such as `--mode 3d`, `--quality flagship`, or `--i18n zh,en`) to lock just the axes you care about while randomizing the rest.
 
 ---
 
@@ -123,7 +132,7 @@ Every art direction defines a complete visual recipe: shell `themeOverrides` (wi
 
 ## Axis 2 — 100 Genres (`--genre-id` / `meta.genreId`)
 
-Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth thresholds), default play style, camera, art style, render mode, orientation, and one of **45 opt-in genre playbooks** (`docs/genres/*.md`).
+Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth thresholds), default play style, camera, art style, render mode, orientation, and one of **55 opt-in genre playbooks** (`docs/genres/*.md`).
 
 | `GenreId` (`--genre-id`) | `GenreProfile` | Default Play Style | Default Camera | Default Art Style | Mode | Orient | Min Focal / Layers | Playbook |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -166,8 +175,8 @@ Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth
 | `action-rpg-soulslike` | `avatar-action` | `realtime-action` | `third-person-orbit` | `dark-gothic` | `3d` | `landscape` | `64px / 5` | `docs/genres/brawler-fighting.md` |
 | `mech-vehicular-combat` | `avatar-action` | `twin-stick-aim` | `third-person-chase` | `sci-fi-industrial` | `3d` | `landscape` | `48px / 5` | `docs/genres/3d-action-flight.md` |
 | `party-minigame` | `avatar-action` | `one-button-timing` | `fixed-board` | `sunny-stylized` | `2d` | `landscape` | `48px / 5` | `docs/genres/action-shooter.md` |
-| `fishing-foraging-cozy` | `narrative-rpg` | `one-button-timing` | `side-view` | `watercolor-storybook` | `canvas2d` | `landscape` | `48px / 3` | `docs/genres/photography-exploration.md` |
-| `casino-dice-roguelike` | `pointer-puzzle` | `turn-based` | `fixed-board` | `art-deco-gilded` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/card-deckbuilder.md` |
+| `fishing-foraging-cozy` | `narrative-rpg` | `one-button-timing` | `side-view` | `watercolor-storybook` | `canvas2d` | `landscape` | `48px / 3` | `docs/genres/fishing-foraging-cozy.md` |
+| `casino-dice-roguelike` | `pointer-puzzle` | `turn-based` | `fixed-board` | `art-deco-gilded` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/casino-dice-roguelike.md` |
 | `turn-based-jrpg` | `narrative-rpg` | `turn-based` | `side-view` | `pixel-16bit` | `2d` | `landscape` | `48px / 5` | `docs/genres/narrative-rpg.md` |
 | `artillery-trajectory` | `tactical-strategy` | `turn-based` | `horizontal-scroll` | `lowpoly-clay` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/physics-sandbox.md` |
 | `sokoban-push-puzzle` | `pointer-puzzle` | `grid-step-turn` | `fixed-board` | `isometric-pixel` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/puzzle-board.md` |
@@ -203,25 +212,25 @@ Each genre maps to a `GenreProfile` (controlling `VisualMetrics` framing & depth
 | `time-loop-puzzle` | `pointer-puzzle` | `pointer-tactile` | `fixed-board` | `woodcut-grimoire` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/time-loop-deduction.md` |
 | `merge-evolution-puzzle` | `pointer-puzzle` | `merge-drag-stack` | `fixed-board` | `folk-paper-cutout` | `canvas2d` | `any` | `36px / 3` | `docs/genres/puzzle-board.md` |
 | `pipe-circuit-routing` | `pointer-puzzle` | `tile-rotate-connect` | `fixed-board` | `steampunk-blueprint` | `canvas2d` | `any` | `36px / 3` | `docs/genres/pipe-circuit-optics.md` |
-| `delivery-courier-3d` | `avatar-action` | `vehicle-steering` | `over-the-shoulder-3d` | `vaporwave-mallsoft` | `3d` | `landscape` | `48px / 5` | `docs/genres/racing-driving.md` |
+| `delivery-courier-3d` | `avatar-action` | `vehicle-steering` | `over-the-shoulder-3d` | `vaporwave-mallsoft` | `3d` | `landscape` | `48px / 5` | `docs/genres/delivery-courier-3d.md` |
 | `air-traffic-control` | `tactical-strategy` | `airspace-vector-draw` | `radar-scope-ortho` | `blueprint-schematic` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/railroad-traffic-sim.md` |
 | `photography-safari` | `narrative-rpg` | `camera-viewfinder-snap` | `viewfinder-lens-zoom` | `gouache-storybook` | `2d` | `landscape` | `48px / 5` | `docs/genres/photography-exploration.md` |
-| `language-cipher-decode` | `pointer-puzzle` | `pointer-tactile` | `fixed-board` | `copperplate-etching` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/time-loop-deduction.md` |
-| `pet-tamagotchi-care` | `narrative-rpg` | `pointer-tactile` | `fixed-board` | `pastel-crayon-sketch` | `canvas2d` | `portrait` | `36px / 3` | `docs/genres/creature-collector.md` |
-| `gladiator-arena-mgmt` | `tactical-strategy` | `realtime-with-pause` | `isometric` | `marble-neoclassical` | `2d` | `landscape` | `48px / 5` | `docs/genres/tactics-td.md` |
-| `mech-garage-customizer` | `physics-builder` | `drag-and-drop` | `orbital-3d` | `sci-fi-industrial` | `3d` | `landscape` | `48px / 5` | `docs/genres/physics-sandbox.md` |
+| `language-cipher-decode` | `pointer-puzzle` | `pointer-tactile` | `fixed-board` | `copperplate-etching` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/language-cipher-decode.md` |
+| `pet-tamagotchi-care` | `narrative-rpg` | `pointer-tactile` | `fixed-board` | `pastel-crayon-sketch` | `canvas2d` | `portrait` | `36px / 3` | `docs/genres/pet-tamagotchi-care.md` |
+| `gladiator-arena-mgmt` | `tactical-strategy` | `realtime-with-pause` | `isometric` | `marble-neoclassical` | `2d` | `landscape` | `48px / 5` | `docs/genres/gladiator-arena-mgmt.md` |
+| `mech-garage-customizer` | `physics-builder` | `drag-and-drop` | `orbital-3d` | `sci-fi-industrial` | `3d` | `landscape` | `48px / 5` | `docs/genres/mech-garage-customizer.md` |
 | `laser-mirror-optics` | `pointer-puzzle` | `tile-rotate-connect` | `fixed-board` | `isometric-bauhaus` | `canvas2d` | `any` | `36px / 3` | `docs/genres/pipe-circuit-optics.md` |
 | `ice-sliding-puzzle` | `pointer-puzzle` | `grid-step-turn` | `fixed-board` | `frosted-glass` | `canvas2d` | `any` | `36px / 3` | `docs/genres/puzzle-board.md` |
 | `balloon-physics-float` | `physics-builder` | `one-button-timing` | `side-view` | `pastel-crayon-sketch` | `2d` | `landscape` | `48px / 5` | `docs/genres/physics-sandbox.md` |
-| `crowd-swarm-commander` | `tactical-strategy` | `swarm-rally-beacon` | `top-down` | `cel-comic-noir` | `2d` | `landscape` | `48px / 5` | `docs/genres/tactics-td.md` |
-| `pinball-roguelike` | `avatar-action` | `realtime-action` | `vertical-scroll` | `mayan-jade-carving` | `2d` | `portrait` | `48px / 5` | `docs/genres/arcade-pinball-breaker.md` |
-| `survivors-bullet-heaven-3d` | `avatar-action` | `realtime-action` | `third-person-orbit` | `biopunk-chitin-glow` | `3d` | `landscape` | `48px / 5` | `docs/genres/action-shooter.md` |
+| `crowd-swarm-commander` | `tactical-strategy` | `swarm-rally-beacon` | `top-down` | `cel-comic-noir` | `2d` | `landscape` | `48px / 5` | `docs/genres/crowd-swarm-commander.md` |
+| `pinball-roguelike` | `avatar-action` | `realtime-action` | `vertical-scroll` | `mayan-jade-carving` | `2d` | `portrait` | `48px / 5` | `docs/genres/pinball-roguelike.md` |
+| `survivors-bullet-heaven-3d` | `avatar-action` | `realtime-action` | `third-person-orbit` | `biopunk-chitin-glow` | `3d` | `landscape` | `48px / 5` | `docs/genres/survivors-bullet-heaven-3d.md` |
 | `rhythm-tactics-dungeon` | `tactical-strategy` | `beat-grid-step` | `top-down` | `mayan-jade-carving` | `2d` | `landscape` | `48px / 5` | `docs/genres/rhythm-tactics-dungeon.md` |
 | `deck-city-builder` | `tactical-strategy` | `deck-grid-placement` | `isometric-rotatable-4dir` | `isometric-paper-craft` | `2d` | `landscape` | `36px / 3` | `docs/genres/deck-city-builder.md` |
-| `ferry-boat-harbor-sim` | `physics-builder` | `vehicle-steering` | `top-down-rotating` | `cartographic-atlas` | `2d` | `landscape` | `48px / 5` | `docs/genres/submarine-naval-sim.md` |
+| `ferry-boat-harbor-sim` | `physics-builder` | `vehicle-steering` | `top-down-rotating` | `cartographic-atlas` | `2d` | `landscape` | `48px / 5` | `docs/genres/ferry-boat-harbor-sim.md` |
 | `hospital-clinic-tycoon` | `tactical-strategy` | `realtime-with-pause` | `isometric-rotatable-4dir` | `bauhaus-poster-bold` | `2d` | `landscape` | `36px / 3` | `docs/genres/hospital-clinic-tycoon.md` |
 | `detective-forensics-lab` | `narrative-rpg` | `pointer-tactile` | `macro-tabletop-closeup` | `noir-charcoal-sketch` | `canvas2d` | `landscape` | `36px / 3` | `docs/genres/detective-forensics-lab.md` |
-| `music-dj-turntable` | `avatar-action` | `turntable-scratch-cue` | `multi-lane-perspective` | `neon-arcade-carpet` | `2d` | `landscape` | `48px / 5` | `docs/genres/music-rhythm-sandbox.md` |
+| `music-dj-turntable` | `avatar-action` | `turntable-scratch-cue` | `multi-lane-perspective` | `neon-arcade-carpet` | `2d` | `landscape` | `48px / 5` | `docs/genres/music-dj-turntable.md` |
 | `domino-chain-physics` | `physics-builder` | `drag-and-drop` | `macro-tabletop-closeup` | `isometric-paper-craft` | `2d` | `landscape` | `36px / 3` | `docs/genres/domino-chain-physics.md` |
 | `origami-fold-puzzle` | `pointer-puzzle` | `origami-crease-fold` | `macro-tabletop-closeup` | `chinese-gongbi-silk` | `canvas2d` | `any` | `36px / 3` | `docs/genres/origami-fold-puzzle.md` |
 | `archery-wind-range` | `avatar-action` | `bow-draw-wind-aim` | `side-parallax-zoom` | `greek-terracotta-vase` | `2d` | `landscape` | `48px / 5` | `docs/genres/archery-wind-range.md` |
@@ -321,9 +330,9 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 ## Axis 5 — 4 Render Modes (`--mode`) × 3 Viewport Orientations (`--orientation`)
 
 - **Render Modes (`GameRenderMode`)**:
-  - `2d` — Hardware-accelerated WebGL2 `Stage2D` (`@engine/2d`): lit sprites, GPU `bakeTerrain` (26 terrains), `gouache`/`gloss` multi-part rigs, tight HDR bloom.
-  - `canvas2d` — Crisp HTML5 Canvas2D `StageCanvas2D` (`@engine/2d`): `pixelArt: true` nearest-neighbor scaling, `bakeProceduralSurface` (22 surfaces), `drawNineSlice`, `rasterizeSvgSprite`, zero-bloom illustration/board/card/puzzle worlds.
-  - `3d` — Three.js HDR `Stage3D` (`@engine/3d`): `.glb.gz` streaming (`loadNormalizedGlb`), procedural PBR (`bakeProceduralPbrMaterial`, 25 materials), PMREM IBL, `QualityGovernor`.
+  - `2d` — Hardware-accelerated WebGL2 `Stage2D` (`@engine/2d`): lit sprites, GPU `bakeTerrain` (30 terrains), `gouache`/`gloss` multi-part rigs, tight HDR bloom.
+  - `canvas2d` — Crisp HTML5 Canvas2D `StageCanvas2D` (`@engine/2d`): `pixelArt: true` nearest-neighbor scaling, `bakeProceduralSurface` (25 surfaces), `drawNineSlice`, `rasterizeSvgSprite`, zero-bloom illustration/board/card/puzzle worlds.
+  - `3d` — Three.js HDR `Stage3D` (`@engine/3d`): `.glb.gz` streaming (`loadNormalizedGlb`), procedural PBR (`bakeProceduralPbrMaterial`, 28 materials), PMREM IBL, `QualityGovernor`.
   - `custom` — Clean-room blank cartridge for custom WebGL/WGSL shaders, bespoke SVG/DOM boards, or hybrid renderers.
 - **Viewport Orientations (`ViewportOrientation`)**:
   - `landscape` — Default `1280×720` desktop/widescreen framing.
@@ -334,23 +343,23 @@ Play styles configure active input devices, virtual touch overlay layout (`meta.
 
 ## Axes 6–16 — Universe, Loop, Audio, Physics, Players, Difficulty, World Gen, HUD, Tone, Lighting & Meta-Progression
 
-- **Axis 6 — 52 Settings / World Universes (`--setting` / `meta.setting`)**: `sci-fi-space`, `cyberpunk-metro`, `high-fantasy`, `dark-medieval`, `modern-urban`, `post-apocalyptic`, `historical-ancient`, `steampunk-clockwork`, `cozy-pastoral`, `underwater-abyss`, `microscopic-bio`, `mythic-eastern`, `western-frontier`, `horror-eldritch`, `abstract-geometric`, `pirate-maritime`, `noir-detective-1940s`, `solarpunk-botanical`, `prehistoric-primal`, `arctic-expedition`, `dreamcore-surreal`, `feudal-edo-japan`, `ancient-egypt-desert`, `mythic-olympus`, `suburban-1990s-nostalgia`, `alpine-mountain-peak`, `floating-sky-islands`, `biopunk-organic`, `miniature-backyard-insects`, `victorian-london-fog`, `aztec-mesoamerican`, `arabian-desert-bazaar`, `retro-1970s-space-age`, `deep-cave-crystalline`, `volcanic-forge-citadel`, `haunted-mansion-estate`, `cozy-train-express`, `zen-kyoto-garden`, `roman-colosseum-arena`, `retro-1980s-mall`, `subterranean-mine-shaft`, `safari-savanna-reserve`, `airspace-control-tower`, `clockwork-observatory`, `coral-lagoon-atoll`, `mayan-jungle-temple`, `ancient-greece-aegean`, `nordic-fjord-longhouse`, `persian-palace-courtyard`, `busy-metro-hospital`, `harbor-ferry-archipelago`, `custom`.
+- **Axis 6 — 58 Settings / World Universes (`--setting` / `meta.setting`)**: `sci-fi-space`, `cyberpunk-metro`, `high-fantasy`, `dark-medieval`, `modern-urban`, `post-apocalyptic`, `historical-ancient`, `steampunk-clockwork`, `cozy-pastoral`, `underwater-abyss`, `microscopic-bio`, `mythic-eastern`, `western-frontier`, `horror-eldritch`, `abstract-geometric`, `pirate-maritime`, `noir-detective-1940s`, `solarpunk-botanical`, `prehistoric-primal`, `arctic-expedition`, `dreamcore-surreal`, `feudal-edo-japan`, `ancient-egypt-desert`, `mythic-olympus`, `suburban-1990s-nostalgia`, `alpine-mountain-peak`, `floating-sky-islands`, `biopunk-organic`, `miniature-backyard-insects`, `victorian-london-fog`, `aztec-mesoamerican`, `arabian-desert-bazaar`, `retro-1970s-space-age`, `deep-cave-crystalline`, `volcanic-forge-citadel`, `haunted-mansion-estate`, `cozy-train-express`, `zen-kyoto-garden`, `roman-colosseum-arena`, `retro-1980s-mall`, `subterranean-mine-shaft`, `safari-savanna-reserve`, `airspace-control-tower`, `clockwork-observatory`, `coral-lagoon-atoll`, `mayan-jungle-temple`, `ancient-greece-aegean`, `nordic-fjord-longhouse`, `persian-palace-courtyard`, `busy-metro-hospital`, `harbor-ferry-archipelago`, `bamboo-mountain-dojo`, `coral-reef-kingdom`, `neon-arcade-1980s`, `volcanic-obsidian-caldera`, `orbital-ring-megastructure`, `cozy-lighthouse-coast`, `custom`.
 - **Axis 7 — 35 Progression / Session Loops (`--loop` / `meta.loopStyle`)**: `endless-score-chase`, `wave-survival`, `roguelike-run`, `stage-campaign`, `puzzle-pack`, `match-versus`, `open-sandbox`, `narrative-chapters`, `daily-challenge`, `idle-prestige`, `boss-rush`, `extraction-expedition`, `calendar-life-cycle`, `tournament-bracket`, `time-attack-trial`, `heist-plan-execute`, `mystery-case-deduction`, `draft-then-autobattle`, `procedural-expedition-map`, `contract-gig-board`, `courtroom-trial-arc`, `delivery-shift-rush`, `breeding-generation-cycle`, `trade-route-arbitrage`, `sonar-hunt-evade`, `time-loop-reset-knowledge`, `dig-upgrade-descend`, `photo-album-expedition`, `merge-tier-ascension`, `arena-gladiator-season`, `triage-shift-survival`, `forensics-lab-case`, `fold-par-blueprint`, `dj-crowd-hype-set`, `custom`.
-- **Axis 8 — 40 Audio Soundscapes (`--audio` / `meta.audioStyle`) + 25 `MusicTimbreId`s**: `arcade-synth`, `chiptune-8bit`, `synthwave-retro`, `lofi-cozy`, `acoustic-tabletop`, `dark-ambient`, `orchestral-epic`, `industrial-percussive`, `minimal-foley`, `silent-tactile`, `jazz-noir`, `baroque-harpsichord`, `folk-acoustic`, `eastern-pentatonic`, `tribal-percussive`, `chiptune-16bit-fm`, `synthwave-arp`, `cathedral-organ`, `bossa-lounge`, `celtic-tavern`, `ambient-space-drone`, `funk-groove-bass`, `chamber-strings`, `desert-oud-percussion`, `surf-rock-twang`, `glitch-idm-breaks`, `vaporwave-slowed`, `sonar-submerged-ping`, `zen-koto-chimes`, `colosseum-brass-drums`, `tropical-steel-pan`, `dub-bass-echo`, `mallsoft-muzak`, `clockwork-music-box`, `marimba-jungle-pulse`, `sitar-mystic-raga`, `accordion-harbor-waltz`, `ethereal-choir-hymn`, `turntable-breakbeat`, `custom` — backed by 25 adaptive music timbres (`synth`, `lofi-keys`, `acoustic-pluck`, `dark-drone`, `industrial`, `jazz-brush`, `harpsichord`, `tribal-drums`, `fm-16bit`, `synth-arp`, `cathedral-organ`, `electric-piano`, `space-pad`, `bowed-strings`, `muted-twang`, `glitch-bitcrush`, `sonar-pulse`, `koto-shamisen`, `brass-fanfare`, `steel-drum`, `sub-bass-dub`, `marimba-wood`, `sitar-drone`, `accordion-folk`, `choir-pad`).
+- **Axis 8 — 45 Audio Soundscapes (`--audio` / `meta.audioStyle`) + 29 `MusicTimbreId`s**: `arcade-synth`, `chiptune-8bit`, `synthwave-retro`, `lofi-cozy`, `acoustic-tabletop`, `dark-ambient`, `orchestral-epic`, `industrial-percussive`, `minimal-foley`, `silent-tactile`, `jazz-noir`, `baroque-harpsichord`, `folk-acoustic`, `eastern-pentatonic`, `tribal-percussive`, `chiptune-16bit-fm`, `synthwave-arp`, `cathedral-organ`, `bossa-lounge`, `celtic-tavern`, `ambient-space-drone`, `funk-groove-bass`, `chamber-strings`, `desert-oud-percussion`, `surf-rock-twang`, `glitch-idm-breaks`, `vaporwave-slowed`, `sonar-submerged-ping`, `zen-koto-chimes`, `colosseum-brass-drums`, `tropical-steel-pan`, `dub-bass-echo`, `mallsoft-muzak`, `clockwork-music-box`, `marimba-jungle-pulse`, `sitar-mystic-raga`, `accordion-harbor-waltz`, `ethereal-choir-hymn`, `turntable-breakbeat`, `shakuhachi-zen`, `kalimba-lullaby`, `acid-303-rave`, `celesta-musicbox`, `industrial-metal-riff`, `custom` — backed by 29 adaptive music timbres (`synth`, `lofi-keys`, `acoustic-pluck`, `dark-drone`, `industrial`, `jazz-brush`, `harpsichord`, `tribal-drums`, `fm-16bit`, `synth-arp`, `cathedral-organ`, `electric-piano`, `space-pad`, `bowed-strings`, `muted-twang`, `glitch-bitcrush`, `sonar-pulse`, `koto-shamisen`, `brass-fanfare`, `steel-drum`, `sub-bass-dub`, `marimba-wood`, `sitar-drone`, `accordion-folk`, `choir-pad`, `shakuhachi-flute`, `kalimba-thumb`, `acid-303-bass`, `harp-celesta`).
 - **Axis 9 — 37 Physics / Simulation Models (`--physics` / `meta.physicsModel`)**: `arcade-kinematic`, `platformer-gravity`, `topdown-steering`, `grid-discrete`, `hex-tactical`, `rigid-bounce`, `vehicle-drift`, `flight-6dof`, `turn-state-machine`, `card-rule-engine`, `fighting-frame-data`, `pinball-elastic`, `ballistic-trajectory`, `belt-graph-flow`, `fluid-buoyancy`, `cellular-automata`, `golf-putting-friction`, `grapple-pendulum`, `orbital-gravity-wells`, `buoyant-ship-sailing`, `cloth-rope-verlet`, `structural-truss-stress`, `submarine-buoyancy-sonar`, `rail-track-spline`, `momentum-parkour-wallrun`, `liquid-alchemy-pour`, `gravity-inversion-2d`, `optics-ray-reflection`, `ice-zero-friction-slide`, `buoyant-balloon-wind`, `crowd-flow-field`, `domino-rigid-cascade`, `arrow-wind-ballistics`, `origami-hinge-fold`, `ferry-wake-buoyancy`, `none`, `custom`.
 - **Axis 10 — 19 Player Structures (`--players` / `meta.playerMode`)**: `solo-endless`, `solo-campaign`, `vs-ai-duel`, `local-hotseat`, `local-coop-split`, `async-leaderboard`, `local-split-screen`, `local-versus-couch`, `party-squad-ai`, `one-vs-many-boss`, `asymmetric-coop-roles`, `battle-royale-ffa`, `coop-shared-screen-4p`, `turn-based-pbem-async`, `spectator-god-sim`, `coop-couch-2p-tether`, `relay-tag-team`, `twitch-crowd-poll-sim`, `custom`.
 - **Axis 11 — 18 Difficulty Curves (`--difficulty` / `meta.difficultyCurve`)**: `relaxed-cozy`, `steady-ramp`, `arcade-steep`, `punishing-precision`, `adaptive-dynamic`, `sandbox-peaceful`, `ascension-tiered`, `fair-puzzle-par`, `rubber-band-arcade`, `puzzle-hint-graduated`, `risk-reward-greed`, `director-intensity-wave`, `roguelike-curse-pacts`, `iron-puzzle-no-hints`, `knowledge-gated-metroidbrainia`, `escalating-traffic-jam`, `cozy-self-paced-goals`, `custom`.
 - **Axis 12 — 24 World Structures (`--world-gen` / `meta.worldGen`)**: `authored-levels`, `procedural-rooms`, `procedural-endless`, `open-chunked`, `arena-single`, `board-seeded`, `branching-nodes`, `metroidvania-interconnected`, `overworld-plus-encounters`, `procedural-track-spline`, `island-archipelago`, `vertical-tower-floors`, `solar-system-sectors`, `infinite-chunk-biome`, `cave-cellular-automata`, `railway-network-graph`, `star-lane-trade-web`, `dungeon-bsp-rooms`, `layered-dig-strata`, `mineral-vein-strata`, `circuit-logic-board`, `savanna-biome-zones`, `airway-corridor-hubs`, `custom`.
-- **Axis 13 — 32 HUD & UI Styles (`--hud-style` / `meta.hudStyle`)**: `cockpit-mfd`, `parchment-ribbon`, `minimal-floating`, `arcade-marquee`, `tactical-bezel`, `pixel-frame`, `storybook-banner`, `diegetic-world`, `typewriter-dossier`, `comic-speech`, `rpg-spellbook`, `broadcast-scoreboard`, `crt-terminal`, `minimal-floating-pips`, `art-deco-marquee`, `hand-drawn-sketch`, `glass-frosted-card`, `retro-lcd-bezel`, `sonar-scope-dial`, `courtroom-evidence-bar`, `potion-shelf-ribbon`, `railroad-timetable`, `brutalist-monolith-bar`, `camera-viewfinder-hud`, `atc-radar-strip`, `zen-calligraphy-bar`, `gladiator-banner-crest`, `art-nouveau-filigree`, `medical-triage-chart`, `dj-mixer-deck`, `carved-stone-tablet`, `custom`.
+- **Axis 13 — 36 HUD & UI Styles (`--hud-style` / `meta.hudStyle`)**: `cockpit-mfd`, `parchment-ribbon`, `minimal-floating`, `arcade-marquee`, `tactical-bezel`, `pixel-frame`, `storybook-banner`, `diegetic-world`, `typewriter-dossier`, `comic-speech`, `rpg-spellbook`, `broadcast-scoreboard`, `crt-terminal`, `minimal-floating-pips`, `art-deco-marquee`, `hand-drawn-sketch`, `glass-frosted-card`, `retro-lcd-bezel`, `sonar-scope-dial`, `courtroom-evidence-bar`, `potion-shelf-ribbon`, `railroad-timetable`, `brutalist-monolith-bar`, `camera-viewfinder-hud`, `atc-radar-strip`, `zen-calligraphy-bar`, `gladiator-banner-crest`, `art-nouveau-filigree`, `medical-triage-chart`, `dj-mixer-deck`, `carved-stone-tablet`, `bamboo-scroll-strip`, `hologram-glass-arc`, `newspaper-broadsheet`, `arcade-neon-bezel`, `custom`.
 - **Axis 14 — 28 Narrative Tones (`--tone` / `meta.tone`)**: `heroic-epic`, `cozy-wholesome`, `tense-suspense`, `whimsical-playful`, `gritty-tactical`, `melancholic-poetic`, `arcade-kinetic`, `satirical-absurd`, `cerebral-clinical`, `campy-pulp`, `bittersweet-nostalgic`, `mythic-solemn`, `mischievous-heist`, `surreal-dreamlike`, `hardboiled-cynical`, `cozy-pastoral-warm`, `frantic-slapstick`, `occult-esoteric`, `hopeful-solarpunk`, `serene-contemplative`, `triumphant-sporting`, `eccentric-whimsy`, `investigative-cerebral`, `reverent-ceremonial`, `playful-tactile`, `clinical-urgent`, `swagger-street-style`, `custom`.
-- **Axis 15 — 28 Lighting Moods (`--lighting` / `meta.lightingMood`)**: `golden-hour`, `noir-chiaroscuro`, `overcast-mist`, `neon-night`, `candlelit-warm`, `harsh-desert`, `abyssal-biolum`, `moonlit-silver`, `storm-electric`, `dawn-pastel`, `studio-flat`, `aurora-polar`, `volcanic-ember`, `underwater-caustics`, `eclipse-crimson`, `foggy-gaslamp`, `neon-rain-wet`, `sunlit-dust-motes`, `biolum-cavern-indigo`, `zen-morning-mist`, `fluorescent-mall-haze`, `torchlit-colosseum`, `savanna-golden-dust`, `jade-canopy-dapple`, `aegean-sunset-amber`, `nordic-fjord-twilight`, `club-strobe-magenta`, `custom` — calibrates key/ambient color temperature, exposure, contrast, fog density, and vignette deltas across 2D, Canvas2D, and 3D renderers (`getLightingMoodRecipe`).
-- **Axis 16 — 24 Meta-Progressions (`--meta-prog` / `meta.metaProgression`)**: `score-only`, `star-rating-mastery`, `meta-currency-shop`, `unlock-codex`, `skill-tree-rpg`, `ability-gate-keys`, `branching-endings`, `prestige-reset`, `daily-streak-calendar`, `town-hub-rebuild`, `deck-relic-collection`, `season-ladder-elo`, `museum-artifact-gallery`, `recipe-grimoire-book`, `fleet-garage-hangar`, `photo-field-journal`, `knowledge-clue-board`, `gladiator-hall-of-fame`, `blueprint-tech-tree`, `clinic-wing-expansion`, `forensic-case-archive`, `record-crate-vinyls`, `temple-relic-pantheon`, `custom` — defines cross-session persistence keys, HUD badge formats, and `createMetaSaveStore(gameId, metaProgression)` defaults across all 24 schemas (`getMetaProgressionRecipe`).
+- **Axis 15 — 32 Lighting Moods (`--lighting` / `meta.lightingMood`)**: `golden-hour`, `noir-chiaroscuro`, `overcast-mist`, `neon-night`, `candlelit-warm`, `harsh-desert`, `abyssal-biolum`, `moonlit-silver`, `storm-electric`, `dawn-pastel`, `studio-flat`, `aurora-polar`, `volcanic-ember`, `underwater-caustics`, `eclipse-crimson`, `foggy-gaslamp`, `neon-rain-wet`, `sunlit-dust-motes`, `biolum-cavern-indigo`, `zen-morning-mist`, `fluorescent-mall-haze`, `torchlit-colosseum`, `savanna-golden-dust`, `jade-canopy-dapple`, `aegean-sunset-amber`, `nordic-fjord-twilight`, `club-strobe-magenta`, `bamboo-emerald-mist`, `lighthouse-beacon-fog`, `arcade-blacklight-uv`, `celestial-starlight`, `custom` — calibrates key/ambient color temperature, exposure, contrast, fog density, and vignette deltas across 2D, Canvas2D, and 3D renderers (`getLightingMoodRecipe`).
+- **Axis 16 — 28 Meta-Progressions (`--meta-prog` / `meta.metaProgression`)**: `score-only`, `star-rating-mastery`, `meta-currency-shop`, `unlock-codex`, `skill-tree-rpg`, `ability-gate-keys`, `branching-endings`, `prestige-reset`, `daily-streak-calendar`, `town-hub-rebuild`, `deck-relic-collection`, `season-ladder-elo`, `museum-artifact-gallery`, `recipe-grimoire-book`, `fleet-garage-hangar`, `photo-field-journal`, `knowledge-clue-board`, `gladiator-hall-of-fame`, `blueprint-tech-tree`, `clinic-wing-expansion`, `forensic-case-archive`, `record-crate-vinyls`, `temple-relic-pantheon`, `dojo-belt-mastery`, `lighthouse-logbook`, `arcade-cabinet-trophies`, `constellation-star-chart`, `custom` — defines cross-session persistence keys, HUD badge formats, and `createMetaSaveStore(gameId, metaProgression)` defaults across all 28 schemas (`getMetaProgressionRecipe`).
 
 ---
 
-## Axes 17–32 — Pacing, Controls, Palette, Fail-State, Combat, AI, VFX, Session, Economy, Narrative, Feel, Camera Juice, Progression, Scale, Sound Mix & UI Density
+## Axes 17–36 — Pacing, Controls, Palette, Fail-State, Combat, AI, VFX, Session, Economy, Narrative, Feel, Camera Juice, Progression, Scale, Sound Mix, UI Density, Accessibility, Foley, Animation & Scoring
 
-Axes 17–32 are wired directly into the engine runtime (`engine/core/runtime-recipes.ts`, `runtime-recipes-ext.ts`, `define-game.ts`, `juice.ts`, `audio-director.ts`, `palettes.ts`, `theme.ts`, `action-buffer.ts`, `shell.ts`, `steering.ts`, `status-effects.ts`, `worldgen.ts`, `director.ts`, `economy.ts`, `quests.ts`, `grid-algo.ts`, `combo-score.ts`, `timeline.ts`, `behavior-tree.ts`, `loot-table.ts`, `spline.ts`, `spatial-fog.ts`, `combat-math.ts`, `minimap2d.ts`):
+Axes 17–36 are wired directly into the engine runtime (`engine/core/runtime-recipes.ts`, `runtime-recipes-ext.ts`, `define-game.ts`, `juice.ts`, `audio-director.ts`, `palettes.ts`, `theme.ts`, `action-buffer.ts`, `shell.ts`, `steering.ts`, `status-effects.ts`, `worldgen.ts`, `director.ts`, `economy.ts`, `quests.ts`, `grid-algo.ts`, `combo-score.ts`, `timeline.ts`, `behavior-tree.ts`, `loot-table.ts`, `spline.ts`, `spatial-fog.ts`, `combat-math.ts`, `verlet2d.ts`, `optics2d.ts`, `blueprint-graph.ts`, `card-synergy.ts`, `minimap2d.ts`, `camera-rig-ext2d.ts`, `kit3d-ext.ts`):
 
 - **Axis 17 — 12 Pacing & Tempo Profiles (`--pacing` / `meta.pacing`)**: `zen-meditative`, `contemplative-turn`, `steady-adventure`, `tactical-deliberate`, `brisk-arcade`, `frantic-bullethell`, `micro-burst-5sec`, `slow-burn-tension`, `rhythm-locked`, `escalating-crescendo`, `turn-timed-blitz`, `custom`.
   - **Runtime Wiring**: Drives music tempo (`MusicState.bpmScale`), impact freeze (`JuiceOptions.hitstopScale`), wave cadence (`waveCadenceSec`), pause ergonomics (`pauseFriendly`), and enemy wind-up scaling (`telegraphScale`) via `resolveTelegraphSec(baseSec, meta.pacing)` — which **always enforces the mandatory `>= 0.50s` telegraph floor**.
@@ -384,19 +393,32 @@ Axes 17–32 are wired directly into the engine runtime (`engine/core/runtime-re
   - **Runtime Wiring (`getRuntimeSoundMix` / `SOUND_MIX_RECIPES`)**: Exposes `sfxVolume`, `musicVolume`, `musicEnabled`, and `mixNote`. `defineGame` / `startGame` applies `sfxVolume` & `musicVolume` directly onto `AudioDirectorInterface` at boot (muting music completely when `streamer-safe-no-music` is active; shell sets `data-og-sound-mix`).
 - **Axis 32 — 8 UI Density & Chrome Scales (`--ui-density` / `meta.uiDensity`)**: `zero-chrome-diegetic`, `minimal-corner-chips`, `balanced-arcade-bar`, `tactical-multi-panel`, `spreadsheet-strategy-rich`, `mobile-thumb-large`, `accessibility-large-text`, `custom`.
   - **Runtime Wiring (`getRuntimeUiDensity` / `UI_DENSITY_RECIPES` & `applyUiDensityTokens`)**: Exposes `hudScale`, `fontScale`, `minTouchPx`, `compactBadges`, and `densityNote`. `createGameShell` calls `applyUiDensityTokens(target, meta.uiDensity)` (`@engine` / `engine/ui/theme.ts`) to set `data-og-ui-density` plus CSS custom properties `--og-hud-scale`, `--og-font-scale`, and `--og-touch-min` (enforcing `56px` touch targets and `1.28x` typography on `accessibility-large-text`).
+- **Axis 33 — 9 Accessibility Presets (`--a11y` / `meta.accessibilityPreset`)**: `standard`, `reduced-motion-safe`, `colorblind-assisted`, `high-visibility-large`, `one-hand-assist`, `slow-mo-assist`, `audio-captions-visual`, `zero-flashing-photosensitive`, `custom`.
+  - **Runtime Wiring (`getRuntimeAccessibilityPreset` / `RUNTIME_ACCESSIBILITY_PRESETS` from `@engine/matrix`)**: Exposes `reducedMotion`, `zeroFlashing`, `simSpeedScale`, `visualCaptions`, `preferLargeUi`, `preferColorblindPalette`, and `a11yNote` (clamping flashes on `zero-flashing-photosensitive`, dialing sim speed to `0.75x` on `slow-mo-assist`, and pairing `colorblind-assisted` / `high-visibility-large` with CVD-safe palettes & large UI).
+- **Axis 34 — 8 Procedural Audio Foley Profiles (`--foley` / `meta.proceduralAudioFoley`)**: `arcade-crisp`, `wood-paper-tabletop`, `metallic-industrial`, `organic-nature-water`, `retro-bitcrushed`, `orchestral-resonant`, `sci-fi-laser-synth`, `custom`.
+  - **Runtime Wiring (`getRuntimeProceduralAudioFoley` / `RUNTIME_PROCEDURAL_AUDIO_FOLEYS` + `AudioDirector.setFoleyProfile`)**: Exposes `pitchScale`, `lowpassHz`, `gainScale`, and `foleyNote` to filter and pitch-shape `AudioDirector.sfx(...)` synthesized buffers via `audio.setFoleyProfile({ pitchScale, lowpassHz, gainScale })`.
+- **Axis 35 — 9 Animation & Motion Styles (`--anim` / `meta.animationStyle`)**: `smooth-60fps`, `snappy-2frame-pixel`, `stepped-stopmotion-12fps`, `squash-stretch-cartoon`, `procedural-ik-spring`, `card-flip-slide-tween`, `physics-ragdoll-pendulum`, `minimal-fade-cut`, `custom`.
+  - **Runtime Wiring (`getRuntimeAnimationStyle` / `RUNTIME_ANIMATION_STYLES`)**: Exposes `stepQuantizeFps` (`12` for stop-motion, `15` for 2-frame pixel, `0` continuous), `squashScale`, `tweenSpeedScale`, `usesPhysicsSwing`, and `animNote`. `composeGameBlueprint` automatically pairs `'physics-ragdoll-pendulum'` with `createVerletWorld2D` (`@engine/core/verlet2d.ts`).
+- **Axis 36 — 9 Scoring & Victory Structures (`--scoring` / `meta.scoringStructure`)**: `raw-points-highscore`, `par-stars-3tier`, `speedrun-timer-medal`, `survival-time-waves`, `completion-percentage`, `story-endings-collected`, `elo-rank-ladder`, `cozy-unscored-sandbox`, `custom`.
+  - **Runtime Wiring (`getRuntimeScoringStructure` / `RUNTIME_SCORING_STRUCTURES`)**: Exposes `showsNumericScore`, `showsParStars`, `showsMedalGrade`, `tracksTime`, `unscoredCozy`, and `scoringNote` to calibrate `mountHud` telemetry, `createScoreTracker` grading, and end-of-run screens.
 
 ---
 
 ## CLI Examples
 
 ```bash
-# 1. Inspect every valid ID across all 32 orthogonal axes
+# 1. Inspect every valid ID across all 36 orthogonal axes
 node tools/new-game.mjs --list-matrix --json
 
-# 2. Dry-run preview a 32-axis blueprint from plain English (zero files written!)
-node tools/new-game.mjs --from-prompt "cozy underwater watercolor puzzle with diegetic hud, undo rewind, and colorblind okabe-ito palette" --preview --json
+# 2. [AUTO] Roll a cohesive random 36-axis blueprint (dry-run preview or scaffold with optional locks)
+node tools/new-game.mjs --auto --preview --json
+node tools/new-game.mjs --auto --seed 42 --mode 3d --quality polished --json
 
-# 3. Auto-compose and scaffold all 32 axes directly from a plain-English prompt
+# 3. Dry-run preview from natural language in any language — no exact matrix IDs required!
+node tools/new-game.mjs --from-prompt "cozy underwater watercolor puzzle with undo rewind and colorblind-safe colors" --preview --json
+node tools/new-game.mjs --from-prompt "水墨武侠格斗，竹林山道，节奏明快，支持中文" --preview --json
+
+# 4. Auto-compose and scaffold all 36 axes directly from a natural-language prompt
 node tools/new-game.mjs crypt-cards --title "Crypt Cards" --from-prompt "dark gothic turn-based eldritch card deckbuilder with branching map, tarot filigree, and permadeath run" --json
 
 # 4. Risograph Duotone Nonogram Logic Puzzle (Colorblind-Safe Okabe-Ito + Undo Rewind + One-Hand Tap)
@@ -416,6 +438,9 @@ node tools/new-game.mjs vault-zero --title "Vault Zero" --genre-id heist-caper-t
 
 # 9. Mayan Jade Rhythm-Tactics Dungeon (Beat-Grid Step + Streamer-Safe Audio + Large Text Accessibility)
 node tools/new-game.mjs jade-tempo --title "Jade Tempo" --genre-id rhythm-tactics-dungeon --art mayan-jade-carving --setting mayan-jungle-temple --play beat-grid-step --lighting jade-canopy-dapple --prog-curve diminishing-mastery --world-scale multi-room-dungeon --sound-mix streamer-safe-no-music --ui-density accessibility-large-text --json
+
+# 10. Bamboo Mountain Dojo Brawler (36-Axis Flags: Zero-Flashing A11y + Wood/Nature Foley + 12fps Stop-Motion + 3-Tier Stars)
+node tools/new-game.mjs bamboo-duel --title "Bamboo Duel" --genre-id brawler-beatemup --art sumi-e-wash --setting bamboo-mountain-dojo --audio shakuhachi-zen --hud-style bamboo-scroll-strip --lighting bamboo-emerald-mist --meta-prog dojo-belt-mastery --a11y zero-flashing-photosensitive --foley organic-nature-water --anim stepped-stopmotion-12fps --scoring par-stars-3tier --json
 ```
 
 ---
@@ -437,19 +462,23 @@ import {
 } from '@engine';
 import {
   composeGameBlueprint,
+  getRuntimeAccessibilityPreset,
   getRuntimeAiBehavior,
+  getRuntimeAnimationStyle,
   getRuntimeCameraJuice,
   getRuntimeCombatStyle,
   getRuntimeEconomyModel,
   getRuntimeNarrativeDelivery,
   getRuntimePhysicsFeel,
+  getRuntimeProceduralAudioFoley,
+  getRuntimeScoringStructure,
   getRuntimeSessionLength,
   getRuntimeVfxDensity,
 } from '@engine/matrix';
 import { getPalette2DForArtStyle, applyColorPaletteMood2D } from '@engine/2d';
 import { applyArtStyle3D } from '@engine/3d';
 
-// Resolve all 32 axes + shell theme overrides + audio palette + lighting + Axes 17-32 runtime knobs:
+// Resolve all 36 axes + shell theme overrides + audio palette + lighting + Axes 17-36 runtime knobs:
 const bp = composeGameBlueprint({
   genre: 'heist-caper-tactics',
   art: 'brutalist-concrete',
@@ -480,6 +509,10 @@ const bp = composeGameBlueprint({
   worldScale: 'multi-room-dungeon',
   soundMix: 'punchy-sfx-forward',
   uiDensity: 'tactical-multi-panel',
+  accessibilityPreset: 'zero-flashing-photosensitive',
+  proceduralAudioFoley: 'wood-paper-tabletop',
+  animationStyle: 'smooth-60fps',
+  scoringStructure: 'par-stars-3tier',
 });
 
 // Inspect recipes & enforce the >= 0.50s telegraph floor for any pacing:
@@ -498,6 +531,10 @@ const progCurve = getRuntimeProgressionCurve(bp.progressionCurve);
 const worldScale = getRuntimeWorldScale(bp.worldScale);
 const soundMix = getRuntimeSoundMix(bp.soundMix);
 const uiDensity = getRuntimeUiDensity(bp.uiDensity);
+const a11y = getRuntimeAccessibilityPreset(bp.accessibilityPreset);
+const foley = getRuntimeProceduralAudioFoley(bp.proceduralAudioFoley);
+const animStyle = getRuntimeAnimationStyle(bp.animationStyle);
+const scoring = getRuntimeScoringStructure(bp.scoringStructure);
 const telegraphSec = resolveTelegraphSec(0.65, bp.pacing); // guaranteed >= 0.50s
 
 // 2D renderer: derive a full Palette2D from any of the 100 ArtStyleIds + apply ColorPaletteMoodId:

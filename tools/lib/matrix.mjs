@@ -1,5 +1,5 @@
 /**
- * CLI wrapper around the Universal 32-Axis Composable Game Matrix (`engine/core/matrix.ts`).
+ * CLI wrapper around the Universal 36-Axis Composable Game Matrix (`engine/core/matrix.ts`).
  * Re-exports canonical TS catalogs via Node 22 native type-stripping (zero duplication),
  * defines single-source `MATRIX_AXIS_SPECS` metadata, and builds DESIGN.md and summaries.
  */
@@ -17,6 +17,7 @@ export {
   COMBAT_STYLE_IDS, AI_BEHAVIOR_IDS, VFX_DENSITY_IDS, SESSION_LENGTH_IDS,
   ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS, CAMERA_JUICE_IDS,
   PROGRESSION_CURVE_IDS, WORLD_SCALE_IDS, SOUND_MIX_IDS, UI_DENSITY_IDS,
+  ACCESSIBILITY_PRESET_IDS, PROCEDURAL_AUDIO_FOLEY_IDS, ANIMATION_STYLE_IDS, SCORING_STRUCTURE_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
   DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES, HUD_STYLE_RECIPES, TONE_RECIPES,
   LIGHTING_MOOD_RECIPES, META_PROGRESSION_RECIPES,
@@ -24,8 +25,10 @@ export {
   COMBAT_STYLE_RECIPES, AI_BEHAVIOR_RECIPES, VFX_DENSITY_RECIPES, SESSION_LENGTH_RECIPES,
   ECONOMY_MODEL_RECIPES, NARRATIVE_DELIVERY_RECIPES, PHYSICS_FEEL_RECIPES, CAMERA_JUICE_RECIPES,
   PROGRESSION_CURVE_RECIPES, WORLD_SCALE_RECIPES, SOUND_MIX_RECIPES, UI_DENSITY_RECIPES,
+  ACCESSIBILITY_PRESET_RECIPES, PROCEDURAL_AUDIO_FOLEY_RECIPES, ANIMATION_STYLE_RECIPES, SCORING_STRUCTURE_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
+export { rollRandomMatrix } from '../../engine/matrix.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
 export { buildControlsAndHowTo } from './matrix-copy.mjs';
 
@@ -35,7 +38,8 @@ import {
   PLAY_STYLE_IDS, PLAY_STYLE_RECIPES, VIEWPORT_ORIENTATIONS,
 } from '../../engine/core/genre-catalog.ts';
 import {
-  AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
+  ACCESSIBILITY_PRESET_IDS, ACCESSIBILITY_PRESET_RECIPES, AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES,
+  ANIMATION_STYLE_IDS, ANIMATION_STYLE_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
   CAMERA_JUICE_IDS, CAMERA_JUICE_RECIPES, COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES,
   COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES, CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES,
   DIFFICULTY_CURVE_IDS, DIFFICULTY_CURVE_RECIPES, ECONOMY_MODEL_IDS, ECONOMY_MODEL_RECIPES,
@@ -44,16 +48,17 @@ import {
   META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
   PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
-  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES, SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES,
-  SETTING_IDS, SETTING_RECIPES, SOUND_MIX_IDS, SOUND_MIX_RECIPES,
-  TONE_IDS, TONE_RECIPES, UI_DENSITY_IDS, UI_DENSITY_RECIPES,
-  VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
-  WORLD_SCALE_IDS, WORLD_SCALE_RECIPES,
+  PROCEDURAL_AUDIO_FOLEY_IDS, PROCEDURAL_AUDIO_FOLEY_RECIPES,
+  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES, SCORING_STRUCTURE_IDS, SCORING_STRUCTURE_RECIPES,
+  SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
+  SOUND_MIX_IDS, SOUND_MIX_RECIPES, TONE_IDS, TONE_RECIPES,
+  UI_DENSITY_IDS, UI_DENSITY_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES,
+  WORLD_GEN_IDS, WORLD_GEN_RECIPES, WORLD_SCALE_IDS, WORLD_SCALE_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 import { buildControlsAndHowTo } from './matrix-copy.mjs';
 
-/** Single-source descriptors for all 32 composable matrix CLI flags, blueprint keys, and game.json fields. */
+/** Single-source descriptors for all 36 composable matrix CLI flags, blueprint keys, and game.json fields. */
 export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'art', cliKey: 'art', flag: '--art', bpKey: 'art', metaKey: 'artStyle', label: 'Art Styles', allowed: ART_STYLE_IDS, code: 'INVALID_ART_STYLE' }),
   Object.freeze({ optKey: 'genreId', cliKey: 'genre-id', flag: '--genre-id', bpKey: 'genre', metaKey: 'genreId', label: 'Genres', allowed: GENRE_IDS, code: 'INVALID_GENRE_ID' }),
@@ -87,11 +92,15 @@ export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'worldScale', cliKey: 'world-scale', flag: '--world-scale', bpKey: 'worldScale', metaKey: 'worldScale', label: 'World Scales', allowed: WORLD_SCALE_IDS, code: 'INVALID_WORLD_SCALE' }),
   Object.freeze({ optKey: 'soundMix', cliKey: 'sound-mix', flag: '--sound-mix', bpKey: 'soundMix', metaKey: 'soundMix', label: 'Sound Mixes', allowed: SOUND_MIX_IDS, code: 'INVALID_SOUND_MIX' }),
   Object.freeze({ optKey: 'uiDensity', cliKey: 'ui-density', flag: '--ui-density', bpKey: 'uiDensity', metaKey: 'uiDensity', label: 'UI Densities', allowed: UI_DENSITY_IDS, code: 'INVALID_UI_DENSITY' }),
+  Object.freeze({ optKey: 'a11y', cliKey: 'a11y', flag: '--a11y', bpKey: 'accessibilityPreset', metaKey: 'accessibilityPreset', label: 'Accessibility Presets', allowed: ACCESSIBILITY_PRESET_IDS, code: 'INVALID_ACCESSIBILITY_PRESET' }),
+  Object.freeze({ optKey: 'foley', cliKey: 'foley', flag: '--foley', bpKey: 'proceduralAudioFoley', metaKey: 'proceduralAudioFoley', label: 'Procedural Audio Foleys', allowed: PROCEDURAL_AUDIO_FOLEY_IDS, code: 'INVALID_PROCEDURAL_AUDIO_FOLEY' }),
+  Object.freeze({ optKey: 'anim', cliKey: 'anim', flag: '--anim', bpKey: 'animationStyle', metaKey: 'animationStyle', label: 'Animation Styles', allowed: ANIMATION_STYLE_IDS, code: 'INVALID_ANIMATION_STYLE' }),
+  Object.freeze({ optKey: 'scoring', cliKey: 'scoring', flag: '--scoring', bpKey: 'scoringStructure', metaKey: 'scoringStructure', label: 'Scoring Structures', allowed: SCORING_STRUCTURE_IDS, code: 'INVALID_SCORING_STRUCTURE' }),
 ]);
 
 const EXTRA_META_KEYS = Object.freeze(['genreProfile', 'viewport']);
 
-/** Pick all 32-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
+/** Pick all 36-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
 export function pickMatrixMeta(obj, { includeNull = false } = {}) {
   const src = obj ?? {};
   const out = {};
@@ -116,7 +125,7 @@ export function blueprintToMatrixMeta(bp) {
   return out;
 }
 
-/** Generate a rich `DESIGN.md` brief with the 32-Axis Matrix, craft targets, primitives, and playbook. */
+/** Generate a rich `DESIGN.md` brief with the 36-Axis Matrix, craft targets, primitives, and playbook. */
 export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint: bp }) {
   const r = bp?.recipes ?? {};
   const artR = r.art ?? ART_STYLE_RECIPES[bp.art] ?? ART_STYLE_RECIPES.custom;
@@ -149,6 +158,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const wscR = r.worldScale ?? WORLD_SCALE_RECIPES[bp.worldScale] ?? WORLD_SCALE_RECIPES.custom;
   const smxR = r.soundMix ?? SOUND_MIX_RECIPES[bp.soundMix] ?? SOUND_MIX_RECIPES.custom;
   const uidR = r.uiDensity ?? UI_DENSITY_RECIPES[bp.uiDensity] ?? UI_DENSITY_RECIPES.custom;
+  const a11yR = r.accessibilityPreset ?? ACCESSIBILITY_PRESET_RECIPES[bp.accessibilityPreset] ?? ACCESSIBILITY_PRESET_RECIPES.standard;
+  const folR = r.proceduralAudioFoley ?? PROCEDURAL_AUDIO_FOLEY_RECIPES[bp.proceduralAudioFoley] ?? PROCEDURAL_AUDIO_FOLEY_RECIPES.custom;
+  const aniR = r.animationStyle ?? ANIMATION_STYLE_RECIPES[bp.animationStyle] ?? ANIMATION_STYLE_RECIPES.custom;
+  const scoR = r.scoringStructure ?? SCORING_STRUCTURE_RECIPES[bp.scoringStructure] ?? SCORING_STRUCTURE_RECIPES.custom;
   const craft = bp.craftTargets;
   const vp = bp.viewport;
   const { controls } = buildControlsAndHowTo(bp);
@@ -159,7 +172,7 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${bp.playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 32-Axis Composable Universal Matrix',
+    '## 2. 36-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
     `| **1. Art Style** | \`${bp.art}\` | ${artR.label} (preset \`${bp.preset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
@@ -193,7 +206,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     `| **29. Progression Curve** | \`${bp.progressionCurve}\` | ${prcR.label} (scale \`${prcR.powerScalePerWave}x/wave\`, sidegrades \`${prcR.usesSidegrades}\`, risk-curse \`${prcR.usesRiskCurse}\`) — ${prcR.curveNote} |`,
     `| **30. World Scale** | \`${bp.worldScale}\` | ${wscR.label} (span \`${wscR.viewportScreensSpan}x\`, pan \`${wscR.usesCameraPan}\`, minimap \`${wscR.usesMinimap}\`) — ${wscR.scaleNote} |`,
     `| **31. Sound Mix** | \`${bp.soundMix}\` | ${smxR.label} (sfx \`${smxR.sfxVolume}\`, music \`${smxR.musicVolume}\`, musicOn \`${smxR.musicEnabled}\`) — ${smxR.mixNote} |`,
-    `| **32. UI Density** | \`${bp.uiDensity}\` | ${uidR.label} (hud \`${uidR.hudScale}x\`, font \`${uidR.fontScale}x\`, touch \`>= ${uidR.minTouchPx}px\`) — ${uidR.densityNote} |`, '',
+    `| **32. UI Density** | \`${bp.uiDensity}\` | ${uidR.label} (hud \`${uidR.hudScale}x\`, font \`${uidR.fontScale}x\`, touch \`>= ${uidR.minTouchPx}px\`) — ${uidR.densityNote} |`,
+    `| **33. Accessibility Preset** | \`${bp.accessibilityPreset}\` | ${a11yR.label} (reducedMotion \`${a11yR.reducedMotion}\`, zeroFlash \`${a11yR.zeroFlashing}\`, speed \`${a11yR.simSpeedScale}x\`) — ${a11yR.a11yNote} |`,
+    `| **34. Procedural Audio Foley** | \`${bp.proceduralAudioFoley}\` | ${folR.label} (pitch \`${folR.pitchScale}x\`, lp \`${folR.lowpassHz}Hz\`, gain \`${folR.gainScale}x\`) — ${folR.foleyNote} |`,
+    `| **35. Animation Style** | \`${bp.animationStyle}\` | ${aniR.label} (stepFps \`${aniR.stepQuantizeFps}\`, squash \`${aniR.squashScale}x\`, tween \`${aniR.tweenSpeedScale}x\`) — ${aniR.animNote} |`,
+    `| **36. Scoring Structure** | \`${bp.scoringStructure}\` | ${scoR.label} (score \`${scoR.showsNumericScore}\`, parStars \`${scoR.showsParStars}\`, medals \`${scoR.showsMedalGrade}\`) — ${scoR.scoringNote} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -210,10 +227,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 32 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 36 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
-  const lines = ['OpenGames Universal 32-Axis Game Matrix:'];
+  const lines = ['OpenGames Universal 36-Axis Game Matrix:'];
   MATRIX_AXIS_SPECS.forEach((spec, idx) => {
     const num = idx + 1;
     if (spec.optKey === 'orientation') {

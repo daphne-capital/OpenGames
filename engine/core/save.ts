@@ -209,6 +209,10 @@ export type MetaProgressionSchemaId =
   | 'forensic-case-archive'
   | 'record-crate-vinyls'
   | 'temple-relic-pantheon'
+  | 'dojo-belt-mastery'
+  | 'lighthouse-logbook'
+  | 'arcade-cabinet-trophies'
+  | 'constellation-star-chart'
   | 'custom';
 
 export interface MetaSaveBase {
@@ -285,6 +289,22 @@ export interface MetaSaveBase {
   readonly blessingRanks?: Record<string, number>;
   readonly pantheonTiers?: string[];
   readonly devotionPoints?: number;
+  readonly beltRank?: string;
+  readonly katasMastered?: string[];
+  readonly sparRecord?: Record<string, number>;
+  readonly dojoHonor?: number;
+  readonly loggedVessels?: string[];
+  readonly beaconLevel?: number;
+  readonly coastalCharts?: Record<string, number>;
+  readonly stormsWeathered?: number;
+  readonly cabinetTrophies?: string[];
+  readonly highScoreTables?: Record<string, number>;
+  readonly ticketsEarned?: number;
+  readonly unlockedCabinets?: string[];
+  readonly chartedStars?: string[];
+  readonly constellationsLit?: string[];
+  readonly starMapNodes?: Record<string, number>;
+  readonly celestialDust?: number;
 }
 
 export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
@@ -452,6 +472,42 @@ function buildMetaDefaults(metaProgression: string): MetaSaveBase {
         blessingRanks: {},
         pantheonTiers: [],
         devotionPoints: 0,
+      };
+    case 'dojo-belt-mastery':
+      return {
+        schema: 'dojo-belt-mastery',
+        ...base,
+        beltRank: 'white',
+        katasMastered: [],
+        sparRecord: {},
+        dojoHonor: 0,
+      };
+    case 'lighthouse-logbook':
+      return {
+        schema: 'lighthouse-logbook',
+        ...base,
+        loggedVessels: [],
+        beaconLevel: 1,
+        coastalCharts: {},
+        stormsWeathered: 0,
+      };
+    case 'arcade-cabinet-trophies':
+      return {
+        schema: 'arcade-cabinet-trophies',
+        ...base,
+        cabinetTrophies: [],
+        highScoreTables: {},
+        ticketsEarned: 0,
+        unlockedCabinets: [],
+      };
+    case 'constellation-star-chart':
+      return {
+        schema: 'constellation-star-chart',
+        ...base,
+        chartedStars: [],
+        constellationsLit: [],
+        starMapNodes: {},
+        celestialDust: 0,
       };
     default:
       return { schema: 'custom', ...base };

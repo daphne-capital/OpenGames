@@ -1,5 +1,5 @@
 /**
- * Deterministic Natural-Language Prompt → 32-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
+ * Deterministic Natural-Language Prompt → 36-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
  * Matches plain-English game concepts (e.g. "dark gothic turn-based hex card roguelike")
  * into structured `GameMatrixInput` fields without external APIs or randomness.
  */
@@ -7,17 +7,20 @@
 import type { ArtStyleId } from './art-recipes.ts';
 import type { CameraStyleId, GenreId, PlayStyleId, ViewportOrientation } from './genre-catalog.ts';
 import type {
-  AiBehaviorId, AudioStyleId, CameraJuiceId, ColorPaletteMoodId, CombatStyleId, ControlSchemeId,
-  DifficultyCurveId, EconomyModelId, FailStateStyleId, HudStyleId, LoopStyleId,
-  NarrativeDeliveryId, PacingId, PhysicsFeelId, PhysicsModelId, PlayerModeId, ProgressionCurveId,
+  AccessibilityPresetId, AiBehaviorId, AnimationStyleId, AudioStyleId, CameraJuiceId,
+  ColorPaletteMoodId, CombatStyleId, ControlSchemeId, DifficultyCurveId, EconomyModelId,
+  FailStateStyleId, HudStyleId, LoopStyleId, NarrativeDeliveryId, PacingId, PhysicsFeelId,
+  PhysicsModelId, PlayerModeId, ProceduralAudioFoleyId, ProgressionCurveId, ScoringStructureId,
   SessionLengthId, SettingId, SoundMixId, ToneId, UiDensityId, VfxDensityId, WorldGenId, WorldScaleId,
 } from './matrix-axes.ts';
 import {
-  ART_RULES_EXT, AUDIO_RULES_EXT, CAMERA_RULES_EXT, GENRE_RULES_EXT, HUD_RULES_EXT,
-  LIGHTING_MOOD_RULES_EXT, LOOP_RULES_EXT, META_PROGRESSION_RULES_EXT, PHYSICS_RULES_EXT,
-  PLAY_RULES_EXT, PROGRESSION_CURVE_RULES, SETTING_RULES_EXT, SOUND_MIX_RULES,
+  ACCESSIBILITY_PRESET_RULES, ANIMATION_STYLE_RULES, ART_RULES_EXT, AUDIO_RULES_EXT,
+  CAMERA_RULES_EXT, GENRE_RULES_EXT, HUD_RULES_EXT, LIGHTING_MOOD_RULES_EXT, LOOP_RULES_EXT,
+  META_PROGRESSION_RULES_EXT, PHYSICS_RULES_EXT, PLAY_RULES_EXT, PROCEDURAL_AUDIO_FOLEY_RULES,
+  PROGRESSION_CURVE_RULES, SCORING_STRUCTURE_RULES, SETTING_RULES_EXT, SOUND_MIX_RULES,
   TONE_RULES_EXT, UI_DENSITY_RULES, WORLD_SCALE_RULES,
 } from './matrix-prompt-rules-ext.ts';
+import { normalizePromptSemantics } from './matrix-prompt-i18n.ts';
 import {
   ART_RULES, AUDIO_RULES, CAMERA_RULES, GENRE_RULES, LOOP_RULES,
   PHYSICS_RULES, PLAY_RULES, SETTING_RULES, type PromptRule,
@@ -349,10 +352,11 @@ const CAMERA_JUICE_RULES: readonly PromptRule<CameraJuiceId>[] = [
   [/\b(?:locked[- ]?static|static[- ]?camera|fixed[- ]?static[- ]?cam)\b/i, 'locked-static'],
 ];
 
-/** Deterministically infer matching 32-axis matrix inputs from a free-text prompt. */
+/** Deterministically infer matching 36-axis matrix inputs from a free-text prompt. */
 export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
-  const text = String(prompt || '').trim();
-  if (!text) return {};
+  const raw = String(prompt || '').trim();
+  if (!raw) return {};
+  const text = normalizePromptSemantics(raw);
   const mode: GameRenderMode | undefined = /\b3d\b/i.test(text)
     ? '3d'
     : /\bcanvas2d\b/i.test(text)
@@ -382,6 +386,8 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
     physicsFeel?: PhysicsFeelId; cameraJuice?: CameraJuiceId;
     progressionCurve?: ProgressionCurveId; worldScale?: WorldScaleId;
     soundMix?: SoundMixId; uiDensity?: UiDensityId;
+    accessibilityPreset?: AccessibilityPresetId; proceduralAudioFoley?: ProceduralAudioFoleyId;
+    animationStyle?: AnimationStyleId; scoringStructure?: ScoringStructureId;
   } = {};
 
   const art = matchTwo(text, ART_RULES_EXT, ART_RULES); if (art) out.art = art;
@@ -417,5 +423,9 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const worldScale = matchFirst(text, WORLD_SCALE_RULES); if (worldScale) out.worldScale = worldScale;
   const soundMix = matchFirst(text, SOUND_MIX_RULES); if (soundMix) out.soundMix = soundMix;
   const uiDensity = matchFirst(text, UI_DENSITY_RULES); if (uiDensity) out.uiDensity = uiDensity;
+  const accessibilityPreset = matchFirst(text, ACCESSIBILITY_PRESET_RULES); if (accessibilityPreset) out.accessibilityPreset = accessibilityPreset;
+  const proceduralAudioFoley = matchFirst(text, PROCEDURAL_AUDIO_FOLEY_RULES); if (proceduralAudioFoley) out.proceduralAudioFoley = proceduralAudioFoley;
+  const animationStyle = matchFirst(text, ANIMATION_STYLE_RULES); if (animationStyle) out.animationStyle = animationStyle;
+  const scoringStructure = matchFirst(text, SCORING_STRUCTURE_RULES); if (scoringStructure) out.scoringStructure = scoringStructure;
   return out;
 }

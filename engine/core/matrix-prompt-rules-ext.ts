@@ -1,15 +1,17 @@
 /**
  * Extended Deterministic Prompt-to-Matrix Regex Rule Tables (`matrix-prompt-rules-ext.ts`).
  * Holds Phase 3 art/genre/play/camera/setting/loop/audio/physics/HUD/tone/lighting/meta rules
- * plus Axes 29-32 (`progressionCurve`, `worldScale`, `soundMix`, `uiDensity`) so EVERY prompt
- * file remains strictly < 460 LOC. Prepended before base rules for collision-free precedence.
+ * plus Axes 29-36 (`progressionCurve`, `worldScale`, `soundMix`, `uiDensity`, `accessibilityPreset`,
+ * `proceduralAudioFoley`, `animationStyle`, `scoringStructure`) so EVERY prompt file remains
+ * strictly < 520 LOC. Prepended before base rules for collision-free precedence.
  */
 
 import type { ArtStyleId } from './art-recipes.ts';
 import type { CameraStyleId, GenreId, PlayStyleId } from './genre-catalog.ts';
 import type {
-  AudioStyleId, HudStyleId, LoopStyleId, PhysicsModelId, ProgressionCurveId,
-  SettingId, SoundMixId, ToneId, UiDensityId, WorldScaleId,
+  AccessibilityPresetId, AnimationStyleId, AudioStyleId, HudStyleId, LoopStyleId, PhysicsModelId,
+  ProceduralAudioFoleyId, ProgressionCurveId, ScoringStructureId, SettingId, SoundMixId, ToneId,
+  UiDensityId, WorldScaleId,
 } from './matrix-axes.ts';
 import type { PromptRule } from './matrix-prompt-rules.ts';
 import type { LightingMoodId, MetaProgressionId } from './types.ts';
@@ -48,7 +50,7 @@ export const GENRE_RULES_EXT: readonly PromptRule<GenreId>[] = [
   [/\b(?:music[- ]?dj(?:[- ]?turntable)?|dj[- ]?turntable|dj[- ]?hero|turntable[- ]?scratch[- ]?game|vinyl[- ]?dj[- ]?sim)\b/i, 'music-dj-turntable'],
   [/\b(?:domino[- ]?chain(?:[- ]?physics)?|domino[- ]?topple|rube[- ]?goldberg[- ]?domino|domino[- ]?cascade)\b/i, 'domino-chain-physics'],
   [/\b(?:origami[- ]?(?:fold[- ]?)?puzzle|paper[- ]?folding[- ]?(?:origami[- ]?)?puzzle|origami[- ]?fold|fold[- ]?blueprint[- ]?puzzle|crease[- ]?fold[- ]?puzzle)\b/i, 'origami-fold-puzzle'],
-  [/\b(?:archery[- ]?wind(?:[- ]?range)?|bow[- ]?target[- ]?range|wind[- ]?archery|target[- ]?archery[- ]?sim)\b/i, 'archery-wind-range'],
+  [/\b(?:archery[- ]?(?:wind[- ]?)?range|archery[- ]?wind|bow[- ]?target[- ]?range|wind[- ]?archery|target[- ]?archery[- ]?sim)\b/i, 'archery-wind-range'],
   [/\b(?:mech[- ]?tactical[- ]?squad|into[- ]?the[- ]?breach|tactical[- ]?mech[- ]?squad|mecha[- ]?squad[- ]?tactics|front[- ]?mission)\b/i, 'mech-tactical-squad'],
 ];
 
@@ -73,6 +75,12 @@ export const SETTING_RULES_EXT: readonly PromptRule<SettingId>[] = [
   [/\b(?:persian[- ]?palace(?:[- ]?courtyard)?|persian[- ]?courtyard|isfahan[- ]?palace)\b/i, 'persian-palace-courtyard'],
   [/\b(?:busy[- ]?metro[- ]?hospital|metro[- ]?hospital|emergency[- ]?ward[- ]?hospital|city[- ]?hospital)\b/i, 'busy-metro-hospital'],
   [/\b(?:harbor[- ]?ferry[- ]?archipelago|ferry[- ]?archipelago|coastal[- ]?ferry[- ]?harbor)\b/i, 'harbor-ferry-archipelago'],
+  [/\b(?:bamboo[- ]?mountain[- ]?dojo|mountain[- ]?bamboo[- ]?dojo|bamboo[- ]?dojo)\b/i, 'bamboo-mountain-dojo'],
+  [/\b(?:coral[- ]?reef[- ]?kingdom|undersea[- ]?coral[- ]?kingdom|reef[- ]?kingdom)\b/i, 'coral-reef-kingdom'],
+  [/\b(?:neon[- ]?arcade[- ]?1980s|1980s[- ]?neon[- ]?arcade|80s[- ]?arcade[- ]?hall|retro[- ]?arcade[- ]?hall)\b/i, 'neon-arcade-1980s'],
+  [/\b(?:volcanic[- ]?obsidian[- ]?caldera|obsidian[- ]?caldera|volcanic[- ]?caldera)\b/i, 'volcanic-obsidian-caldera'],
+  [/\b(?:orbital[- ]?ring[- ]?megastructure|ringworld[- ]?megastructure|orbital[- ]?ring[- ]?station)\b/i, 'orbital-ring-megastructure'],
+  [/\b(?:cozy[- ]?lighthouse[- ]?coast|lighthouse[- ]?coast|coastal[- ]?lighthouse[- ]?keeper)\b/i, 'cozy-lighthouse-coast'],
 ];
 
 export const LOOP_RULES_EXT: readonly PromptRule<LoopStyleId>[] = [
@@ -88,6 +96,11 @@ export const AUDIO_RULES_EXT: readonly PromptRule<AudioStyleId>[] = [
   [/\b(?:accordion[- ]?harbor(?:[- ]?waltz)?|harbor[- ]?accordion|sea[- ]?waltz[- ]?accordion)\b/i, 'accordion-harbor-waltz'],
   [/\b(?:ethereal[- ]?choir(?:[- ]?hymn)?|choir[- ]?hymn|sacred[- ]?choir[- ]?pad)\b/i, 'ethereal-choir-hymn'],
   [/\b(?:turntable[- ]?breakbeat|breakbeat[- ]?scratch|dj[- ]?breakbeat)\b/i, 'turntable-breakbeat'],
+  [/\b(?:shakuhachi[- ]?zen|zen[- ]?shakuhachi|shakuhachi[- ]?flute[- ]?zen)\b/i, 'shakuhachi-zen'],
+  [/\b(?:kalimba[- ]?lullaby|thumb[- ]?piano[- ]?lullaby|kalimba[- ]?thumb)\b/i, 'kalimba-lullaby'],
+  [/\b(?:acid[- ]?303(?:[- ]?rave|[- ]?bass)?|tb[- ]?303[- ]?acid|303[- ]?rave)\b/i, 'acid-303-rave'],
+  [/\b(?:celesta[- ]?music[- ]?box|harp[- ]?celesta|celesta[- ]?chimes?)\b/i, 'celesta-musicbox'],
+  [/\b(?:industrial[- ]?metal[- ]?riff|djent[- ]?industrial[- ]?riff|industrial[- ]?metal[- ]?soundtrack)\b/i, 'industrial-metal-riff'],
 ];
 
 export const PHYSICS_RULES_EXT: readonly PromptRule<PhysicsModelId>[] = [
@@ -102,6 +115,10 @@ export const HUD_RULES_EXT: readonly PromptRule<HudStyleId>[] = [
   [/\b(?:medical[- ]?triage[- ]?chart|triage[- ]?chart[- ]?hud|hospital[- ]?vitals[- ]?hud)\b/i, 'medical-triage-chart'],
   [/\b(?:dj[- ]?mixer[- ]?deck|mixer[- ]?deck[- ]?hud|vu[- ]?meter[- ]?hud)\b/i, 'dj-mixer-deck'],
   [/\b(?:carved[- ]?stone[- ]?tablet|stone[- ]?tablet[- ]?hud|jade[- ]?tablet[- ]?hud)\b/i, 'carved-stone-tablet'],
+  [/\b(?:bamboo[- ]?scroll[- ]?strip|bamboo[- ]?scroll[- ]?hud|bamboo[- ]?strip[- ]?hud)\b/i, 'bamboo-scroll-strip'],
+  [/\b(?:hologram[- ]?glass[- ]?arc|holo[- ]?glass[- ]?arc[- ]?hud|glass[- ]?arc[- ]?hud)\b/i, 'hologram-glass-arc'],
+  [/\b(?:newspaper[- ]?broadsheet|broadsheet[- ]?hud|newsprint[- ]?masthead[- ]?hud)\b/i, 'newspaper-broadsheet'],
+  [/\b(?:arcade[- ]?neon[- ]?bezel|neon[- ]?bezel[- ]?hud|cabinet[- ]?neon[- ]?bezel)\b/i, 'arcade-neon-bezel'],
 ];
 
 export const TONE_RULES_EXT: readonly PromptRule<ToneId>[] = [
@@ -116,6 +133,10 @@ export const LIGHTING_MOOD_RULES_EXT: readonly PromptRule<LightingMoodId>[] = [
   [/\b(?:aegean[- ]?sunset[- ]?amber|aegean[- ]?sunset|mediterranean[- ]?amber[- ]?sunset)\b/i, 'aegean-sunset-amber'],
   [/\b(?:nordic[- ]?fjord[- ]?twilight|fjord[- ]?twilight|nordic[- ]?twilight)\b/i, 'nordic-fjord-twilight'],
   [/\b(?:club[- ]?strobe[- ]?magenta|magenta[- ]?club[- ]?strobe|strobe[- ]?club[- ]?lighting)\b/i, 'club-strobe-magenta'],
+  [/\b(?:bamboo[- ]?emerald[- ]?mist|emerald[- ]?bamboo[- ]?mist|emerald[- ]?mist[- ]?lighting)\b/i, 'bamboo-emerald-mist'],
+  [/\b(?:lighthouse[- ]?beacon[- ]?fog|beacon[- ]?fog[- ]?lighting|coastal[- ]?beacon[- ]?fog)\b/i, 'lighthouse-beacon-fog'],
+  [/\b(?:arcade[- ]?blacklight[- ]?uv|blacklight[- ]?uv[- ]?lighting|uv[- ]?blacklight[- ]?arcade)\b/i, 'arcade-blacklight-uv'],
+  [/\b(?:celestial[- ]?starlight|starlight[- ]?lighting|astral[- ]?starlight)\b/i, 'celestial-starlight'],
 ];
 
 export const META_PROGRESSION_RULES_EXT: readonly PromptRule<MetaProgressionId>[] = [
@@ -123,6 +144,10 @@ export const META_PROGRESSION_RULES_EXT: readonly PromptRule<MetaProgressionId>[
   [/\b(?:forensic[- ]?case[- ]?archive|case[- ]?archive[- ]?meta|crime[- ]?lab[- ]?archive)\b/i, 'forensic-case-archive'],
   [/\b(?:record[- ]?crate[- ]?vinyls?|vinyl[- ]?record[- ]?crate|unlock[- ]?vinyls?)\b/i, 'record-crate-vinyls'],
   [/\b(?:temple[- ]?relic[- ]?pantheon|relic[- ]?pantheon|pantheon[- ]?shrine[- ]?unlocks?)\b/i, 'temple-relic-pantheon'],
+  [/\b(?:dojo[- ]?belt[- ]?mastery|belt[- ]?mastery[- ]?meta|martial[- ]?belt[- ]?ranks?)\b/i, 'dojo-belt-mastery'],
+  [/\b(?:lighthouse[- ]?logbook|keeper[- ]?logbook|coastal[- ]?logbook[- ]?meta)\b/i, 'lighthouse-logbook'],
+  [/\b(?:arcade[- ]?cabinet[- ]?trophies?|cabinet[- ]?trophy[- ]?shelf|arcade[- ]?trophy[- ]?cabinet)\b/i, 'arcade-cabinet-trophies'],
+  [/\b(?:constellation[- ]?star[- ]?chart|star[- ]?chart[- ]?unlocks?|chart[- ]?constellations?)\b/i, 'constellation-star-chart'],
 ];
 
 export const PROGRESSION_CURVE_RULES: readonly PromptRule<ProgressionCurveId>[] = [
@@ -164,4 +189,47 @@ export const UI_DENSITY_RULES: readonly PromptRule<UiDensityId>[] = [
   [/\b(?:spreadsheet[- ]?strategy[- ]?rich|spreadsheet[- ]?ui|strategy[- ]?spreadsheet[- ]?hud)\b/i, 'spreadsheet-strategy-rich'],
   [/\b(?:mobile[- ]?thumb[- ]?large|large[- ]?thumb[- ]?ui|thumb[- ]?sized[- ]?ui)\b/i, 'mobile-thumb-large'],
   [/\b(?:accessibility[- ]?large[- ]?text|large[- ]?text[- ]?ui|wcag[- ]?large[- ]?text)\b/i, 'accessibility-large-text'],
+];
+
+export const ACCESSIBILITY_PRESET_RULES: readonly PromptRule<AccessibilityPresetId>[] = [
+  [/\b(?:zero[- ]?flashing(?:[- ]?photosensitive)?|photosensitive[- ]?safe|epilepsy[- ]?safe[- ]?mode|no[- ]?screen[- ]?flash(?:ing)?)\b/i, 'zero-flashing-photosensitive'],
+  [/\b(?:reduced[- ]?motion[- ]?safe|reduced[- ]?motion[- ]?preset|vestibular[- ]?safe[- ]?mode)\b/i, 'reduced-motion-safe'],
+  [/\b(?:colorblind[- ]?assisted|colorblind[- ]?a11y[- ]?preset|cvd[- ]?assisted[- ]?mode)\b/i, 'colorblind-assisted'],
+  [/\b(?:high[- ]?visibility[- ]?large|high[- ]?vis[- ]?a11y|large[- ]?visibility[- ]?preset)\b/i, 'high-visibility-large'],
+  [/\b(?:one[- ]?hand[- ]?assist|single[- ]?hand[- ]?assist|one[- ]?handed[- ]?a11y)\b/i, 'one-hand-assist'],
+  [/\b(?:slow[- ]?mo[- ]?assist|game[- ]?speed[- ]?assist|slow[- ]?motion[- ]?a11y)\b/i, 'slow-mo-assist'],
+  [/\b(?:audio[- ]?captions[- ]?visual|visual[- ]?sfx[- ]?captions?|deaf[- ]?friendly[- ]?captions?)\b/i, 'audio-captions-visual'],
+  [/\b(?:standard[- ]?a11y[- ]?preset|standard[- ]?accessibility)\b/i, 'standard'],
+];
+
+export const PROCEDURAL_AUDIO_FOLEY_RULES: readonly PromptRule<ProceduralAudioFoleyId>[] = [
+  [/\b(?:arcade[- ]?crisp[- ]?foley|crisp[- ]?arcade[- ]?foley|arcade[- ]?crisp[- ]?sfx)\b/i, 'arcade-crisp'],
+  [/\b(?:wood[- ]?paper[- ]?tabletop|wood[- ]?and[- ]?paper[- ]?foley|tabletop[- ]?wood[- ]?foley)\b/i, 'wood-paper-tabletop'],
+  [/\b(?:metallic[- ]?industrial[- ]?foley|industrial[- ]?metal[- ]?foley|clanking[- ]?metal[- ]?foley)\b/i, 'metallic-industrial'],
+  [/\b(?:organic[- ]?nature[- ]?water|nature[- ]?water[- ]?foley|organic[- ]?nature[- ]?foley)\b/i, 'organic-nature-water'],
+  [/\b(?:retro[- ]?bitcrushed[- ]?foley|bitcrushed[- ]?sfx|bitcrushed[- ]?foley)\b/i, 'retro-bitcrushed'],
+  [/\b(?:orchestral[- ]?resonant[- ]?foley|resonant[- ]?orchestral[- ]?foley|concert[- ]?hall[- ]?foley)\b/i, 'orchestral-resonant'],
+  [/\b(?:sci[- ]?fi[- ]?laser[- ]?synth|laser[- ]?synth[- ]?foley|plasma[- ]?laser[- ]?foley)\b/i, 'sci-fi-laser-synth'],
+];
+
+export const ANIMATION_STYLE_RULES: readonly PromptRule<AnimationStyleId>[] = [
+  [/\b(?:smooth[- ]?60fps|60fps[- ]?smooth[- ]?anim(?:ation)?|fluid[- ]?60fps[- ]?anim(?:ation)?)\b/i, 'smooth-60fps'],
+  [/\b(?:snappy[- ]?2[- ]?frame[- ]?pixel|2[- ]?frame[- ]?pixel[- ]?anim(?:ation)?|snappy[- ]?pixel[- ]?anim(?:ation)?)\b/i, 'snappy-2frame-pixel'],
+  [/\b(?:stepped[- ]?stop[- ]?motion(?:[- ]?12fps)?|12fps[- ]?stop[- ]?motion|stepped[- ]?12fps[- ]?anim(?:ation)?)\b/i, 'stepped-stopmotion-12fps'],
+  [/\b(?:squash[- ]?(?:and[- ]?)?stretch[- ]?cartoon|cartoon[- ]?squash[- ]?stretch|squash[- ]?stretch[- ]?anim(?:ation)?)\b/i, 'squash-stretch-cartoon'],
+  [/\b(?:procedural[- ]?ik[- ]?spring|ik[- ]?spring[- ]?anim(?:ation)?|spring[- ]?ik[- ]?rig)\b/i, 'procedural-ik-spring'],
+  [/\b(?:card[- ]?flip[- ]?slide[- ]?tween|flip[- ]?slide[- ]?tween|card[- ]?tween[- ]?anim(?:ation)?)\b/i, 'card-flip-slide-tween'],
+  [/\b(?:physics[- ]?ragdoll[- ]?pendulum|ragdoll[- ]?pendulum[- ]?anim(?:ation)?|pendulum[- ]?ragdoll)\b/i, 'physics-ragdoll-pendulum'],
+  [/\b(?:minimal[- ]?fade[- ]?cut|fade[- ]?cut[- ]?anim(?:ation)?|minimal[- ]?cut[- ]?transitions?)\b/i, 'minimal-fade-cut'],
+];
+
+export const SCORING_STRUCTURE_RULES: readonly PromptRule<ScoringStructureId>[] = [
+  [/\b(?:raw[- ]?points[- ]?high[- ]?score|high[- ]?score[- ]?points[- ]?scoring|raw[- ]?points[- ]?scoring)\b/i, 'raw-points-highscore'],
+  [/\b(?:par[- ]?stars[- ]?3[- ]?tier|3[- ]?tier[- ]?par[- ]?stars|par[- ]?stars[- ]?scoring)\b/i, 'par-stars-3tier'],
+  [/\b(?:speedrun[- ]?(?:timer[- ]?)?medal(?:[- ]?(?:scoring|grade))?|timer[- ]?medal[- ]?scoring)\b/i, 'speedrun-timer-medal'],
+  [/\b(?:survival[- ]?time[- ]?waves?|wave[- ]?survival[- ]?scoring|survival[- ]?waves[- ]?scoring)\b/i, 'survival-time-waves'],
+  [/\b(?:completion[- ]?percentage|100%[- ]?completion[- ]?scoring|completion[- ]?pct[- ]?scoring)\b/i, 'completion-percentage'],
+  [/\b(?:story[- ]?endings[- ]?collected|endings[- ]?collected[- ]?scoring|collected[- ]?endings[- ]?tracker)\b/i, 'story-endings-collected'],
+  [/\b(?:elo[- ]?rank[- ]?ladder|ranked[- ]?elo[- ]?scoring|elo[- ]?ranking[- ]?scoring)\b/i, 'elo-rank-ladder'],
+  [/\b(?:cozy[- ]?unscored[- ]?sandbox|unscored[- ]?sandbox|no[- ]?score[- ]?cozy[- ]?sandbox)\b/i, 'cozy-unscored-sandbox'],
 ];

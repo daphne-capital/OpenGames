@@ -35,6 +35,8 @@ const BOOL_FLAGS = new Set([
   'list-matrix',
   'no-build',
   'skip-tsc',
+  'auto',
+  'random',
 ]);
 
 /**

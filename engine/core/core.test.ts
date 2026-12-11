@@ -657,4 +657,12 @@ test('createMetaSaveStore: canonical schema defaults and typed extra fields', ()
   assert.deepEqual([vinyls.schema, vinyls.ownedVinyls, vinyls.setlistRatings, vinyls.venueUnlocks, vinyls.crowdFame], ['record-crate-vinyls', [], {}, [], 0]);
   const pantheon = createMetaSaveStore('g23', 'temple-relic-pantheon', undefined, { storage }).load();
   assert.deepEqual([pantheon.schema, pantheon.enshrinedRelics, pantheon.blessingRanks, pantheon.pantheonTiers, pantheon.devotionPoints], ['temple-relic-pantheon', [], {}, [], 0]);
+  const dojo = createMetaSaveStore('g24', 'dojo-belt-mastery', undefined, { storage }).load();
+  assert.deepEqual([dojo.schema, dojo.beltRank, dojo.katasMastered, dojo.sparRecord, dojo.dojoHonor], ['dojo-belt-mastery', 'white', [], {}, 0]);
+  const lighthouse = createMetaSaveStore('g25', 'lighthouse-logbook', undefined, { storage }).load();
+  assert.deepEqual([lighthouse.schema, lighthouse.loggedVessels, lighthouse.beaconLevel, lighthouse.coastalCharts, lighthouse.stormsWeathered], ['lighthouse-logbook', [], 1, {}, 0]);
+  const arcade = createMetaSaveStore('g26', 'arcade-cabinet-trophies', undefined, { storage }).load();
+  assert.deepEqual([arcade.schema, arcade.cabinetTrophies, arcade.highScoreTables, arcade.ticketsEarned, arcade.unlockedCabinets], ['arcade-cabinet-trophies', [], {}, 0, []]);
+  const starChart = createMetaSaveStore('g27', 'constellation-star-chart', undefined, { storage }).load();
+  assert.deepEqual([starChart.schema, starChart.chartedStars, starChart.constellationsLit, starChart.starMapNodes, starChart.celestialDust], ['constellation-star-chart', [], [], {}, 0]);
 });

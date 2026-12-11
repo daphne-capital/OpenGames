@@ -1,5 +1,5 @@
 /**
- * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 32-Axis Matrix.
+ * Scaffolds a new OpenGames cartridge from `templates/starter-{2d,3d,canvas2d,blank}` using the 36-Axis Matrix.
  * Usage:
  *   node tools/new-game.mjs <slug> [--title "..."] [--from-prompt "<concept>"] [--art <ArtStyleId>]
  *     [--genre-id <GenreId>] [--play <PlayStyleId>] [--camera <CameraStyleId>] [--setting <SettingId>]
@@ -10,10 +10,11 @@
  *     [--combat <CombatStyleId>] [--ai <AiBehaviorId>] [--vfx <VfxDensityId>] [--session <SessionLengthId>]
  *     [--economy <EconomyModelId>] [--narrative <NarrativeDeliveryId>] [--feel <PhysicsFeelId>] [--cam-juice <CameraJuiceId>]
  *     [--prog-curve <ProgressionCurveId>] [--world-scale <WorldScaleId>] [--sound-mix <SoundMixId>] [--ui-density <UiDensityId>]
+ *     [--a11y <AccessibilityPresetId>] [--foley <ProceduralAudioFoleyId>] [--anim <AnimationStyleId>] [--scoring <ScoringStructureId>]
  *     [--orientation landscape|portrait|any] [--mode 2d|3d|canvas2d|custom] [--archetype action|pointer|blank]
  *     [--profile <GenreProfile>] [--preset neon-cyber|...|custom] [--music arcade-drive|...|custom|none]
  *     [--genre Arcade] [--quality prototype|polished|flagship] [--target demo|production] [--description "..."]
- *     [--i18n en,zh] [--preview] [--list-matrix] [--json]
+ *     [--i18n en,zh] [--auto|--random] [--seed <n>] [--preview] [--list-matrix] [--json]
  */
 
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ import {
 } from './lib/game-schema.mjs';
 import {
   MATRIX_AXIS_SPECS, blueprintToMatrixMeta,
-  composeGameBlueprint, listMatrixAxes, suggestMatrixFromPrompt,
+  composeGameBlueprint, listMatrixAxes, rollRandomMatrix, suggestMatrixFromPrompt,
   buildControlsAndHowTo, buildMatrixDesignMd, formatMatrixSummary,
 } from './lib/matrix.mjs';
 import { buildCatalog } from './catalog.mjs';
@@ -81,31 +82,54 @@ function resolveMatrixInput(opts) {
       if (spec.isMatrix) hasMatrixFlags = true;
     }
   }
-  const blueprint = composeGameBlueprint({
+  const isAuto = Boolean(opts.auto || opts.random);
+  const baseInput = {
     ...inferred,
     ...explicit,
     ...(opts.genre ? { genreLabel: String(opts.genre).trim() } : {}),
-  });
+  };
+  let autoRoll = null;
+  let blueprint;
+  if (isAuto) {
+    const hasSeed = opts.seed !== undefined && opts.seed !== null && String(opts.seed).trim() !== '';
+    const parsedSeed = hasSeed ? Number(opts.seed) : (Date.now() & 0x7fffffff);
+    if (!Number.isFinite(parsedSeed)) fail('INVALID_SEED', `Invalid --seed "${opts.seed}". Pass an integer seed (e.g. --seed 42).`);
+    autoRoll = rollRandomMatrix({ seed: Math.trunc(parsedSeed), locks: baseInput });
+    blueprint = autoRoll.blueprint;
+    hasMatrixFlags = true;
+  } else {
+    blueprint = composeGameBlueprint(baseInput);
+  }
   const includeViewport = Boolean(explicit.orientation || inferred.orientation || blueprint.viewport.orientation === 'portrait');
-  return { blueprint, inferred, fromPrompt, quality, target, includeViewport, hasMatrixFlags };
+  return { blueprint, inferred, fromPrompt, autoRoll, quality, target, includeViewport, hasMatrixFlags };
 }
 
 export function previewGameBlueprint(opts) {
-  const { blueprint, inferred, quality, target } = resolveMatrixInput(opts);
+  const { blueprint, inferred, autoRoll, quality, target } = resolveMatrixInput(opts);
   const { howToPlay, controls } = buildControlsAndHowTo(blueprint);
-  return { preview: true, quality, target, inferred, blueprint, howToPlay, controls };
+  const slug = String(opts.slug || autoRoll?.suggestedSlug || '').trim().toLowerCase();
+  const title = String(opts.title || (opts.slug ? slugToTitle(slug) : autoRoll?.suggestedTitle) || (slug ? slugToTitle(slug) : '')).trim();
+  return {
+    preview: true,
+    ...(slug ? { slug } : {}),
+    ...(title ? { title } : {}),
+    ...(autoRoll ? { auto: true, seed: autoRoll.seed, hookSummary: autoRoll.hookSummary } : {}),
+    quality, target, inferred, blueprint, howToPlay, controls,
+  };
 }
 
 export function scaffoldNewGame(opts) {
-  const slug = String(opts.slug ?? '').trim().toLowerCase();
+  if (opts.preview) return previewGameBlueprint(opts);
+  const { blueprint, fromPrompt, autoRoll, quality, target, includeViewport, hasMatrixFlags } = resolveMatrixInput(opts);
+  const slug = String(opts.slug || autoRoll?.suggestedSlug || '').trim().toLowerCase();
   if (!SLUG_RE.test(slug)) {
     fail('INVALID_SLUG', `Invalid slug "${opts.slug}". Use lowercase kebab-case (e.g. "neon-drift").`, 'Pass a lowercase hyphenated slug matching ^[a-z0-9]+(?:-[a-z0-9]+)*$.');
   }
-  const { blueprint, fromPrompt, quality, target, includeViewport, hasMatrixFlags } = resolveMatrixInput(opts);
 
   const { mode, preset, musicMood: music, genreLabel: genre, templateName } = blueprint;
-  const title = String(opts.title || slugToTitle(slug)).trim();
-  const description = buildDescription({ title, mode, genre, rawDescription: opts.description || fromPrompt });
+  const title = String(opts.title || (opts.slug ? slugToTitle(slug) : autoRoll?.suggestedTitle) || slugToTitle(slug)).trim();
+  const rawDesc = opts.description || fromPrompt || autoRoll?.hookSummary || '';
+  const description = buildDescription({ title, mode, genre, rawDescription: rawDesc });
   const languages = String(opts.i18n || 'en').split(',').map((s) => s.trim()).filter(Boolean);
 
   const templateDir = path.join(TEMPLATES_DIR, templateName);
@@ -127,7 +151,7 @@ export function scaffoldNewGame(opts) {
   if (fs.existsSync(cartridgePath)) {
     const patched = patchCartridgeSource(fs.readFileSync(cartridgePath, 'utf8'), {
       blueprint, quality, target, languages,
-      customDescription: opts.description || fromPrompt ? description : '',
+      customDescription: rawDesc ? description : '',
       includeViewport,
       patchCopy: hasMatrixFlags,
     });
@@ -153,6 +177,7 @@ export function scaffoldNewGame(opts) {
   const catalog = opts.writeCatalog === false ? { count: 0 } : buildCatalog({ gamesDir: gamesRoot, write: true });
   return {
     slug, title, description: meta.description, mode,
+    ...(autoRoll ? { auto: true, seed: autoRoll.seed, hookSummary: autoRoll.hookSummary } : {}),
     archetype: blueprint.archetype,
     genre,
     ...blueprintToMatrixMeta(blueprint),
@@ -171,6 +196,7 @@ function collectCliOpts(args) {
     fromPrompt: args['from-prompt'], mode: args.mode, archetype: args.archetype, profile: args.profile,
     preset: args.preset, music: args.music, genre: args.genre, quality: args.quality, target: args.target,
     i18n: args.i18n, force: Boolean(args.force),
+    auto: Boolean(args.auto || args.random), seed: args.seed, preview: Boolean(args.preview),
   };
   for (const spec of MATRIX_AXIS_SPECS) out[spec.optKey] = args[spec.cliKey];
   return out;
@@ -179,7 +205,8 @@ function collectCliOpts(args) {
 function formatPreviewText(d) {
   const b = d.blueprint;
   const lines = [
-    '[new-game] 32-Axis Blueprint Preview (no files written):',
+    '[new-game] 36-Axis Blueprint Preview (no files written):',
+    ...(d.auto ? [`  AutoRoll: "${d.title}" (${d.slug}) [seed=${d.seed}] — ${d.hookSummary}`] : []),
     `  Genre=${b.genre} (${b.genreProfile}) | Art=${b.art} (preset=${b.preset}) | Play=${b.play} | Camera=${b.camera}`,
     `  Mode=${b.mode} (${b.templateName}) | Viewport=${b.viewport.width}x${b.viewport.height} (${b.orientation})`,
     `  Setting=${b.setting} | Loop=${b.loop} | Audio=${b.audio} (music=${b.musicMood}) | Physics=${b.physics}`,
@@ -189,6 +216,7 @@ function formatPreviewText(d) {
     `  Combat=${b.combatStyle} | AI=${b.aiBehavior} | VFX=${b.vfxDensity} | Session=${b.sessionLength}`,
     `  Economy=${b.economyModel} | Narrative=${b.narrativeDelivery} | Feel=${b.physicsFeel} | CamJuice=${b.cameraJuice}`,
     `  ProgCurve=${b.progressionCurve} | WorldScale=${b.worldScale} | SoundMix=${b.soundMix} | UiDensity=${b.uiDensity}`,
+    `  A11y=${b.accessibilityPreset} | Foley=${b.proceduralAudioFoley} | Anim=${b.animationStyle} | Scoring=${b.scoringStructure}`,
     `  Playbook=${b.playbook} | Primitives=${b.enginePrimitives.join(', ')}`,
   ];
   if (b.warnings.length > 0) lines.push(`  Warnings: ${b.warnings.join(' | ')}`);
@@ -211,12 +239,12 @@ function main() {
     }
     return;
   }
-  if (!opts.slug) {
+  if (!opts.slug && !opts.auto) {
     const flags = MATRIX_AXIS_SPECS.map((s) => `[${s.flag} <id>]`).join(' ');
     failResult(
       'MISSING_SLUG',
-      `Usage: node tools/new-game.mjs <slug> [--from-prompt "..."] ${flags} [--mode 2d|3d|canvas2d|custom] [--preview] [--list-matrix] [--json]`,
-      'Provide a lowercase kebab-case slug, pass --preview to dry-run a blueprint, or pass --list-matrix.',
+      `Usage: node tools/new-game.mjs <slug> [--auto|--random] [--seed <n>] [--from-prompt "..."] ${flags} [--mode 2d|3d|canvas2d|custom] [--preview] [--list-matrix] [--json]`,
+      'Provide a lowercase kebab-case slug, pass --auto for a surprise roll, pass --preview to dry-run a blueprint, or pass --list-matrix.',
       {},
       isJson,
     );

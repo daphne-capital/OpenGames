@@ -2,7 +2,7 @@
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
  * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
  * chalk, ceramic mosaic, woven-felt, concrete, frosted-glass, porcelain, fresco, circuit,
- * zen-sand, marble, copper, jade, terracotta-pottery, and runestone textures once at boot.
+ * zen-sand, marble, copper, jade, terracotta-pottery, runestone, tatami, lava-crust, and coral textures once at boot.
  */
 
 import type { ArtSurfaceKind } from '../core/art-recipes.ts';
@@ -34,6 +34,9 @@ export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
   'jade',
   'terracotta-pottery',
   'runestone',
+  'tatami',
+  'lava-crust',
+  'coral',
 ] as const;
 
 export interface ProceduralSurfaceOptions {
@@ -81,6 +84,9 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   jade: { base: [42, 128, 96], accent: [152, 224, 184] },
   'terracotta-pottery': { base: [194, 96, 56], accent: [28, 22, 24] },
   runestone: { base: [74, 84, 96], accent: [164, 198, 218] },
+  tatami: { base: [198, 190, 134], accent: [34, 42, 54] },
+  'lava-crust': { base: [34, 30, 38], accent: [248, 112, 24] },
+  coral: { base: [196, 178, 144], accent: [236, 98, 108] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -259,6 +265,32 @@ export function synthesizeSurfacePixels(
             (glyph === 2 && Math.abs(rx - 8) + Math.abs(ry - 8) === 3));
         const slate = Math.sin(y * 0.42 + n1 * 2.1) * 0.1;
         t = seam ? 0.04 : stave || spur ? 0.88 : 0.24 + slate + (n2 - 0.5) * 0.2;
+      } else if (kind === 'tatami') {
+        const row = y >> 4;
+        const rx = (x + (row & 1 ? 16 : 0)) & 31;
+        const ry = y & 15;
+        const heri = rx <= 1 || rx >= 30;
+        const seam = ry === 0;
+        const reed = 0.5 + 0.5 * Math.sin(y * 1.45 + (n1 - 0.5) * 0.8);
+        const brocade = ((x + y) & 3) === 0 || ((x - y) & 3) === 0 ? 0.1 : 0;
+        t = seam ? 0.96 : heri ? 0.84 + brocade : 0.08 + reed * 0.18 + (n2 - 0.5) * 0.12;
+      } else if (kind === 'lava-crust') {
+        const c1 = Math.abs(Math.sin(x * 0.12 + y * 0.08 + n1 * 3.4));
+        const c2 = Math.abs(Math.sin(x * 0.09 - y * 0.13 + n1 * 2.9));
+        const fissure = Math.min(c1, c2);
+        const magma = fissure < 0.085 ? 0.95 : fissure < 0.19 ? 0.45 * (1 - (fissure - 0.085) / 0.105) : 0;
+        t = magma > 0 ? magma : 0.08 + (n2 - 0.5) * 0.16;
+      } else if (kind === 'coral') {
+        const cx = x >> 4;
+        const cy = y >> 4;
+        const dx = (x & 15) - 7.5;
+        const dy = (y & 15) - 7.5;
+        const dist = Math.hypot(dx, dy);
+        const cell = hash2D(cx, cy, seed + 251);
+        const petalR = 4.1 + Math.cos(Math.atan2(dy, dx) * 5 + cell * 6.28) * 1.1;
+        const polyp = cell > 0.32 && dist < petalR ? (dist < 1.5 ? 0.58 : 0.88) : 0;
+        const caustic = Math.sin(x * 0.16 + Math.cos(y * 0.14) * 1.6) * 0.12;
+        t = polyp > 0 ? polyp : 0.14 + caustic + (n2 - 0.5) * 0.14;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);

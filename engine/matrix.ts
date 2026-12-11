@@ -1,5 +1,5 @@
 /**
- * `@engine/matrix` — Universal 32-Axis Composable Game Matrix Barrel.
+ * `@engine/matrix` — Universal 36-Axis Composable Game Matrix Barrel.
  * Intended for CLI scaffolding (`tools/new-game.mjs`), design-time tools, and tests.
  * Separated from `@engine` so browser game bundles stay lean and skip prompt-NLP & catalog metadata.
  */
@@ -11,9 +11,12 @@ export * from './core/matrix-axes-ext.ts';
 export * from './core/matrix-axes-adv.ts';
 export * from './core/matrix-axes-ops.ts';
 export * from './core/matrix-prompt.ts';
+export * from './core/matrix-auto.ts';
 export * from './core/matrix.ts';
 export {
+  RUNTIME_ACCESSIBILITY_PRESETS,
   RUNTIME_AI_BEHAVIORS,
+  RUNTIME_ANIMATION_STYLES,
   RUNTIME_AUDIO_STYLES,
   RUNTIME_CAMERA_JUICES,
   RUNTIME_COLOR_PALETTE_MOODS,
@@ -26,14 +29,18 @@ export {
   RUNTIME_NARRATIVE_DELIVERIES,
   RUNTIME_PACING,
   RUNTIME_PHYSICS_FEELS,
+  RUNTIME_PROCEDURAL_AUDIO_FOLEYS,
   RUNTIME_PROGRESSION_CURVES,
+  RUNTIME_SCORING_STRUCTURES,
   RUNTIME_SESSION_LENGTHS,
   RUNTIME_SOUND_MIXES,
   RUNTIME_TONE_SCALES,
   RUNTIME_UI_DENSITIES,
   RUNTIME_VFX_DENSITIES,
   RUNTIME_WORLD_SCALES,
+  getRuntimeAccessibilityPreset,
   getRuntimeAiBehavior,
+  getRuntimeAnimationStyle,
   getRuntimeAudioStyle,
   getRuntimeCameraJuice,
   getRuntimeColorPaletteMood,
@@ -46,7 +53,9 @@ export {
   getRuntimeNarrativeDelivery,
   getRuntimePacing,
   getRuntimePhysicsFeel,
+  getRuntimeProceduralAudioFoley,
   getRuntimeProgressionCurve,
+  getRuntimeScoringStructure,
   getRuntimeSessionLength,
   getRuntimeSoundMix,
   getRuntimeToneScale,
@@ -54,7 +63,9 @@ export {
   getRuntimeVfxDensity,
   getRuntimeWorldScale,
   resolveTelegraphSec,
+  type RuntimeAccessibilityPreset,
   type RuntimeAiBehavior,
+  type RuntimeAnimationStyle,
   type RuntimeAudioStyle,
   type RuntimeCameraJuice,
   type RuntimeColorPaletteMood,
@@ -67,7 +78,9 @@ export {
   type RuntimeNarrativeDelivery,
   type RuntimePacing,
   type RuntimePhysicsFeel,
+  type RuntimeProceduralAudioFoley,
   type RuntimeProgressionCurve,
+  type RuntimeScoringStructure,
   type RuntimeSessionLength,
   type RuntimeSoundMix,
   type RuntimeUiDensity,

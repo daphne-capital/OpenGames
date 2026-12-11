@@ -13,7 +13,8 @@ import {
   isCameraStyleId, isGenreId, isPlayStyleId, isViewportOrientation,
 } from './genre-catalog.ts';
 import {
-  AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
+  ACCESSIBILITY_PRESET_IDS, ACCESSIBILITY_PRESET_RECIPES, AI_BEHAVIOR_IDS, AI_BEHAVIOR_RECIPES,
+  ANIMATION_STYLE_IDS, ANIMATION_STYLE_RECIPES, AUDIO_STYLE_IDS, AUDIO_STYLE_RECIPES,
   CAMERA_JUICE_IDS, CAMERA_JUICE_RECIPES, COLOR_PALETTE_MOOD_IDS, COLOR_PALETTE_MOOD_RECIPES,
   COMBAT_STYLE_IDS, COMBAT_STYLE_RECIPES, CONTROL_SCHEME_IDS, CONTROL_SCHEME_RECIPES,
   DIFFICULTY_CURVE_IDS, ECONOMY_MODEL_IDS, ECONOMY_MODEL_RECIPES,
@@ -22,26 +23,30 @@ import {
   META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
   PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS,
-  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES,
+  PROCEDURAL_AUDIO_FOLEY_IDS, PROCEDURAL_AUDIO_FOLEY_RECIPES,
+  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES, SCORING_STRUCTURE_IDS, SCORING_STRUCTURE_RECIPES,
   SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
   SOUND_MIX_IDS, SOUND_MIX_RECIPES, TONE_IDS, TONE_RECIPES,
   UI_DENSITY_IDS, UI_DENSITY_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES,
   WORLD_GEN_IDS, WORLD_SCALE_IDS, WORLD_SCALE_RECIPES,
-  getAiBehaviorRecipe, getCameraJuiceRecipe, getColorPaletteMoodRecipe, getCombatStyleRecipe,
-  getControlSchemeRecipe, getEconomyModelRecipe, getFailStateStyleRecipe, getLightingMoodRecipe,
-  getMetaProgressionRecipe, getNarrativeDeliveryRecipe, getPacingRecipe, getPhysicsFeelRecipe,
-  getProgressionCurveRecipe, getSessionLengthRecipe, getSoundMixRecipe, getUiDensityRecipe,
+  getAccessibilityPresetRecipe, getAiBehaviorRecipe, getAnimationStyleRecipe, getCameraJuiceRecipe,
+  getColorPaletteMoodRecipe, getCombatStyleRecipe, getControlSchemeRecipe, getEconomyModelRecipe,
+  getFailStateStyleRecipe, getLightingMoodRecipe, getMetaProgressionRecipe, getNarrativeDeliveryRecipe,
+  getPacingRecipe, getPhysicsFeelRecipe, getProceduralAudioFoleyRecipe, getProgressionCurveRecipe,
+  getScoringStructureRecipe, getSessionLengthRecipe, getSoundMixRecipe, getUiDensityRecipe,
   getVfxDensityRecipe, getWorldScaleRecipe,
-  isAiBehaviorId, isCameraJuiceId, isColorPaletteMoodId, isCombatStyleId, isControlSchemeId,
-  isEconomyModelId, isFailStateStyleId, isLightingMoodId, isMetaProgressionId,
-  isNarrativeDeliveryId, isPacingId, isPhysicsFeelId, isProgressionCurveId, isSessionLengthId,
-  isSoundMixId, isUiDensityId, isVfxDensityId, isWorldScaleId,
+  isAccessibilityPresetId, isAiBehaviorId, isAnimationStyleId, isCameraJuiceId, isColorPaletteMoodId,
+  isCombatStyleId, isControlSchemeId, isEconomyModelId, isFailStateStyleId, isLightingMoodId,
+  isMetaProgressionId, isNarrativeDeliveryId, isPacingId, isPhysicsFeelId, isProceduralAudioFoleyId,
+  isProgressionCurveId, isScoringStructureId, isSessionLengthId, isSoundMixId, isUiDensityId,
+  isVfxDensityId, isWorldScaleId,
 } from './matrix-axes.ts';
 import {
-  getRuntimeAiBehavior, getRuntimeAudioStyle, getRuntimeCameraJuice, getRuntimeColorPaletteMood,
-  getRuntimeCombatStyle, getRuntimeControlScheme, getRuntimeEconomyModel, getRuntimeFailStateStyle,
-  getRuntimeLightingMood, getRuntimeMetaDefaults, getRuntimeNarrativeDelivery, getRuntimePacing,
-  getRuntimePhysicsFeel, getRuntimeProgressionCurve, getRuntimeSessionLength, getRuntimeSoundMix,
+  getRuntimeAccessibilityPreset, getRuntimeAiBehavior, getRuntimeAnimationStyle, getRuntimeAudioStyle,
+  getRuntimeCameraJuice, getRuntimeColorPaletteMood, getRuntimeCombatStyle, getRuntimeControlScheme,
+  getRuntimeEconomyModel, getRuntimeFailStateStyle, getRuntimeLightingMood, getRuntimeMetaDefaults,
+  getRuntimeNarrativeDelivery, getRuntimePacing, getRuntimePhysicsFeel, getRuntimeProceduralAudioFoley,
+  getRuntimeProgressionCurve, getRuntimeScoringStructure, getRuntimeSessionLength, getRuntimeSoundMix,
   getRuntimeToneScale, getRuntimeUiDensity, getRuntimeVfxDensity, getRuntimeWorldScale,
   isAudioStyleId, isHudStyleId, isToneId, resolveTelegraphSec,
 } from './runtime-recipes.ts';
@@ -49,7 +54,7 @@ import { composeGameBlueprint, listMatrixAxes } from './matrix.ts';
 import { getPalette2DForArtStyle } from '../render2d/palettes.ts';
 import { applyArtStyle3D, getPreset3DConfigForArtStyle, PRESET_RIG_NAME } from '../render3d/presets3d.ts';
 
-test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match across all 32 axes', () => {
+test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match across all 36 axes', () => {
   assert.equal(ART_STYLE_IDS.length, 100);
   assert.equal(new Set(ART_STYLE_IDS).size, 100);
   assert.equal(GENRE_IDS.length, 100);
@@ -58,12 +63,12 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
   assert.equal(new Set(PLAY_STYLE_IDS).size, 40);
   assert.equal(CAMERA_STYLE_IDS.length, 32);
   assert.equal(new Set(CAMERA_STYLE_IDS).size, 32);
-  assert.equal(SETTING_IDS.length, 52);
-  assert.equal(new Set(SETTING_IDS).size, 52);
+  assert.equal(SETTING_IDS.length, 58);
+  assert.equal(new Set(SETTING_IDS).size, 58);
   assert.equal(LOOP_STYLE_IDS.length, 35);
   assert.equal(new Set(LOOP_STYLE_IDS).size, 35);
-  assert.equal(AUDIO_STYLE_IDS.length, 40);
-  assert.equal(new Set(AUDIO_STYLE_IDS).size, 40);
+  assert.equal(AUDIO_STYLE_IDS.length, 45);
+  assert.equal(new Set(AUDIO_STYLE_IDS).size, 45);
   assert.equal(PHYSICS_MODEL_IDS.length, 37);
   assert.equal(new Set(PHYSICS_MODEL_IDS).size, 37);
   assert.equal(PLAYER_MODE_IDS.length, 19);
@@ -72,14 +77,14 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
   assert.equal(new Set(DIFFICULTY_CURVE_IDS).size, 18);
   assert.equal(WORLD_GEN_IDS.length, 24);
   assert.equal(new Set(WORLD_GEN_IDS).size, 24);
-  assert.equal(HUD_STYLE_IDS.length, 32);
-  assert.equal(new Set(HUD_STYLE_IDS).size, 32);
+  assert.equal(HUD_STYLE_IDS.length, 36);
+  assert.equal(new Set(HUD_STYLE_IDS).size, 36);
   assert.equal(TONE_IDS.length, 28);
   assert.equal(new Set(TONE_IDS).size, 28);
-  assert.equal(LIGHTING_MOOD_IDS.length, 28);
-  assert.equal(new Set(LIGHTING_MOOD_IDS).size, 28);
-  assert.equal(META_PROGRESSION_IDS.length, 24);
-  assert.equal(new Set(META_PROGRESSION_IDS).size, 24);
+  assert.equal(LIGHTING_MOOD_IDS.length, 32);
+  assert.equal(new Set(LIGHTING_MOOD_IDS).size, 32);
+  assert.equal(META_PROGRESSION_IDS.length, 28);
+  assert.equal(new Set(META_PROGRESSION_IDS).size, 28);
   assert.equal(PACING_IDS.length, 12);
   assert.equal(new Set(PACING_IDS).size, 12);
   assert.equal(CONTROL_SCHEME_IDS.length, 13);
@@ -112,6 +117,14 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
   assert.equal(new Set(SOUND_MIX_IDS).size, 8);
   assert.equal(UI_DENSITY_IDS.length, 8);
   assert.equal(new Set(UI_DENSITY_IDS).size, 8);
+  assert.equal(ACCESSIBILITY_PRESET_IDS.length, 9);
+  assert.equal(new Set(ACCESSIBILITY_PRESET_IDS).size, 9);
+  assert.equal(PROCEDURAL_AUDIO_FOLEY_IDS.length, 8);
+  assert.equal(new Set(PROCEDURAL_AUDIO_FOLEY_IDS).size, 8);
+  assert.equal(ANIMATION_STYLE_IDS.length, 9);
+  assert.equal(new Set(ANIMATION_STYLE_IDS).size, 9);
+  assert.equal(SCORING_STRUCTURE_IDS.length, 9);
+  assert.equal(new Set(SCORING_STRUCTURE_IDS).size, 9);
   assert.equal(VIEWPORT_ORIENTATIONS.length, 3);
 
   const axes = listMatrixAxes();
@@ -146,6 +159,10 @@ test('catalog cardinalities, uniqueness, type guards, and listMatrixAxes match a
   assert.deepEqual(axes.worldScales, WORLD_SCALE_IDS);
   assert.deepEqual(axes.soundMixes, SOUND_MIX_IDS);
   assert.deepEqual(axes.uiDensities, UI_DENSITY_IDS);
+  assert.deepEqual(axes.accessibilityPresets, ACCESSIBILITY_PRESET_IDS);
+  assert.deepEqual(axes.proceduralAudioFoleys, PROCEDURAL_AUDIO_FOLEY_IDS);
+  assert.deepEqual(axes.animationStyles, ANIMATION_STYLE_IDS);
+  assert.deepEqual(axes.scoringStructures, SCORING_STRUCTURE_IDS);
   assert.deepEqual(axes.orientations, VIEWPORT_ORIENTATIONS);
   assert.deepEqual(axes.renderModes, ['2d', '3d', 'canvas2d', 'custom']);
 
@@ -243,7 +260,7 @@ test('all 100 art styles enforce studio bloom rubric bounds and fixed surface/te
   assert.equal(SETTING_RECIPES['steampunk-clockwork'].defaultArtStyle, 'steampunk-brass');
 });
 
-test('runtime-recipes helpers stay in sync with matrix-axes, matrix-axes-ext, matrix-axes-adv & matrix-axes-ops across Axes 8-32', () => {
+test('runtime-recipes helpers stay in sync with matrix-axes, matrix-axes-ext, matrix-axes-adv & matrix-axes-ops across Axes 8-36', () => {
   for (const id of AUDIO_STYLE_IDS) {
     assert.equal(isAudioStyleId(id), true);
     const rt = getRuntimeAudioStyle(id);
@@ -417,6 +434,42 @@ test('runtime-recipes helpers stay in sync with matrix-axes, matrix-axes-ext, ma
     assert.equal(rt.minTouchPx, full.minTouchPx);
     assert.equal(UI_DENSITY_RECIPES[id].id, id);
   }
+  for (const id of ACCESSIBILITY_PRESET_IDS) {
+    assert.equal(isAccessibilityPresetId(id), true);
+    const rt = getRuntimeAccessibilityPreset(id);
+    const full = getAccessibilityPresetRecipe(id);
+    assert.equal(rt.reducedMotion, full.reducedMotion);
+    assert.equal(rt.zeroFlashing, full.zeroFlashing);
+    assert.equal(rt.simSpeedScale, full.simSpeedScale);
+    assert.equal(ACCESSIBILITY_PRESET_RECIPES[id].id, id);
+  }
+  for (const id of PROCEDURAL_AUDIO_FOLEY_IDS) {
+    assert.equal(isProceduralAudioFoleyId(id), true);
+    const rt = getRuntimeProceduralAudioFoley(id);
+    const full = getProceduralAudioFoleyRecipe(id);
+    assert.equal(rt.pitchScale, full.pitchScale);
+    assert.equal(rt.lowpassHz, full.lowpassHz);
+    assert.equal(rt.gainScale, full.gainScale);
+    assert.equal(PROCEDURAL_AUDIO_FOLEY_RECIPES[id].id, id);
+  }
+  for (const id of ANIMATION_STYLE_IDS) {
+    assert.equal(isAnimationStyleId(id), true);
+    const rt = getRuntimeAnimationStyle(id);
+    const full = getAnimationStyleRecipe(id);
+    assert.equal(rt.stepQuantizeFps, full.stepQuantizeFps);
+    assert.equal(rt.squashScale, full.squashScale);
+    assert.equal(rt.usesPhysicsSwing, full.usesPhysicsSwing);
+    assert.equal(ANIMATION_STYLE_RECIPES[id].id, id);
+  }
+  for (const id of SCORING_STRUCTURE_IDS) {
+    assert.equal(isScoringStructureId(id), true);
+    const rt = getRuntimeScoringStructure(id);
+    const full = getScoringStructureRecipe(id);
+    assert.equal(rt.showsNumericScore, full.showsNumericScore);
+    assert.equal(rt.showsParStars, full.showsParStars);
+    assert.equal(rt.unscoredCozy, full.unscoredCozy);
+    assert.equal(SCORING_STRUCTURE_RECIPES[id].id, id);
+  }
 
   assert.equal(isLightingMoodId('nope'), false);
   assert.equal(isMetaProgressionId('nope'), false);
@@ -436,6 +489,10 @@ test('runtime-recipes helpers stay in sync with matrix-axes, matrix-axes-ext, ma
   assert.equal(isWorldScaleId('nope'), false);
   assert.equal(isSoundMixId('nope'), false);
   assert.equal(isUiDensityId('nope'), false);
+  assert.equal(isAccessibilityPresetId('nope'), false);
+  assert.equal(isProceduralAudioFoleyId('nope'), false);
+  assert.equal(isAnimationStyleId('nope'), false);
+  assert.equal(isScoringStructureId('nope'), false);
 });
 
 test('resolveArtThemeOverrides merges art tokens and explicit overrides without mutating recipes', () => {
@@ -516,6 +573,19 @@ test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17
 
   const optics = composeGameBlueprint({ genre: 'laser-mirror-optics' });
   assert.ok(optics.enginePrimitives.includes('computeShadowcastFov2D'));
+  assert.ok(optics.enginePrimitives.includes('traceLaserBeam2D'));
+
+  const factory = composeGameBlueprint({ genre: 'factory-automation' });
+  assert.ok(factory.enginePrimitives.includes('createFlowGraph'));
+
+  const bridge = composeGameBlueprint({ genre: 'physics-bridge-builder' });
+  assert.ok(bridge.enginePrimitives.includes('createVerletWorld2D'));
+  assert.equal(bridge.animationStyle, 'physics-ragdoll-pendulum');
+
+  const isoDojo3d = composeGameBlueprint({ genre: 'action-rpg-soulslike', setting: 'bamboo-mountain-dojo', camera: 'isometric', mode: '3d' });
+  assert.ok(isoDojo3d.enginePrimitives.includes('worldToIso2D'));
+  assert.ok(isoDojo3d.enginePrimitives.includes('buildProceduralTree3D'));
+  assert.equal(isoDojo3d.lightingMood, 'bamboo-emerald-mist');
 
   const swarm = composeGameBlueprint({ genre: 'crowd-swarm-commander' });
   assert.ok(swarm.enginePrimitives.includes('dijkstraMap2D'));
@@ -567,6 +637,7 @@ test('composeGameBlueprint: pixel platformer, parchment deckbuilder, and Axes 17
   assert.equal(deck.playbook, 'docs/genres/card-deckbuilder.md');
   assert.ok(deck.enginePrimitives.includes('createDeck'));
   assert.ok(deck.enginePrimitives.includes('createStatusEffectManager'));
+  assert.ok(deck.enginePrimitives.includes('evaluateSynergies'));
 });
 
 test('composeGameBlueprint: dark-gothic 3D FPS, musicMood precedence, and legacy compatibility', () => {
@@ -615,7 +686,7 @@ test('composeGameBlueprint: dark-gothic 3D FPS, musicMood precedence, and legacy
   assert.equal(legacyPreset.craftTargets.pixelArt, true);
 });
 
-test('all 100 genres map to existing playbook files on disk and compose deterministically across 32 axes', () => {
+test('all 100 genres map to existing playbook files on disk and compose deterministically across 36 axes', () => {
   const repoRoot = path.resolve(import.meta.dirname, '..', '..');
   for (const id of GENRE_IDS) {
     const pb = GENRE_RECIPES[id].playbook;
@@ -642,5 +713,9 @@ test('all 100 genres map to existing playbook files on disk and compose determin
     assert.equal(isWorldScaleId(a.worldScale), true);
     assert.equal(isSoundMixId(a.soundMix), true);
     assert.equal(isUiDensityId(a.uiDensity), true);
+    assert.equal(isAccessibilityPresetId(a.accessibilityPreset), true);
+    assert.equal(isProceduralAudioFoleyId(a.proceduralAudioFoley), true);
+    assert.equal(isAnimationStyleId(a.animationStyle), true);
+    assert.equal(isScoringStructureId(a.scoringStructure), true);
   }
 });

@@ -53,26 +53,30 @@ export type ArtSurfaceKind =
   | 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither'
   | 'halftone' | 'blueprint' | 'chalk' | 'mosaic' | 'woven-felt'
   | 'concrete' | 'frosted-glass' | 'porcelain' | 'fresco' | 'circuit'
-  | 'zen-sand' | 'marble' | 'copper' | 'jade' | 'terracotta-pottery' | 'runestone';
+  | 'zen-sand' | 'marble' | 'copper' | 'jade' | 'terracotta-pottery' | 'runestone'
+  | 'tatami' | 'lava-crust' | 'coral';
 export type ArtTerrain2DKind =
   | 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula'
   | 'wood-planks' | 'water-ripples' | 'snow-ice' | 'paper-grain'
   | 'halftone-paper' | 'blueprint-grid' | 'mosaic-tile' | 'woven-fabric' | 'brass-rivets' | 'dither-matrix'
   | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
-  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate';
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate'
+  | 'bamboo-tatami' | 'lava-basalt' | 'coral-reef' | 'stained-cathedral';
 export type ArtPbrGroundKind =
   | 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield'
   | 'wood-planks' | 'stone-masonry' | 'snow-ice' | 'volcanic-rock'
   | 'terracotta-clay' | 'ceramic-mosaic' | 'riveted-brass' | 'woven-textile' | 'drafting-grid'
   | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
-  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate';
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate'
+  | 'bamboo-tatami' | 'lava-basalt' | 'coral-reef';
 export type ArtBackdropPresetId =
   | 'twilight-sky' | 'deep-nebula' | 'parchment-map' | 'forest-canopy' | 'gothic-cathedral'
   | 'synthwave-horizon' | 'abyssal-ocean' | 'watercolor-meadow' | 'art-deco-sunburst'
   | 'sumi-ink-mountains' | 'blueprint-grid' | 'halftone-comic' | 'chalkboard-slate' | 'desert-mosaic'
   | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean' | 'neon-rain-alley' | 'foggy-gaslamp' | 'crystalline-cavern'
   | 'zen-garden-mist' | 'neoclassical-sky' | 'submerged-sonar'
-  | 'jade-temple-mist' | 'aegean-vase-sunset' | 'nordic-fjord-runes';
+  | 'jade-temple-mist' | 'aegean-vase-sunset' | 'nordic-fjord-runes'
+  | 'volcanic-caldera' | 'bamboo-mist-dojo' | 'coral-reef-sunbeams' | 'retro-arcade-carpet';
 export type ArtOutlineStyle =
   | 'none' | 'ink' | 'chalk' | 'stitch' | 'grout' | 'gold' | 'drafting'
   | 'vinyl' | 'neon';
@@ -183,6 +187,10 @@ function defaultBackdropFor(d: CompactArtDef): ArtBackdropPresetId {
   if (d.terrain2dKind === 'jade-carving') return 'jade-temple-mist';
   if (d.terrain2dKind === 'greek-terracotta') return 'aegean-vase-sunset';
   if (d.terrain2dKind === 'runestone-slate') return 'nordic-fjord-runes';
+  if (d.terrain2dKind === 'bamboo-tatami') return 'bamboo-mist-dojo';
+  if (d.terrain2dKind === 'lava-basalt') return 'volcanic-caldera';
+  if (d.terrain2dKind === 'coral-reef') return 'coral-reef-sunbeams';
+  if (d.terrain2dKind === 'stained-cathedral') return 'gothic-cathedral';
   return 'twilight-sky';
 }
 

@@ -13,7 +13,7 @@ Opt-in craft guide for golf, billiards, curling, bowling, slingshot sports, and 
 - **Wind & Slope Telegraphs**: Display **`>= 0.5s`** pre-shot wind pennants/streamlines, animated slope chevron contours, and clear hazard rims before release.
 - **Focal Scale & Depth**: Keep ball/puck and cup/pins **`>= 36–48 px`** with grounded contact shadows, `>= 3–5` depth/terrain layers (`bakeTerrainTexture2D` / `Heightfield3D`), and `bloomStrength <= 0.16` (or `0` for tabletop/illustrative styles).
 - **Par/Medal Scoring & Broadcast Scoreboard HUD**: Mount a bespoke `broadcast-scoreboard` `mountHud` showing hole/frame, strokes vs. par (`Eagle / Birdie / Par`), Gold/Silver/Bronze medal targets, wind vector, and 1-click **Instant Shot Retry**.
-- **Impact & Cup Juice**: Pair `createJuice` micro-shake, `createTrailRibbon3D` / turf dust bursts, cup-lip rim-out tension, and `ctx.audio.sfx('woodTap' | 'chime' | 'victory')`.
+- **Impact & Cup Juice**: Pair `createJuice` micro-shake, `createTrailRibbon3D` / turf dust bursts, cup-lip rim-out tension, and `audio.sfx('woodTap' | 'chime' | 'victory')`.
 
 ## Bot & Sim Contract
 - **Deterministic Sub-Steps**: Step ball roll, spin, and bounce in fixed sub-steps guarded by `normalizeSafe2D`/`normalizeSafe3D` (zero `Math.random()`) so `sim.mjs` `1×60` vs. `2×30` replay stays exact.

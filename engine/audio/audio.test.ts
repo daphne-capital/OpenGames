@@ -86,6 +86,9 @@ describe('createAudioDirector in Node', () => {
     assert.equal(MUSIC_MOOD_IDS.length, 4);
     const audio = createAudioDirector({ muted: false });
     audio.unlock();
+    audio.setFoleyProfile({ pitchScale: 0.92, lowpassHz: 3200, gainScale: 0.88 });
+    audio.setFoleyProfile(null);
+    audio.setFoleyProfile({ pitchScale: 1.15, lowpassHz: 11000, gainScale: 1.0 });
     audio.sfx('jump', { pan: -0.4, pitch: 1.05 });
     audio.sfx('cardFlip', { volume: 0.6 });
     audio.playTone?.(440, { duration: 0.2, wave: 'triangle' });
@@ -138,8 +141,12 @@ describe('createAudioDirector in Node', () => {
       'sitar-drone',
       'accordion-folk',
       'choir-pad',
+      'shakuhachi-flute',
+      'kalimba-thumb',
+      'acid-303-bass',
+      'harp-celesta',
     ];
-    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 25);
+    assert.equal(Object.keys(MUSIC_TIMBRE_VOICES).length, 29);
     for (const timbre of expectedTimbres) {
       const voice = MUSIC_TIMBRE_VOICES[timbre];
       assert.ok(voice, `Missing timbre voice for ${timbre}`);

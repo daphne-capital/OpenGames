@@ -420,7 +420,7 @@ test('expanded Axes 3-24 prompt rules resolve cleanly (settings, loops, audio, p
   assert.equal(suggestMatrixFromPrompt('energy action points economy').economyModel, 'energy-action-points');
 });
 
-test('cross-axis cohesion warnings catch all 18 incompatible combinations including Axes 17-32', () => {
+test('cross-axis cohesion warnings catch all 20 incompatible combinations including Axes 17-36', () => {
   const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });
   assert.ok(warned.warnings.some((w) => w.includes('first-person')));
 
@@ -468,11 +468,20 @@ test('cross-axis cohesion warnings catch all 18 incompatible combinations includ
     pacing: 'rhythm-locked',
     uiDensity: 'zero-chrome-diegetic',
     genre: 'sports-management-gm',
+    scoringStructure: 'cozy-unscored-sandbox',
+    failStateStyle: 'ironman-hardcore',
   });
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('punched-impact-shake')));
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('market-supply-demand')));
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('streamer-safe-no-music')));
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('zero-chrome-diegetic')));
+  assert.ok(phase3Warnings.warnings.some((w) => w.includes('cozy-unscored-sandbox')));
+
+  const flashWarning = composeGameBlueprint({
+    accessibilityPreset: 'zero-flashing-photosensitive',
+    vfxDensity: 'juicy-arcade',
+  });
+  assert.ok(flashWarning.warnings.some((w) => w.includes('zero-flashing-photosensitive')));
 });
 
 test('all 20 new art styles, 12 new genres, expanded Axes 3-28, and Axes 29-32 resolve cleanly', () => {
@@ -620,4 +629,116 @@ test('all 20 new art styles, 12 new genres, expanded Axes 3-28, and Axes 29-32 r
   assert.equal(persian32.soundMix, 'streamer-safe-no-music');
 
   assert.equal(suggestMatrixFromPrompt('seasonal prestige reset idle game').progressionCurve, 'seasonal-prestige-reset');
+});
+
+test('Phase 3 36-axis prompt rules resolve expanded Settings/Audio/HUD/Lighting/Meta and Axes 33-36 cleanly', () => {
+  const dojo36 = suggestMatrixFromPrompt(
+    'bamboo mountain dojo with shakuhachi zen, bamboo scroll strip, bamboo emerald mist, dojo belt mastery, reduced motion safe, organic nature water, procedural ik spring, and par stars 3-tier',
+  );
+  assert.equal(dojo36.setting, 'bamboo-mountain-dojo');
+  assert.equal(dojo36.audio, 'shakuhachi-zen');
+  assert.equal(dojo36.hudStyle, 'bamboo-scroll-strip');
+  assert.equal(dojo36.lightingMood, 'bamboo-emerald-mist');
+  assert.equal(dojo36.metaProgression, 'dojo-belt-mastery');
+  assert.equal(dojo36.accessibilityPreset, 'reduced-motion-safe');
+  assert.equal(dojo36.proceduralAudioFoley, 'organic-nature-water');
+  assert.equal(dojo36.animationStyle, 'procedural-ik-spring');
+  assert.equal(dojo36.scoringStructure, 'par-stars-3tier');
+
+  const arcade36 = suggestMatrixFromPrompt(
+    'neon arcade 1980s with acid 303 rave, arcade neon bezel, arcade blacklight uv, arcade cabinet trophies, zero flashing photosensitive, retro bitcrushed foley, snappy 2-frame pixel, and raw points highscore',
+  );
+  assert.equal(arcade36.setting, 'neon-arcade-1980s');
+  assert.equal(arcade36.audio, 'acid-303-rave');
+  assert.equal(arcade36.hudStyle, 'arcade-neon-bezel');
+  assert.equal(arcade36.lightingMood, 'arcade-blacklight-uv');
+  assert.equal(arcade36.metaProgression, 'arcade-cabinet-trophies');
+  assert.equal(arcade36.accessibilityPreset, 'zero-flashing-photosensitive');
+  assert.equal(arcade36.proceduralAudioFoley, 'retro-bitcrushed');
+  assert.equal(arcade36.animationStyle, 'snappy-2frame-pixel');
+  assert.equal(arcade36.scoringStructure, 'raw-points-highscore');
+
+  const coast36 = suggestMatrixFromPrompt(
+    'cozy lighthouse coast with kalimba lullaby, newspaper broadsheet, lighthouse beacon fog, lighthouse logbook, slow-mo assist, wood paper tabletop, stepped stopmotion 12fps, and cozy unscored sandbox',
+  );
+  assert.equal(coast36.setting, 'cozy-lighthouse-coast');
+  assert.equal(coast36.audio, 'kalimba-lullaby');
+  assert.equal(coast36.hudStyle, 'newspaper-broadsheet');
+  assert.equal(coast36.lightingMood, 'lighthouse-beacon-fog');
+  assert.equal(coast36.metaProgression, 'lighthouse-logbook');
+  assert.equal(coast36.accessibilityPreset, 'slow-mo-assist');
+  assert.equal(coast36.proceduralAudioFoley, 'wood-paper-tabletop');
+  assert.equal(coast36.animationStyle, 'stepped-stopmotion-12fps');
+  assert.equal(coast36.scoringStructure, 'cozy-unscored-sandbox');
+
+  const ring36 = suggestMatrixFromPrompt(
+    'orbital ring megastructure with celesta musicbox, hologram glass arc, celestial starlight, constellation star chart, audio captions visual, sci-fi laser synth, smooth 60fps, and completion percentage',
+  );
+  assert.equal(ring36.setting, 'orbital-ring-megastructure');
+  assert.equal(ring36.audio, 'celesta-musicbox');
+  assert.equal(ring36.hudStyle, 'hologram-glass-arc');
+  assert.equal(ring36.lightingMood, 'celestial-starlight');
+  assert.equal(ring36.metaProgression, 'constellation-star-chart');
+  assert.equal(ring36.accessibilityPreset, 'audio-captions-visual');
+  assert.equal(ring36.proceduralAudioFoley, 'sci-fi-laser-synth');
+  assert.equal(ring36.animationStyle, 'smooth-60fps');
+  assert.equal(ring36.scoringStructure, 'completion-percentage');
+
+  const caldera36 = suggestMatrixFromPrompt(
+    'volcanic obsidian caldera with industrial metal riff, high visibility large, metallic industrial foley, physics ragdoll pendulum, and survival time waves',
+  );
+  assert.equal(caldera36.setting, 'volcanic-obsidian-caldera');
+  assert.equal(caldera36.audio, 'industrial-metal-riff');
+  assert.equal(caldera36.accessibilityPreset, 'high-visibility-large');
+  assert.equal(caldera36.proceduralAudioFoley, 'metallic-industrial');
+  assert.equal(caldera36.animationStyle, 'physics-ragdoll-pendulum');
+  assert.equal(caldera36.scoringStructure, 'survival-time-waves');
+
+  const reef36 = suggestMatrixFromPrompt(
+    'coral reef kingdom with colorblind assisted, orchestral resonant foley, squash stretch cartoon, and speedrun timer medal',
+  );
+  assert.equal(reef36.setting, 'coral-reef-kingdom');
+  assert.equal(reef36.accessibilityPreset, 'colorblind-assisted');
+  assert.equal(reef36.proceduralAudioFoley, 'orchestral-resonant');
+  assert.equal(reef36.animationStyle, 'squash-stretch-cartoon');
+  assert.equal(reef36.scoringStructure, 'speedrun-timer-medal');
+
+  assert.equal(suggestMatrixFromPrompt('one-hand assist puzzle with arcade crisp foley, card flip slide tween, and story endings collected').accessibilityPreset, 'one-hand-assist');
+  assert.equal(suggestMatrixFromPrompt('one-hand assist puzzle with arcade crisp foley, card flip slide tween, and story endings collected').proceduralAudioFoley, 'arcade-crisp');
+  assert.equal(suggestMatrixFromPrompt('one-hand assist puzzle with arcade crisp foley, card flip slide tween, and story endings collected').animationStyle, 'card-flip-slide-tween');
+  assert.equal(suggestMatrixFromPrompt('one-hand assist puzzle with arcade crisp foley, card flip slide tween, and story endings collected').scoringStructure, 'story-endings-collected');
+  assert.equal(suggestMatrixFromPrompt('standard a11y preset with minimal fade cut and elo rank ladder').accessibilityPreset, 'standard');
+  assert.equal(suggestMatrixFromPrompt('standard a11y preset with minimal fade cut and elo rank ladder').animationStyle, 'minimal-fade-cut');
+  assert.equal(suggestMatrixFromPrompt('standard a11y preset with minimal fade cut and elo rank ladder').scoringStructure, 'elo-rank-ladder');
+});
+
+test('multilingual (ZH/JA/KO/ES), colloquial English bridges, and QA-45 lookahead fixes compose cleanly', () => {
+  const zh = suggestMatrixFromPrompt('水墨画风格的横版跳跃肉鸽，单手点击，色盲友好，无闪烁，竖屏');
+  assert.equal(zh.art, 'sumi-e-wash');
+  assert.equal(zh.genre, 'platformer-metroidvania');
+  assert.equal(zh.loop, 'roguelike-run');
+  assert.equal(zh.controlScheme, 'one-hand-tap');
+  assert.equal(zh.colorPaletteMood, 'colorblind-okabe-ito');
+  assert.equal(zh.accessibilityPreset, 'zero-flashing-photosensitive');
+  assert.equal(zh.orientation, 'portrait');
+  assert.equal(composeGameBlueprint(zh).warnings.length, 0);
+
+  const ja = suggestMatrixFromPrompt('ドット絵のローグライクカードゲーム、ターン制');
+  assert.deepEqual([ja.art, ja.genre, ja.loop, ja.play], ['pixel-16bit', 'card-deckbuilder', 'roguelike-run', 'turn-based']);
+
+  const ko = suggestMatrixFromPrompt('도트 로그라이크 카드 게임 턴제 세로 화면');
+  assert.deepEqual([ko.art, ko.genre, ko.play, ko.orientation], ['pixel-16bit', 'card-deckbuilder', 'turn-based', 'portrait']);
+
+  const es = suggestMatrixFromPrompt('juego de cartas estilo pergamino con ritmo relajante y sin perder');
+  assert.deepEqual([es.genre, es.art, es.pacing, es.failStateStyle], ['card-deckbuilder', 'hand-painted-parchment', 'zen-meditative', 'no-fail-cozy']);
+
+  const en = suggestMatrixFromPrompt('relaxing hand-brushed ink game with zero stress, big readable text, and no flashing');
+  assert.deepEqual([en.art, en.failStateStyle, en.uiDensity, en.accessibilityPreset], ['sumi-e-wash', 'no-fail-cozy', 'accessibility-large-text', 'zero-flashing-photosensitive']);
+
+  // QA-45 edge-case fixes & cross-axis art lookahead guards
+  assert.equal(suggestMatrixFromPrompt('speedrun medal scoring').scoringStructure, 'speedrun-timer-medal');
+  assert.equal(suggestMatrixFromPrompt('archery range').genre, 'archery-wind-range');
+  const foley = suggestMatrixFromPrompt('wood paper tabletop foley with retro bitcrushed foley, bamboo scroll strip, industrial metal riff, snappy pixel anim, and cartoon anim');
+  assert.equal(foley.proceduralAudioFoley, 'wood-paper-tabletop');
+  assert.equal(foley.art, undefined);
 });

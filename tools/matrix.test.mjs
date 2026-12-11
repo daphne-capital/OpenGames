@@ -1,5 +1,5 @@
 /**
- * 32-Axis Universal Matrix, light-paper detection, backdrop mapping, and 4-template E2E scaffold/determinism tests.
+ * 36-Axis Universal Matrix, light-paper detection, backdrop mapping, and 4-template E2E scaffold/determinism tests.
  * Run via: `node --test tools/matrix.test.mjs`
  */
 
@@ -9,30 +9,32 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { walkFiles } from './lib/cli.mjs';
+import { parseArgs, walkFiles } from './lib/cli.mjs';
 import { scanTsSource } from './audit.mjs';
 import { validateGameJson, validatePortalMeta } from './lib/game-schema.mjs';
 import { LIGHT_PAPER_ART_STYLES } from './lib/craft-stages.mjs';
 import {
-  ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, SETTING_IDS,
+  ART_STYLE_IDS, GENRE_IDS, PLAY_STYLE_IDS, SETTING_IDS, AUDIO_STYLE_IDS, HUD_STYLE_IDS,
   LIGHTING_MOOD_IDS, META_PROGRESSION_IDS, PACING_IDS, CONTROL_SCHEME_IDS,
   COLOR_PALETTE_MOOD_IDS, FAIL_STATE_STYLE_IDS, COMBAT_STYLE_IDS, AI_BEHAVIOR_IDS,
   VFX_DENSITY_IDS, SESSION_LENGTH_IDS, ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS,
   PHYSICS_FEEL_IDS, CAMERA_JUICE_IDS, PROGRESSION_CURVE_IDS, WORLD_SCALE_IDS,
   SOUND_MIX_IDS, UI_DENSITY_IDS,
+  ACCESSIBILITY_PRESET_IDS, PROCEDURAL_AUDIO_FOLEY_IDS, ANIMATION_STYLE_IDS, SCORING_STRUCTURE_IDS,
   MATRIX_AXIS_SPECS, pickMatrixMeta, blueprintToMatrixMeta,
-  composeGameBlueprint, buildControlsAndHowTo, buildMatrixDesignMd, formatMatrixSummary,
+  composeGameBlueprint, rollRandomMatrix, buildControlsAndHowTo, buildMatrixDesignMd, formatMatrixSummary,
 } from './lib/matrix.mjs';
 import { BACKDROP_PRESETS, resolveBackdropPreset } from './art.mjs';
 import { previewGameBlueprint, scaffoldNewGame } from './new-game.mjs';
 import { buildCatalog } from './catalog.mjs';
 import { runGameSim } from './sim.mjs';
 
-test('game-schema validates 32-axis matrix fields, --preview dry-run, and diverse corners with portal-safe copy', () => {
+test('game-schema validates 36-axis matrix fields, --preview dry-run, and diverse corners with portal-safe copy', () => {
   for (const [arr, n, name] of [
     [ART_STYLE_IDS, 100, 'ART_STYLE_IDS'], [GENRE_IDS, 100, 'GENRE_IDS'],
-    [PLAY_STYLE_IDS, 40, 'PLAY_STYLE_IDS'], [SETTING_IDS, 52, 'SETTING_IDS'],
-    [LIGHTING_MOOD_IDS, 28, 'LIGHTING_MOOD_IDS'], [META_PROGRESSION_IDS, 24, 'META_PROGRESSION_IDS'],
+    [PLAY_STYLE_IDS, 40, 'PLAY_STYLE_IDS'], [SETTING_IDS, 58, 'SETTING_IDS'],
+    [AUDIO_STYLE_IDS, 45, 'AUDIO_STYLE_IDS'], [HUD_STYLE_IDS, 36, 'HUD_STYLE_IDS'],
+    [LIGHTING_MOOD_IDS, 32, 'LIGHTING_MOOD_IDS'], [META_PROGRESSION_IDS, 28, 'META_PROGRESSION_IDS'],
     [PACING_IDS, 12, 'PACING_IDS'], [CONTROL_SCHEME_IDS, 13, 'CONTROL_SCHEME_IDS'],
     [COLOR_PALETTE_MOOD_IDS, 15, 'COLOR_PALETTE_MOOD_IDS'], [FAIL_STATE_STYLE_IDS, 12, 'FAIL_STATE_STYLE_IDS'],
     [COMBAT_STYLE_IDS, 11, 'COMBAT_STYLE_IDS'], [AI_BEHAVIOR_IDS, 11, 'AI_BEHAVIOR_IDS'],
@@ -41,7 +43,9 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     [PHYSICS_FEEL_IDS, 9, 'PHYSICS_FEEL_IDS'], [CAMERA_JUICE_IDS, 8, 'CAMERA_JUICE_IDS'],
     [PROGRESSION_CURVE_IDS, 9, 'PROGRESSION_CURVE_IDS'], [WORLD_SCALE_IDS, 8, 'WORLD_SCALE_IDS'],
     [SOUND_MIX_IDS, 8, 'SOUND_MIX_IDS'], [UI_DENSITY_IDS, 8, 'UI_DENSITY_IDS'],
-    [MATRIX_AXIS_SPECS, 32, 'MATRIX_AXIS_SPECS'],
+    [ACCESSIBILITY_PRESET_IDS, 9, 'ACCESSIBILITY_PRESET_IDS'], [PROCEDURAL_AUDIO_FOLEY_IDS, 8, 'PROCEDURAL_AUDIO_FOLEY_IDS'],
+    [ANIMATION_STYLE_IDS, 9, 'ANIMATION_STYLE_IDS'], [SCORING_STRUCTURE_IDS, 9, 'SCORING_STRUCTURE_IDS'],
+    [MATRIX_AXIS_SPECS, 36, 'MATRIX_AXIS_SPECS'],
   ]) {
     assert.equal(arr.length, n, `${name} expected ${n}`);
   }
@@ -60,7 +64,7 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
   const baseMeta = {
     id: 'matrix-check',
     title: 'Matrix Check',
-    description: 'Cross-genre verification title exercising all 32 composable matrix axes including progression curve, world scale, sound mix, and UI density.',
+    description: 'Cross-genre verification title exercising all 36 composable matrix axes including accessibility preset, foley, animation style, and scoring structure.',
     genre: 'Card Deckbuilder',
     genreId: 'card-deckbuilder',
     genreProfile: 'pointer-puzzle',
@@ -94,6 +98,10 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     worldScale: 'single-screen-board',
     soundMix: 'asmr-tactile-quiet',
     uiDensity: 'tactical-multi-panel',
+    accessibilityPreset: 'colorblind-assisted',
+    proceduralAudioFoley: 'wood-paper-tabletop',
+    animationStyle: 'card-flip-slide-tween',
+    scoringStructure: 'raw-points-highscore',
     mode: 'canvas2d',
     preset: 'custom',
     musicMood: 'tactical-ambient',
@@ -120,6 +128,8 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     ['physicsFeel', 'invalid-feel'], ['cameraJuice', 'invalid-camjuice'],
     ['progressionCurve', 'invalid-prog'], ['worldScale', 'invalid-scale'],
     ['soundMix', 'invalid-mix'], ['uiDensity', 'invalid-ui'],
+    ['accessibilityPreset', 'invalid-a11y'], ['proceduralAudioFoley', 'invalid-foley'],
+    ['animationStyle', 'invalid-anim'], ['scoringStructure', 'invalid-scoring'],
   ]) {
     assert.equal(validateGameJson({ ...baseMeta, [k]: badVal }, 'matrix-check').valid, false, `Expected invalid ${k} to fail`);
   }
@@ -133,6 +143,8 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     ['sessionLength', 'roguelike-25min'], ['economyModel', 'deck-mana-curve'], ['narrativeDelivery', 'codex-lore-entries'],
     ['physicsFeel', 'tactile-board-snap'], ['cameraJuice', 'locked-static'], ['progressionCurve', 'risk-curse-tradeoff'],
     ['worldScale', 'single-screen-board'], ['soundMix', 'asmr-tactile-quiet'], ['uiDensity', 'tactical-multi-panel'],
+    ['accessibilityPreset', 'colorblind-assisted'], ['proceduralAudioFoley', 'wood-paper-tabletop'],
+    ['animationStyle', 'card-flip-slide-tween'], ['scoringStructure', 'raw-points-highscore'],
     ['genreProfile', 'pointer-puzzle'],
   ]) {
     assert.equal(picked[k], v, `pickMatrixMeta.${k}`);
@@ -146,6 +158,8 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     narrative: 'environmental-props', feel: 'tactile-board-snap', camJuice: 'motion-safe-reduced',
     progCurve: 'flat-skill-pure', worldScale: 'single-screen-board',
     soundMix: 'asmr-tactile-quiet', uiDensity: 'accessibility-large-text',
+    a11y: 'zero-flashing-photosensitive', foley: 'wood-paper-tabletop',
+    anim: 'stepped-stopmotion-12fps', scoring: 'par-stars-3tier',
   });
   assert.equal(prev.preview, true);
   assert.equal(prev.blueprint.setting, 'underwater-abyss');
@@ -161,6 +175,8 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
     ['sessionLength', 'coffee-break-5min'], ['economyModel', 'none-pure-skill'], ['narrativeDelivery', 'environmental-props'],
     ['physicsFeel', 'tactile-board-snap'], ['cameraJuice', 'motion-safe-reduced'], ['progressionCurve', 'flat-skill-pure'],
     ['worldScale', 'single-screen-board'], ['soundMix', 'asmr-tactile-quiet'], ['uiDensity', 'accessibility-large-text'],
+    ['accessibilityPreset', 'zero-flashing-photosensitive'], ['proceduralAudioFoley', 'wood-paper-tabletop'],
+    ['animationStyle', 'stepped-stopmotion-12fps'], ['scoringStructure', 'par-stars-3tier'],
   ];
   const bpMeta = blueprintToMatrixMeta(prev.blueprint);
   for (const [k, v] of expectedPrev) {
@@ -199,6 +215,7 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
       bp.playbook, bp.art, bp.pacing, bp.failStateStyle, bp.combatStyle, bp.sessionLength,
       bp.economyModel, bp.narrativeDelivery, bp.physicsFeel, bp.cameraJuice,
       bp.progressionCurve, bp.worldScale, bp.soundMix, bp.uiDensity,
+      bp.accessibilityPreset, bp.proceduralAudioFoley, bp.animationStyle, bp.scoringStructure,
     ]) {
       assert.ok(md.includes(token), `${c.name}: DESIGN.md missing "${token}"`);
     }
@@ -218,18 +235,20 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
   }
   const summary = formatMatrixSummary();
   for (const re of [
-    /32-Axis Game Matrix/, /Art Styles \(100\)/, /Genres \(100\)/, /Play Styles \(40\)/,
-    /HUD & UI Styles \(32\)/, /Narrative Tones \(28\)/, /Lighting Moods \(28\)/, /Meta-Progressions \(24\)/,
-    /Pacing Rhythms \(12\)/, /Control Schemes \(13\)/, /Color Palette Moods \(15\)/, /Fail-State Styles \(12\)/,
-    /Combat Styles \(11\)/, /AI Behaviors \(11\)/, /VFX Densities \(8\)/, /Session Lengths \(8\)/,
-    /Economy Models \(10\)/, /Narrative Deliveries \(9\)/, /Physics Feels \(9\)/, /Camera Juices \(8\)/,
-    /Progression Curves \(9\)/, /World Scales \(8\)/, /Sound Mixes \(8\)/, /UI Densities \(8\)/,
+    /36-Axis Game Matrix/, /Art Styles \(100\)/, /Genres \(100\)/, /Play Styles \(40\)/,
+    /Settings \(58\)/, /Audio Soundscapes \(45\)/, /HUD & UI Styles \(36\)/, /Narrative Tones \(28\)/,
+    /Lighting Moods \(32\)/, /Meta-Progressions \(28\)/, /Pacing Rhythms \(12\)/, /Control Schemes \(13\)/,
+    /Color Palette Moods \(15\)/, /Fail-State Styles \(12\)/, /Combat Styles \(11\)/, /AI Behaviors \(11\)/,
+    /VFX Densities \(8\)/, /Session Lengths \(8\)/, /Economy Models \(10\)/, /Narrative Deliveries \(9\)/,
+    /Physics Feels \(9\)/, /Camera Juices \(8\)/, /Progression Curves \(9\)/, /World Scales \(8\)/,
+    /Sound Mixes \(8\)/, /UI Densities \(8\)/, /Accessibility Presets \(9\)/, /Procedural Audio Foleys \(8\)/,
+    /Animation Styles \(9\)/, /Scoring Structures \(9\)/,
   ]) {
     assert.match(summary, re);
   }
 
-  // Every ArtStyleId (100) and SettingId (52) maps to a valid offline WebGL2 backdrop preset
-  assert.equal(BACKDROP_PRESETS.length, 26);
+  // Every ArtStyleId (100) and SettingId (58) maps to a valid offline WebGL2 backdrop preset
+  assert.equal(BACKDROP_PRESETS.length, 30);
   for (const art of ART_STYLE_IDS) {
     const p = resolveBackdropPreset({ art });
     assert.ok(BACKDROP_PRESETS.includes(p), `Art style "${art}" mapped to invalid backdrop "${p}"`);
@@ -247,37 +266,46 @@ test('game-schema validates 32-axis matrix fields, --preview dry-run, and divers
   assert.equal(resolveBackdropPreset({ setting: 'mayan-jungle-temple' }), 'jade-temple-mist');
   assert.equal(resolveBackdropPreset({ setting: 'ancient-greece-aegean' }), 'aegean-vase-sunset');
   assert.equal(resolveBackdropPreset({ setting: 'nordic-fjord-longhouse' }), 'nordic-fjord-runes');
+  assert.equal(resolveBackdropPreset({ setting: 'bamboo-mountain-dojo' }), 'bamboo-mist-dojo');
+  assert.equal(resolveBackdropPreset({ setting: 'coral-reef-kingdom' }), 'coral-reef-sunbeams');
+  assert.equal(resolveBackdropPreset({ setting: 'neon-arcade-1980s' }), 'retro-arcade-carpet');
+  assert.equal(resolveBackdropPreset({ setting: 'volcanic-obsidian-caldera' }), 'volcanic-caldera');
   assert.equal(resolveBackdropPreset({ preset: 'deep-nebula', art: 'cozy-pastel' }), 'deep-nebula');
 });
 
-test('E2E 32-axis scaffold across all 4 starter templates passes TS audit, headless sim determinism, and catalog preservation', async () => {
+test('E2E 36-axis scaffold across all 4 starter templates passes TS audit, headless sim determinism, and catalog preservation', async () => {
   const tmpGames = fs.mkdtempSync(path.join(os.tmpdir(), 'og-matrix-e2e-'));
   try {
     const cases = [
-      { slug: 'e2d-shmup', opts: { genreId: 'shmup-bullet-hell', art: 'synthwave-vapor', orientation: 'portrait', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'score-only', pacing: 'frantic-bullethell', controls: 'one-hand-tap', palette: 'colorblind-okabe-ito', failState: 'lives-arcade', combat: 'dodge-graze-survival', ai: 'pattern-choreographed', vfx: 'juicy-arcade', session: 'arcade-10min', economy: 'score-multiplier-chain', narrative: 'none-pure-arcade', feel: 'snappy-instant', camJuice: 'punched-impact-shake', progCurve: 'diminishing-mastery', worldScale: 'scrolling-corridor', soundMix: 'punchy-sfx-forward', uiDensity: 'mobile-thumb-large' }, expectMode: '2d', checkCart: /progressionCurve:\s*'diminishing-mastery'/ },
-      { slug: 'e3d-fps', opts: { genreId: 'fps-tps-shooter', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'meta-currency-shop', pacing: 'slow-burn-tension', controls: 'universal-hybrid', palette: 'cool-nordic-triad', failState: 'checkpoint-retry', combat: 'projectile-ranged', ai: 'tactical-flanking', vfx: 'cinematic-atmospheric', session: 'campaign-episodic', economy: 'ammo-scarcity-survival', narrative: 'radio-codec-comms', feel: 'weighty-momentum', camJuice: 'dynamic-lookahead', progCurve: 'linear-steady', worldScale: 'multi-room-dungeon', soundMix: 'atmospheric-reverb-bed', uiDensity: 'tactical-multi-panel' }, expectMode: '3d', checkCart: /pointerLock:\s*true/ },
-      { slug: 'ec2d-deck', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'melancholic-poetic', lighting: 'candlelit-warm', metaProg: 'unlock-codex', pacing: 'contemplative-turn', controls: 'pointer-drag-drop', palette: 'sepia-archival', failState: 'permadeath-run', combat: 'card-synergy-combo', ai: 'card-heuristic-bot', vfx: 'crisp-tactile', session: 'roguelike-25min', economy: 'deck-mana-curve', narrative: 'codex-lore-entries', feel: 'tactile-board-snap', camJuice: 'locked-static', progCurve: 'risk-curse-tradeoff', worldScale: 'single-screen-board', soundMix: 'asmr-tactile-quiet', uiDensity: 'accessibility-large-text' }, expectMode: 'canvas2d', checkCart: /uiDensity:\s*'accessibility-large-text'/ },
-      { slug: 'eblk-art', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery', pacing: 'zen-meditative', controls: 'mouse-only-tactical', palette: 'style-native', failState: 'no-fail-cozy', combat: 'non-violent-puzzle', ai: 'passive-ambient-wildlife', vfx: 'minimal-clean', session: 'endless-chill', economy: 'none-pure-skill', narrative: 'environmental-props', feel: 'grid-step-crisp', camJuice: 'motion-safe-reduced', progCurve: 'flat-skill-pure', worldScale: 'single-screen-board', soundMix: 'streamer-safe-no-music', uiDensity: 'minimal-corner-chips' }, expectMode: 'canvas2d', checkCart: /soundMix:\s*'streamer-safe-no-music'/ },
+      { slug: 'e2d-shmup', opts: { genreId: 'shmup-bullet-hell', art: 'synthwave-vapor', orientation: 'portrait', hudStyle: 'arcade-marquee', tone: 'arcade-kinetic', lighting: 'neon-night', metaProg: 'score-only', pacing: 'frantic-bullethell', controls: 'one-hand-tap', palette: 'colorblind-okabe-ito', failState: 'lives-arcade', combat: 'dodge-graze-survival', ai: 'pattern-choreographed', vfx: 'juicy-arcade', session: 'arcade-10min', economy: 'score-multiplier-chain', narrative: 'none-pure-arcade', feel: 'snappy-instant', camJuice: 'punched-impact-shake', progCurve: 'diminishing-mastery', worldScale: 'scrolling-corridor', soundMix: 'punchy-sfx-forward', uiDensity: 'mobile-thumb-large', a11y: 'one-hand-assist', foley: 'sci-fi-laser-synth', anim: 'snappy-2frame-pixel', scoring: 'raw-points-highscore' }, expectMode: '2d', checkCart: /scoringStructure:\s*'raw-points-highscore'/ },
+      { slug: 'e3d-fps', opts: { genreId: 'fps-tps-shooter', art: 'dark-gothic', hudStyle: 'cockpit-mfd', tone: 'tense-suspense', lighting: 'moonlit-silver', metaProg: 'meta-currency-shop', pacing: 'slow-burn-tension', controls: 'universal-hybrid', palette: 'cool-nordic-triad', failState: 'checkpoint-retry', combat: 'projectile-ranged', ai: 'tactical-flanking', vfx: 'cinematic-atmospheric', session: 'campaign-episodic', economy: 'ammo-scarcity-survival', narrative: 'radio-codec-comms', feel: 'weighty-momentum', camJuice: 'dynamic-lookahead', progCurve: 'linear-steady', worldScale: 'multi-room-dungeon', soundMix: 'atmospheric-reverb-bed', uiDensity: 'tactical-multi-panel', a11y: 'audio-captions-visual', foley: 'orchestral-resonant', anim: 'procedural-ik-spring', scoring: 'completion-percentage' }, expectMode: '3d', checkCart: /pointerLock:\s*true/ },
+      { slug: 'ec2d-deck', opts: { genreId: 'card-deckbuilder', art: 'hand-painted-parchment', hudStyle: 'parchment-ribbon', tone: 'melancholic-poetic', lighting: 'candlelit-warm', metaProg: 'unlock-codex', pacing: 'contemplative-turn', controls: 'pointer-drag-drop', palette: 'sepia-archival', failState: 'permadeath-run', combat: 'card-synergy-combo', ai: 'card-heuristic-bot', vfx: 'crisp-tactile', session: 'roguelike-25min', economy: 'deck-mana-curve', narrative: 'codex-lore-entries', feel: 'tactile-board-snap', camJuice: 'locked-static', progCurve: 'risk-curse-tradeoff', worldScale: 'single-screen-board', soundMix: 'asmr-tactile-quiet', uiDensity: 'accessibility-large-text', a11y: 'high-visibility-large', foley: 'wood-paper-tabletop', anim: 'card-flip-slide-tween', scoring: 'par-stars-3tier' }, expectMode: 'canvas2d', checkCart: /proceduralAudioFoley:\s*'wood-paper-tabletop'/ },
+      { slug: 'eblk-art', opts: { archetype: 'blank', art: 'blueprint-schematic', hudStyle: 'minimal-floating', tone: 'cerebral-clinical', lighting: 'studio-flat', metaProg: 'star-rating-mastery', pacing: 'zen-meditative', controls: 'mouse-only-tactical', palette: 'style-native', failState: 'no-fail-cozy', combat: 'non-violent-puzzle', ai: 'passive-ambient-wildlife', vfx: 'minimal-clean', session: 'endless-chill', economy: 'none-pure-skill', narrative: 'environmental-props', feel: 'grid-step-crisp', camJuice: 'motion-safe-reduced', progCurve: 'flat-skill-pure', worldScale: 'single-screen-board', soundMix: 'streamer-safe-no-music', uiDensity: 'minimal-corner-chips', a11y: 'zero-flashing-photosensitive', foley: 'organic-nature-water', anim: 'minimal-fade-cut', scoring: 'cozy-unscored-sandbox' }, expectMode: 'canvas2d', checkCart: /accessibilityPreset:\s*'zero-flashing-photosensitive'/ },
     ];
     for (const c of cases) {
       const res = scaffoldNewGame({ slug: c.slug, ...c.opts, gamesDir: tmpGames, writeCatalog: false });
       assert.equal(res.mode, c.expectMode);
+      const diskMeta = JSON.parse(fs.readFileSync(path.join(tmpGames, c.slug, 'game.json'), 'utf8'));
+      assert.equal(validateGameJson(diskMeta, c.slug).valid, true, `${c.slug}: disk game.json invalid`);
+      const pickedDisk = pickMatrixMeta(diskMeta);
       for (const [resK, optK] of [
         ['lightingMood', 'lighting'], ['metaProgression', 'metaProg'], ['pacing', 'pacing'],
         ['controlScheme', 'controls'], ['colorPaletteMood', 'palette'], ['failStateStyle', 'failState'],
         ['combatStyle', 'combat'], ['aiBehavior', 'ai'], ['vfxDensity', 'vfx'], ['sessionLength', 'session'],
         ['economyModel', 'economy'], ['narrativeDelivery', 'narrative'], ['physicsFeel', 'feel'],
         ['cameraJuice', 'camJuice'], ['progressionCurve', 'progCurve'], ['worldScale', 'worldScale'],
-        ['soundMix', 'soundMix'], ['uiDensity', 'uiDensity'],
+        ['soundMix', 'soundMix'], ['uiDensity', 'uiDensity'], ['accessibilityPreset', 'a11y'],
+        ['proceduralAudioFoley', 'foley'], ['animationStyle', 'anim'], ['scoringStructure', 'scoring'],
       ]) {
         assert.equal(res[resK], c.opts[optK], `${c.slug}.${resK}`);
+        assert.equal(pickedDisk[resK], c.opts[optK], `${c.slug}.pickMatrixMeta.${resK}`);
       }
       const gameDir = path.join(tmpGames, c.slug);
       const cartSrc = fs.readFileSync(path.join(gameDir, 'src', 'cartridge.ts'), 'utf8');
       assert.match(cartSrc, c.checkCart, `${c.slug}: cartridge.ts missing expected patched field`);
       if (c.slug === 'ec2d-deck') assert.match(cartSrc, /Drag cards from your hand/);
       const designMd = fs.readFileSync(path.join(gameDir, 'DESIGN.md'), 'utf8');
-      assert.match(designMd, /32-Axis Composable Universal Matrix/);
+      assert.match(designMd, /36-Axis Composable Universal Matrix/);
       for (const full of walkFiles(path.join(gameDir, 'src'), (_p, name) => name.endsWith('.ts'))) {
         const rel = path.relative(gameDir, full).replace(/\\/g, '/');
         const scan = scanTsSource(fs.readFileSync(full, 'utf8'), rel);
@@ -303,10 +331,47 @@ test('E2E 32-axis scaffold across all 4 starter templates passes TS audit, headl
       ['physicsFeel', 'weighty-momentum'], ['cameraJuice', 'dynamic-lookahead'],
       ['progressionCurve', 'linear-steady'], ['worldScale', 'multi-room-dungeon'],
       ['soundMix', 'atmospheric-reverb-bed'], ['uiDensity', 'tactical-multi-panel'],
+      ['accessibilityPreset', 'audio-captions-visual'], ['proceduralAudioFoley', 'orchestral-resonant'],
+      ['animationStyle', 'procedural-ik-spring'], ['scoringStructure', 'completion-percentage'],
     ]) {
       assert.equal(fpsEntry?.[k], v, `catalog fpsEntry.${k}`);
     }
   } finally {
     fs.rmSync(tmpGames, { recursive: true, force: true });
   }
+});
+
+test('rollRandomMatrix, zero-flashing QA45 default, and --auto CLI/scaffold preview', () => {
+  const a11yBp = composeGameBlueprint({ accessibilityPreset: 'zero-flashing-photosensitive' });
+  assert.deepEqual([a11yBp.vfxDensity, a11yBp.cameraJuice, a11yBp.warnings.length], ['reduced-accessibility', 'motion-safe-reduced', 0]);
+
+  const rollA = rollRandomMatrix({ seed: 42 });
+  assert.deepEqual(rollA, rollRandomMatrix({ seed: 42 }));
+  assert.equal(rollA.blueprint.warnings.length, 0);
+  assert.match(rollA.suggestedTitle, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  assert.match(rollA.suggestedSlug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.ok(rollA.hookSummary.length >= 60);
+  for (const k of ['genre', 'art', 'setting', 'lightingMood', 'tone', 'pacing', 'failStateStyle', 'vfxDensity', 'scoringStructure', 'animationStyle']) {
+    assert.notEqual(rollA.blueprint[k], 'custom', `auto roll ${k} should not be custom`);
+  }
+
+  const locked = rollRandomMatrix({ seed: 42, locks: { mode: '3d', art: 'sumi-e-wash' } });
+  assert.deepEqual([locked.blueprint.mode, locked.blueprint.art, locked.blueprint.warnings.length], ['3d', 'sumi-e-wash', 0]);
+
+  const parsed = parseArgs(['--auto', '--random', 'my-slug']);
+  assert.deepEqual([parsed.auto, parsed.random, parsed._], [true, true, ['my-slug']]);
+
+  const autoPrev = scaffoldNewGame({ auto: true, seed: 77, preview: true });
+  assert.deepEqual([autoPrev.preview, autoPrev.auto, autoPrev.seed, autoPrev.blueprint.warnings.length], [true, true, 77, 0]);
+  assert.match(autoPrev.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.match(autoPrev.title, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  assert.equal(Object.keys(autoPrev.blueprint.recipes).length, 35);
+
+  const tmpAuto = fs.mkdtempSync(path.join(os.tmpdir(), 'og-auto-scaffold-'));
+  try {
+    const autoRes = scaffoldNewGame({ auto: true, seed: 42, gamesDir: tmpAuto, writeCatalog: false });
+    assert.deepEqual([autoRes.slug, autoRes.title, autoRes.warnings.length], [rollA.suggestedSlug, rollA.suggestedTitle, 0]);
+    const meta = JSON.parse(fs.readFileSync(path.join(tmpAuto, autoRes.slug, 'game.json'), 'utf8'));
+    assert.equal(validateGameJson(meta, autoRes.slug).valid, true);
+  } finally { fs.rmSync(tmpAuto, { recursive: true, force: true }); }
 });

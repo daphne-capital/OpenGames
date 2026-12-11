@@ -1,5 +1,11 @@
 import { resolveArtThemeOverrides } from '../core/art-recipes.ts';
-import type { ControlSchemeId, FailStateStyleId } from '../core/runtime-recipes.ts';
+import {
+  getRuntimeAccessibilityPreset,
+  type ColorPaletteMoodId,
+  type ControlSchemeId,
+  type FailStateStyleId,
+  type UiDensityId,
+} from '../core/runtime-recipes.ts';
 import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
 import { createMenuFocus } from '../input/menu-focus.ts';
 import type { I18nController } from './i18n.ts';
@@ -157,16 +163,21 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     writePrefs(meta.id, { master: v.master, music: v.music, sfx: v.sfx, muted: v.muted, quality, reducedMotion });
   };
 
+  const a11yRecipe = meta.accessibilityPreset ? getRuntimeAccessibilityPreset(meta.accessibilityPreset) : null;
+  const effectiveColorPaletteMood: ColorPaletteMoodId | undefined =
+    meta.colorPaletteMood ?? (a11yRecipe?.preferColorblindPalette ? 'colorblind-okabe-ito' : undefined);
+  const effectiveUiDensity: UiDensityId | undefined =
+    meta.uiDensity ?? (a11yRecipe?.preferLargeUi ? 'accessibility-large-text' : undefined);
   const resolvedThemeOverrides = resolveArtThemeOverrides(meta.artStyle, meta.themeOverrides);
   const shellEl = mk('div', 'og-shell');
   injectShellTheme(opts.preset ?? meta.preset ?? 'neon-cyber', uiRoot, resolvedThemeOverrides);
   applyVisualPreset(shellEl, opts.preset ?? meta.preset ?? 'neon-cyber', resolvedThemeOverrides);
   applyHudStyleTokens(uiRoot, meta.hudStyle);
   applyHudStyleTokens(shellEl, meta.hudStyle);
-  applyColorPaletteMoodTokens(uiRoot, meta.colorPaletteMood);
-  applyColorPaletteMoodTokens(shellEl, meta.colorPaletteMood);
-  applyUiDensityTokens(uiRoot, meta.uiDensity);
-  applyUiDensityTokens(shellEl, meta.uiDensity);
+  applyColorPaletteMoodTokens(uiRoot, effectiveColorPaletteMood);
+  applyColorPaletteMoodTokens(shellEl, effectiveColorPaletteMood);
+  applyUiDensityTokens(uiRoot, effectiveUiDensity);
+  applyUiDensityTokens(shellEl, effectiveUiDensity);
   shellEl.dataset['ogTone'] = meta.tone ?? 'custom';
   if (meta.pacing) shellEl.dataset['ogPacing'] = meta.pacing;
   if (meta.controlScheme) shellEl.dataset['ogControls'] = meta.controlScheme;
@@ -182,6 +193,10 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   if (meta.progressionCurve) shellEl.dataset['ogProgCurve'] = meta.progressionCurve;
   if (meta.worldScale) shellEl.dataset['ogWorldScale'] = meta.worldScale;
   if (meta.soundMix) shellEl.dataset['ogSoundMix'] = meta.soundMix;
+  if (meta.accessibilityPreset) shellEl.dataset['ogA11y'] = meta.accessibilityPreset;
+  if (meta.proceduralAudioFoley) shellEl.dataset['ogFoley'] = meta.proceduralAudioFoley;
+  if (meta.animationStyle) shellEl.dataset['ogAnim'] = meta.animationStyle;
+  if (meta.scoringStructure) shellEl.dataset['ogScoring'] = meta.scoringStructure;
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 
@@ -415,8 +430,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
     setPreset: (p: VisualPresetId): void => {
       applyVisualPreset(uiRoot, p, resolvedThemeOverrides);
       applyVisualPreset(shellEl, p, resolvedThemeOverrides);
-      applyColorPaletteMoodTokens(uiRoot, meta.colorPaletteMood);
-      applyColorPaletteMoodTokens(shellEl, meta.colorPaletteMood);
+      applyColorPaletteMoodTokens(uiRoot, effectiveColorPaletteMood);
+      applyColorPaletteMoodTokens(shellEl, effectiveColorPaletteMood);
     },
     setHudVisible(v: boolean): void { hudVisible = v; syncVis(false); },
     openPause(): void { if (mode === 'playing') { audio.sfx('uiClick'); mode = 'paused'; syncVis(true); opts.onPause?.(); } },

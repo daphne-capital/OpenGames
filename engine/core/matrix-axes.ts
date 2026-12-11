@@ -1,9 +1,9 @@
 /**
  * Extended Orthogonal Game Matrix Axes (Axes 6-12; Axes 13-16 in `matrix-axes-ext.ts`,
- * Axes 17-24 in `matrix-axes-adv.ts`, Axes 25-32 in `matrix-axes-ops.ts`):
- * - Axis 6: Setting / World Universe (`SETTING_IDS`, 52 universes)
+ * Axes 17-24 in `matrix-axes-adv.ts`, Axes 25-36 in `matrix-axes-ops.ts`):
+ * - Axis 6: Setting / World Universe (`SETTING_IDS`, 58 universes)
  * - Axis 7: Progression / Session Loop (`LOOP_STYLE_IDS`, 35 loops)
- * - Axis 8: Audio & Soundscape Direction (`AUDIO_STYLE_IDS`, 40 soundscapes)
+ * - Axis 8: Audio & Soundscape Direction (`AUDIO_STYLE_IDS`, 45 soundscapes)
  * - Axis 9: Physics & Simulation Model (`PHYSICS_MODEL_IDS`, 37 models)
  * - Axis 10: Player Structure (`PLAYER_MODE_IDS`, 19 modes)
  * - Axis 11: Difficulty & Pacing Curve (`DIFFICULTY_CURVE_IDS`, 18 curves)
@@ -25,7 +25,9 @@ export const SETTING_IDS = [
   'suburban-1990s-nostalgia', 'alpine-mountain-peak', 'floating-sky-islands', 'biopunk-organic', 'miniature-backyard-insects', 'victorian-london-fog', 'aztec-mesoamerican', 'arabian-desert-bazaar',
   'retro-1970s-space-age', 'deep-cave-crystalline', 'volcanic-forge-citadel', 'haunted-mansion-estate', 'cozy-train-express', 'zen-kyoto-garden', 'roman-colosseum-arena', 'retro-1980s-mall',
   'subterranean-mine-shaft', 'safari-savanna-reserve', 'airspace-control-tower', 'clockwork-observatory', 'coral-lagoon-atoll', 'mayan-jungle-temple', 'ancient-greece-aegean', 'nordic-fjord-longhouse',
-  'persian-palace-courtyard', 'busy-metro-hospital', 'harbor-ferry-archipelago', 'custom',
+  'persian-palace-courtyard', 'busy-metro-hospital', 'harbor-ferry-archipelago',
+  'bamboo-mountain-dojo', 'coral-reef-kingdom', 'neon-arcade-1980s', 'volcanic-obsidian-caldera', 'orbital-ring-megastructure', 'cozy-lighthouse-coast',
+  'custom',
 ] as const;
 export type SettingId = (typeof SETTING_IDS)[number];
 
@@ -142,6 +144,12 @@ export const SETTING_RECIPES: Readonly<Record<SettingId, SettingRecipe>> = {
   'persian-palace-courtyard': { id: 'persian-palace-courtyard', label: 'Persian Palace Courtyard', defaultArtStyle: 'persian-miniature-gold', defaultAudioStyle: 'sitar-mystic-raga', propVocabulary: ['tiled-archway', 'reflecting-pool', 'cypress-tree', 'gilded-lantern'], lightingCue: 'Luminous lapis-and-gold courtyard daylight with cool fountain shade' },
   'busy-metro-hospital': { id: 'busy-metro-hospital', label: 'Busy Metro Hospital', defaultArtStyle: 'tactical-clean', defaultAudioStyle: 'minimal-foley', propVocabulary: ['triage-bay', 'vital-monitor', 'ambulance-dock', 'lab-cart'], lightingCue: 'Clean clinical ward lighting with high-contrast urgent alert beacons' },
   'harbor-ferry-archipelago': { id: 'harbor-ferry-archipelago', label: 'Harbor Ferry Archipelago', defaultArtStyle: 'cartographic-atlas', defaultAudioStyle: 'accordion-harbor-waltz', propVocabulary: ['timber-pier', 'lighthouse-buoy', 'ferry-ramp', 'tidal-channel'], lightingCue: 'Breezy coastal sunlight glinting across nautical chart channels' },
+  'bamboo-mountain-dojo': { id: 'bamboo-mountain-dojo', label: 'Bamboo Mountain Dojo', defaultArtStyle: 'sumi-e-wash', defaultAudioStyle: 'shakuhachi-zen', propVocabulary: ['tatami-mat', 'bamboo-dummy', 'shoji-door', 'stone-lantern'], lightingCue: 'Cool emerald mist drifting through high mountain bamboo eaves' },
+  'coral-reef-kingdom': { id: 'coral-reef-kingdom', label: 'Coral Reef Kingdom', defaultArtStyle: 'biolum-coral-reef', defaultAudioStyle: 'kalimba-lullaby', propVocabulary: ['coral-spire', 'pearl-gate', 'kelp-banner', 'anemone-shrine'], lightingCue: 'Sunlit turquoise caustic ribbons shimmering across coral palaces' },
+  'neon-arcade-1980s': { id: 'neon-arcade-1980s', label: '1980s Neon Arcade Hall', defaultArtStyle: 'neon-arcade-carpet', defaultAudioStyle: 'acid-303-rave', propVocabulary: ['crt-cabinet', 'token-changer', 'neon-carpet', 'prize-counter'], lightingCue: 'Ultraviolet blacklight glow and glowing marquee beams over dark carpet' },
+  'volcanic-obsidian-caldera': { id: 'volcanic-obsidian-caldera', label: 'Volcanic Obsidian Caldera', defaultArtStyle: 'obsidian-gold-lacquer', defaultAudioStyle: 'industrial-metal-riff', propVocabulary: ['basalt-pillar', 'lava-fissure', 'obsidian-bridge', 'ash-cairn'], lightingCue: 'Incandescent magma underglow rimming jagged obsidian cliffs' },
+  'orbital-ring-megastructure': { id: 'orbital-ring-megastructure', label: 'Orbital Ring Megastructure', defaultArtStyle: 'orbital-hdr', defaultAudioStyle: 'celesta-musicbox', propVocabulary: ['halo-pylon', 'docking-arm', 'starlight-dome', 'maglev-ring'], lightingCue: 'Crisp starlight and curved horizon albedo sweeping the ring habitat' },
+  'cozy-lighthouse-coast': { id: 'cozy-lighthouse-coast', label: 'Cozy Lighthouse Coast', defaultArtStyle: 'watercolor-storybook', defaultAudioStyle: 'accordion-harbor-waltz', propVocabulary: ['stone-lighthouse', 'fog-horn', 'driftwood-pier', 'tide-pool'], lightingCue: 'Warm rotating beacon beam slicing gentle coastal sea mist' },
   custom: { id: 'custom', label: 'Custom Universe', defaultArtStyle: 'custom', defaultAudioStyle: 'custom', propVocabulary: ['focal-actor', 'landmark', 'objective', 'hazard'], lightingCue: 'Art-directed to match your game fiction' },
 };
 
@@ -198,6 +206,8 @@ export const AUDIO_STYLE_RECIPES: Readonly<Record<AudioStyleId, AudioStyleRecipe
   'tropical-steel-pan': makeAudio('tropical-steel-pan', 'Tropical Steel Pan Calypso'), 'dub-bass-echo': makeAudio('dub-bass-echo', 'Dub Sub-Bass & Echo'), 'mallsoft-muzak': makeAudio('mallsoft-muzak', 'Retro Mallsoft Muzak'),
   'clockwork-music-box': makeAudio('clockwork-music-box', 'Clockwork Music Box'), 'marimba-jungle-pulse': makeAudio('marimba-jungle-pulse', 'Marimba Jungle Pulse'), 'sitar-mystic-raga': makeAudio('sitar-mystic-raga', 'Sitar Mystic Raga'),
   'accordion-harbor-waltz': makeAudio('accordion-harbor-waltz', 'Accordion Harbor Waltz'), 'ethereal-choir-hymn': makeAudio('ethereal-choir-hymn', 'Ethereal Choir Hymn'), 'turntable-breakbeat': makeAudio('turntable-breakbeat', 'Turntable Breakbeat'),
+  'shakuhachi-zen': makeAudio('shakuhachi-zen', 'Shakuhachi Bamboo Zen'), 'kalimba-lullaby': makeAudio('kalimba-lullaby', 'Kalimba Thumb Lullaby'), 'acid-303-rave': makeAudio('acid-303-rave', 'Acid 303 Bass Rave'),
+  'celesta-musicbox': makeAudio('celesta-musicbox', 'Celesta Harp Musicbox'), 'industrial-metal-riff': makeAudio('industrial-metal-riff', 'Industrial Metal Riff'),
   custom: makeAudio('custom', 'Custom Soundscape'),
 };
 

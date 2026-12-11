@@ -1,6 +1,6 @@
 /**
- * Lean Browser-Runtime Matrix Lookup Tables — Extended Axes 21-32 (`runtime-recipes-ext.ts`).
- * Re-exported from `runtime-recipes.ts` so both files stay strictly < 450 LOC with ZERO
+ * Lean Browser-Runtime Matrix Lookup Tables — Extended Axes 21-36 (`runtime-recipes-ext.ts`).
+ * Re-exported from `runtime-recipes.ts` so both files stay strictly < 520 LOC with ZERO
  * value imports from heavy CLI catalogs (`matrix-axes*`, `genre-catalog`, `matrix`, `matrix-prompt*`).
  */
 
@@ -82,6 +82,30 @@ export const UI_DENSITY_IDS = [
 ] as const;
 export type UiDensityId = (typeof UI_DENSITY_IDS)[number];
 
+export const ACCESSIBILITY_PRESET_IDS = [
+  'standard', 'reduced-motion-safe', 'colorblind-assisted', 'high-visibility-large', 'one-hand-assist',
+  'slow-mo-assist', 'audio-captions-visual', 'zero-flashing-photosensitive', 'custom',
+] as const;
+export type AccessibilityPresetId = (typeof ACCESSIBILITY_PRESET_IDS)[number];
+
+export const PROCEDURAL_AUDIO_FOLEY_IDS = [
+  'arcade-crisp', 'wood-paper-tabletop', 'metallic-industrial', 'organic-nature-water',
+  'retro-bitcrushed', 'orchestral-resonant', 'sci-fi-laser-synth', 'custom',
+] as const;
+export type ProceduralAudioFoleyId = (typeof PROCEDURAL_AUDIO_FOLEY_IDS)[number];
+
+export const ANIMATION_STYLE_IDS = [
+  'smooth-60fps', 'snappy-2frame-pixel', 'stepped-stopmotion-12fps', 'squash-stretch-cartoon',
+  'procedural-ik-spring', 'card-flip-slide-tween', 'physics-ragdoll-pendulum', 'minimal-fade-cut', 'custom',
+] as const;
+export type AnimationStyleId = (typeof ANIMATION_STYLE_IDS)[number];
+
+export const SCORING_STRUCTURE_IDS = [
+  'raw-points-highscore', 'par-stars-3tier', 'speedrun-timer-medal', 'survival-time-waves',
+  'completion-percentage', 'story-endings-collected', 'elo-rank-ladder', 'cozy-unscored-sandbox', 'custom',
+] as const;
+export type ScoringStructureId = (typeof SCORING_STRUCTURE_IDS)[number];
+
 const COMBAT_STYLE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(COMBAT_STYLE_IDS);
 const AI_BEHAVIOR_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(AI_BEHAVIOR_IDS);
 const VFX_DENSITY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(VFX_DENSITY_IDS);
@@ -94,6 +118,10 @@ const PROGRESSION_CURVE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(PROGRES
 const WORLD_SCALE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(WORLD_SCALE_IDS);
 const SOUND_MIX_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(SOUND_MIX_IDS);
 const UI_DENSITY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(UI_DENSITY_IDS);
+const ACCESSIBILITY_PRESET_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(ACCESSIBILITY_PRESET_IDS);
+const PROCEDURAL_AUDIO_FOLEY_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(PROCEDURAL_AUDIO_FOLEY_IDS);
+const ANIMATION_STYLE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(ANIMATION_STYLE_IDS);
+const SCORING_STRUCTURE_SET: ReadonlySet<string> = /*#__PURE__*/ new Set(SCORING_STRUCTURE_IDS);
 
 export function isCombatStyleId(v: string | undefined | null): v is CombatStyleId { return typeof v === 'string' && COMBAT_STYLE_SET.has(v); }
 export function isAiBehaviorId(v: string | undefined | null): v is AiBehaviorId { return typeof v === 'string' && AI_BEHAVIOR_SET.has(v); }
@@ -107,6 +135,10 @@ export function isProgressionCurveId(v: string | undefined | null): v is Progres
 export function isWorldScaleId(v: string | undefined | null): v is WorldScaleId { return typeof v === 'string' && WORLD_SCALE_SET.has(v); }
 export function isSoundMixId(v: string | undefined | null): v is SoundMixId { return typeof v === 'string' && SOUND_MIX_SET.has(v); }
 export function isUiDensityId(v: string | undefined | null): v is UiDensityId { return typeof v === 'string' && UI_DENSITY_SET.has(v); }
+export function isAccessibilityPresetId(v: string | undefined | null): v is AccessibilityPresetId { return typeof v === 'string' && ACCESSIBILITY_PRESET_SET.has(v); }
+export function isProceduralAudioFoleyId(v: string | undefined | null): v is ProceduralAudioFoleyId { return typeof v === 'string' && PROCEDURAL_AUDIO_FOLEY_SET.has(v); }
+export function isAnimationStyleId(v: string | undefined | null): v is AnimationStyleId { return typeof v === 'string' && ANIMATION_STYLE_SET.has(v); }
+export function isScoringStructureId(v: string | undefined | null): v is ScoringStructureId { return typeof v === 'string' && SCORING_STRUCTURE_SET.has(v); }
 
 export interface RuntimeCombatStyle {
   readonly telegraphFloorSec: number; readonly hitstopMs: number;
@@ -153,6 +185,22 @@ export interface RuntimeSoundMix {
 export interface RuntimeUiDensity {
   readonly hudScale: number; readonly fontScale: number;
   readonly minTouchPx: number; readonly compactBadges: boolean; readonly densityNote: string;
+}
+export interface RuntimeAccessibilityPreset {
+  readonly reducedMotion: boolean; readonly zeroFlashing: boolean; readonly simSpeedScale: number;
+  readonly visualCaptions: boolean; readonly preferLargeUi: boolean; readonly preferColorblindPalette: boolean;
+  readonly a11yNote: string;
+}
+export interface RuntimeProceduralAudioFoley {
+  readonly pitchScale: number; readonly lowpassHz: number; readonly gainScale: number; readonly foleyNote: string;
+}
+export interface RuntimeAnimationStyle {
+  readonly stepQuantizeFps: number; readonly squashScale: number; readonly tweenSpeedScale: number;
+  readonly usesPhysicsSwing: boolean; readonly animNote: string;
+}
+export interface RuntimeScoringStructure {
+  readonly showsNumericScore: boolean; readonly showsParStars: boolean; readonly showsMedalGrade: boolean;
+  readonly tracksTime: boolean; readonly unscoredCozy: boolean; readonly scoringNote: string;
 }
 
 export const RUNTIME_COMBAT_STYLES: Readonly<Record<CombatStyleId, RuntimeCombatStyle>> = {
@@ -298,6 +346,53 @@ export const RUNTIME_UI_DENSITIES: Readonly<Record<UiDensityId, RuntimeUiDensity
   custom: { hudScale: 1.0, fontScale: 1.0, minTouchPx: 44, compactBadges: false, densityNote: 'Custom HUD density configured in src/ui/hud.ts' },
 };
 
+export const RUNTIME_ACCESSIBILITY_PRESETS: Readonly<Record<AccessibilityPresetId, RuntimeAccessibilityPreset>> = {
+  standard: { reducedMotion: false, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Standard accessibility defaults with full runtime settings menu' },
+  'reduced-motion-safe': { reducedMotion: true, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Disables camera shake, parallax sway, and rapid zoom punches' },
+  'colorblind-assisted': { reducedMotion: false, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: true, a11yNote: 'Enforces colorblind-safe Okabe-Ito hues plus redundant shape/icon cues' },
+  'high-visibility-large': { reducedMotion: false, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: true, preferColorblindPalette: true, a11yNote: 'Oversized HUD typography, bold outlines, and high-contrast legibility' },
+  'one-hand-assist': { reducedMotion: false, zeroFlashing: false, simSpeedScale: 0.92, visualCaptions: false, preferLargeUi: true, preferColorblindPalette: false, a11yNote: 'Single-hand controls with generous input buffers and auto-aim assist' },
+  'slow-mo-assist': { reducedMotion: false, zeroFlashing: false, simSpeedScale: 0.75, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Deterministic 0.75x simulation speed assist for comfortable reaction windows' },
+  'audio-captions-visual': { reducedMotion: false, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: true, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Visual SFX captions, directional threat indicators, and beat cue rings' },
+  'zero-flashing-photosensitive': { reducedMotion: true, zeroFlashing: true, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Hard zero screen-flash clamp and calm smooth transitions for photosensitivity' },
+  custom: { reducedMotion: false, zeroFlashing: false, simSpeedScale: 1.0, visualCaptions: false, preferLargeUi: false, preferColorblindPalette: false, a11yNote: 'Custom accessibility profile documented in DESIGN.md' },
+};
+
+export const RUNTIME_PROCEDURAL_AUDIO_FOLEYS: Readonly<Record<ProceduralAudioFoleyId, RuntimeProceduralAudioFoley>> = {
+  'arcade-crisp': { pitchScale: 1.08, lowpassHz: 9200, gainScale: 1.0, foleyNote: 'Bright crisp arcade bleeps, snappy hit transients, and clean chime tails' },
+  'wood-paper-tabletop': { pitchScale: 0.92, lowpassHz: 3200, gainScale: 0.88, foleyNote: 'Warm wooden clicks, card snaps, paper rustles, and soft board knocks' },
+  'metallic-industrial': { pitchScale: 0.86, lowpassHz: 6400, gainScale: 1.06, foleyNote: 'Heavy anvil clanks, pneumatic hisses, gear ratchets, and steel impacts' },
+  'organic-nature-water': { pitchScale: 0.96, lowpassHz: 2800, gainScale: 0.86, foleyNote: 'Gentle water ripples, leaf brushes, bamboo knocks, and natural wind gusts' },
+  'retro-bitcrushed': { pitchScale: 1.12, lowpassHz: 4800, gainScale: 1.02, foleyNote: 'Stepped 8-bit/16-bit square noise bursts and classic chip crunch' },
+  'orchestral-resonant': { pitchScale: 0.95, lowpassHz: 5600, gainScale: 0.94, foleyNote: 'Resonant timpani thuds, brass swells, and warm concert-hall chimes' },
+  'sci-fi-laser-synth': { pitchScale: 1.15, lowpassHz: 11000, gainScale: 1.0, foleyNote: 'Sleek plasma zaps, resonant FM sweeps, shield hums, and telemetry pings' },
+  custom: { pitchScale: 1.0, lowpassHz: 7200, gainScale: 1.0, foleyNote: 'Custom procedural foley tuning defined per cartridge' },
+};
+
+export const RUNTIME_ANIMATION_STYLES: Readonly<Record<AnimationStyleId, RuntimeAnimationStyle>> = {
+  'smooth-60fps': { stepQuantizeFps: 0, squashScale: 1.0, tweenSpeedScale: 1.0, usesPhysicsSwing: false, animNote: 'Fluid 60 FPS continuous interpolation and smooth skeletal motion' },
+  'snappy-2frame-pixel': { stepQuantizeFps: 15, squashScale: 0.85, tweenSpeedScale: 1.2, usesPhysicsSwing: false, animNote: 'Crisp 2-frame arcade pixel snaps with instant attack-pose impact' },
+  'stepped-stopmotion-12fps': { stepQuantizeFps: 12, squashScale: 0.9, tweenSpeedScale: 0.92, usesPhysicsSwing: false, animNote: 'Tactile claymation/paper 12 FPS stepped frame quantization' },
+  'squash-stretch-cartoon': { stepQuantizeFps: 0, squashScale: 1.45, tweenSpeedScale: 1.15, usesPhysicsSwing: false, animNote: 'Exaggerated cartoon squash-and-stretch anticipation and follow-through' },
+  'procedural-ik-spring': { stepQuantizeFps: 0, squashScale: 1.1, tweenSpeedScale: 1.05, usesPhysicsSwing: true, animNote: 'Spring-damped procedural limbs, capes, and secondary IK follow-through' },
+  'card-flip-slide-tween': { stepQuantizeFps: 0, squashScale: 0.7, tweenSpeedScale: 1.25, usesPhysicsSwing: false, animNote: 'Crisp tabletop card-flip, tile-slide, and magnetic snap ease-out tweens' },
+  'physics-ragdoll-pendulum': { stepQuantizeFps: 0, squashScale: 1.0, tweenSpeedScale: 0.95, usesPhysicsSwing: true, animNote: 'Verlet pendulum, chain sway, and dynamic physical impulse reactions' },
+  'minimal-fade-cut': { stepQuantizeFps: 0, squashScale: 0.4, tweenSpeedScale: 0.85, usesPhysicsSwing: false, animNote: 'Restrained cross-fades and crisp cuts prioritizing calm clarity' },
+  custom: { stepQuantizeFps: 0, squashScale: 1.0, tweenSpeedScale: 1.0, usesPhysicsSwing: false, animNote: 'Custom animation choreography defined in renderer' },
+};
+
+export const RUNTIME_SCORING_STRUCTURES: Readonly<Record<ScoringStructureId, RuntimeScoringStructure>> = {
+  'raw-points-highscore': { showsNumericScore: true, showsParStars: false, showsMedalGrade: false, tracksTime: false, unscoredCozy: false, scoringNote: 'Classic numeric arcade score and multiplier leaderboard chase' },
+  'par-stars-3tier': { showsNumericScore: false, showsParStars: true, showsMedalGrade: false, tracksTime: false, unscoredCozy: false, scoringNote: '1-to-3 star stage ratings based on par moves, accuracy, or efficiency' },
+  'speedrun-timer-medal': { showsNumericScore: false, showsParStars: false, showsMedalGrade: true, tracksTime: true, unscoredCozy: false, scoringNote: 'Split timer with bronze/silver/gold/platinum speedrun medal grades' },
+  'survival-time-waves': { showsNumericScore: true, showsParStars: false, showsMedalGrade: false, tracksTime: true, unscoredCozy: false, scoringNote: 'Escalating wave count and survival duration paired with kill/combo tally' },
+  'completion-percentage': { showsNumericScore: false, showsParStars: false, showsMedalGrade: true, tracksTime: false, unscoredCozy: false, scoringNote: 'Map discovery, collectible registry, and 100% completion percentage' },
+  'story-endings-collected': { showsNumericScore: false, showsParStars: false, showsMedalGrade: false, tracksTime: false, unscoredCozy: false, scoringNote: 'Tracked endings, character routes, and solved narrative milestones' },
+  'elo-rank-ladder': { showsNumericScore: true, showsParStars: false, showsMedalGrade: true, tracksTime: false, unscoredCozy: false, scoringNote: 'Competitive match rating, division rank badges, and win streaks' },
+  'cozy-unscored-sandbox': { showsNumericScore: false, showsParStars: false, showsMedalGrade: false, tracksTime: false, unscoredCozy: true, scoringNote: 'Stress-free unscored sandbox rewarding creative discovery and calm flow' },
+  custom: { showsNumericScore: true, showsParStars: false, showsMedalGrade: false, tracksTime: false, unscoredCozy: false, scoringNote: 'Custom scoring structure documented in DESIGN.md' },
+};
+
 export function getRuntimeCombatStyle(id?: CombatStyleId | string | null): RuntimeCombatStyle {
   return isCombatStyleId(id) ? RUNTIME_COMBAT_STYLES[id] : RUNTIME_COMBAT_STYLES.custom;
 }
@@ -333,4 +428,16 @@ export function getRuntimeSoundMix(id?: SoundMixId | string | null): RuntimeSoun
 }
 export function getRuntimeUiDensity(id?: UiDensityId | string | null): RuntimeUiDensity {
   return isUiDensityId(id) ? RUNTIME_UI_DENSITIES[id] : RUNTIME_UI_DENSITIES.custom;
+}
+export function getRuntimeAccessibilityPreset(id?: AccessibilityPresetId | string | null): RuntimeAccessibilityPreset {
+  return isAccessibilityPresetId(id) ? RUNTIME_ACCESSIBILITY_PRESETS[id] : RUNTIME_ACCESSIBILITY_PRESETS.standard;
+}
+export function getRuntimeProceduralAudioFoley(id?: ProceduralAudioFoleyId | string | null): RuntimeProceduralAudioFoley {
+  return isProceduralAudioFoleyId(id) ? RUNTIME_PROCEDURAL_AUDIO_FOLEYS[id] : RUNTIME_PROCEDURAL_AUDIO_FOLEYS.custom;
+}
+export function getRuntimeAnimationStyle(id?: AnimationStyleId | string | null): RuntimeAnimationStyle {
+  return isAnimationStyleId(id) ? RUNTIME_ANIMATION_STYLES[id] : RUNTIME_ANIMATION_STYLES.custom;
+}
+export function getRuntimeScoringStructure(id?: ScoringStructureId | string | null): RuntimeScoringStructure {
+  return isScoringStructureId(id) ? RUNTIME_SCORING_STRUCTURES[id] : RUNTIME_SCORING_STRUCTURES.custom;
 }

@@ -3,8 +3,15 @@ import type { AudioDirectorInterface, MusicState, SfxOptions, SfxPresetId, ToneO
 import { createMusicSequencer, type MusicSequencer } from './music-sequencer.ts';
 import { synthesizeSfxBuffer } from './sfx-presets.ts';
 
+export interface FoleyProfile {
+  readonly pitchScale?: number;
+  readonly lowpassHz?: number;
+  readonly gainScale?: number;
+}
+
 export interface AudioDirector extends AudioDirectorInterface {
   readonly context: AudioContext | null;
+  setFoleyProfile(profile: FoleyProfile | null | undefined): void;
   dispose(): void;
 }
 
@@ -54,6 +61,11 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
   const lastSfxTime = new Map<string, number>();
   let activeVoices = 0;
   const MAX_VOICES = 24;
+  let foleyProfile: { pitchScale: number; lowpassHz: number | undefined; gainScale: number } = {
+    pitchScale: 1,
+    lowpassHz: undefined,
+    gainScale: 1,
+  };
 
   const syncGains = (): void => {
     if (!ctx || !masterGain || !musicGain || !sfxGain) return;
@@ -180,17 +192,31 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
     return buf;
   };
 
-  const playAudioBuffer = (audioCtx: AudioContext, buf: AudioBuffer, sfxOpts?: SfxOptions): void => {
+  const playAudioBuffer = (audioCtx: AudioContext, buf: AudioBuffer, sfxOpts?: SfxOptions, applyFoley = false): void => {
     if (!sfxGain || activeVoices >= MAX_VOICES) return;
     activeVoices += 1;
     const source = audioCtx.createBufferSource();
     source.buffer = buf;
     const jitter = 1 + (Math.random() * 2 - 1) * 0.03;
-    source.playbackRate.value = clamp((sfxOpts?.pitch ?? 1) * jitter, 0.25, 4);
+    const pitchScale = applyFoley ? foleyProfile.pitchScale : 1;
+    const gainScale = applyFoley ? foleyProfile.gainScale : 1;
+    const lowpassHz = applyFoley ? foleyProfile.lowpassHz : undefined;
+    source.playbackRate.value = clamp((sfxOpts?.pitch ?? 1) * pitchScale * jitter, 0.25, 4);
 
     const voiceGain = audioCtx.createGain();
-    voiceGain.gain.value = clamp(sfxOpts?.volume ?? 1, 0, 1.5);
-    source.connect(voiceGain);
+    voiceGain.gain.value = clamp((sfxOpts?.volume ?? 1) * gainScale, 0, 1.5);
+
+    let lpFilter: BiquadFilterNode | null = null;
+    if (lowpassHz !== undefined && lowpassHz < 16000 && typeof audioCtx.createBiquadFilter === 'function') {
+      lpFilter = audioCtx.createBiquadFilter();
+      lpFilter.type = 'lowpass';
+      lpFilter.frequency.value = lowpassHz;
+      lpFilter.Q.value = 0.707;
+      source.connect(lpFilter);
+      lpFilter.connect(voiceGain);
+    } else {
+      source.connect(voiceGain);
+    }
 
     if (sfxOpts?.pan !== undefined && typeof audioCtx.createStereoPanner === 'function') {
       const panner = audioCtx.createStereoPanner();
@@ -199,13 +225,13 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
       panner.connect(sfxGain);
       source.onended = () => {
         activeVoices = Math.max(0, activeVoices - 1);
-        source.disconnect(); voiceGain.disconnect(); panner.disconnect();
+        source.disconnect(); lpFilter?.disconnect(); voiceGain.disconnect(); panner.disconnect();
       };
     } else {
       voiceGain.connect(sfxGain);
       source.onended = () => {
         activeVoices = Math.max(0, activeVoices - 1);
-        source.disconnect(); voiceGain.disconnect();
+        source.disconnect(); lpFilter?.disconnect(); voiceGain.disconnect();
       };
     }
     source.start();
@@ -353,7 +379,27 @@ export function createAudioDirector(opts?: { readonly muted?: boolean }): AudioD
       const audioCtx = ensureContext();
       if (!audioCtx || !sfxGain) return;
       if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
-      playAudioBuffer(audioCtx, getPresetBuffer(audioCtx, preset), sfxOpts);
+      playAudioBuffer(audioCtx, getPresetBuffer(audioCtx, preset), sfxOpts, true);
+    },
+    setFoleyProfile(profile: FoleyProfile | null | undefined): void {
+      if (!profile) {
+        foleyProfile = { pitchScale: 1, lowpassHz: undefined, gainScale: 1 };
+        return;
+      }
+      foleyProfile = {
+        pitchScale:
+          profile.pitchScale !== undefined && Number.isFinite(profile.pitchScale)
+            ? clamp(profile.pitchScale, 0.25, 4)
+            : 1,
+        lowpassHz:
+          profile.lowpassHz !== undefined && Number.isFinite(profile.lowpassHz)
+            ? clamp(profile.lowpassHz, 80, 22000)
+            : undefined,
+        gainScale:
+          profile.gainScale !== undefined && Number.isFinite(profile.gainScale)
+            ? clamp(profile.gainScale, 0, 1.5)
+            : 1,
+      };
     },
     setMusic(state: MusicState): void {
       if (disposed) return;

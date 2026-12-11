@@ -44,6 +44,8 @@ export {
   type TrailRibbonOptions3D,
 } from './render3d/kit3d.ts';
 
+export * from './render3d/kit3d-ext.ts';
+
 export {
   loadNormalizedGlb,
   createHitFlashBinder,

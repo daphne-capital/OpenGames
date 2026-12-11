@@ -5,7 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import ts from 'typescript';
-import { ROOT, GAMES_DIR, listGames, resolveGame, readGameJson, parseArgs, emitResult, failResult, isMainModule } from './lib/cli.mjs';
+import {
+  ROOT, GAMES_DIR, listGames, resolveGame, readGameJson,
+  countLines, walkFiles, toRelPath, parseArgs, emitResult, failResult, isMainModule,
+} from './lib/cli.mjs';
 
 export const WARN_LINES = 750;
 export const MAX_LINES = 900;
@@ -131,27 +134,23 @@ function findForbiddenSimImports(rawSource, strippedSource) {
 export function scanTsSource(source, relPath) {
   const normPath = relPath.replace(/\\/g, '/');
   const isPureSim = /(?:^|\/)src\/(?:sim|content)\//.test(normPath);
-  const rawLines = source.split(/\r?\n/);
-  const lineCount = rawLines.length > 1 && rawLines[rawLines.length - 1] === '' ? rawLines.length - 1 : rawLines.length;
-
+  const lineCount = countLines(source);
   /** @type {{ file: string, line: number, code: string, message: string, suggestedFix: string }[]} */
   const violations = [];
   /** @type {{ file: string, line: number, code: string, message: string, suggestedFix: string }[]} */
   const warnings = [];
+  const addViolation = (line, code, message, suggestedFix) =>
+    violations.push({ file: normPath, line, code, message, suggestedFix });
 
   if (lineCount > MAX_LINES) {
-    violations.push({
-      file: normPath,
-      line: lineCount,
-      code: 'FILE_TOO_LONG',
-      message: `${normPath} is ${lineCount} lines (maximum allowed is ${MAX_LINES}).`,
-      suggestedFix: 'Split this module into focused files under src/sim/ (state.ts, entities.ts, collisions.ts, bot.ts), src/content/ (waves.ts, levels.ts), or src/render/ (scene.ts, actors.ts, fx.ts).',
-    });
+    addViolation(
+      lineCount, 'FILE_TOO_LONG',
+      `${normPath} is ${lineCount} lines (maximum allowed is ${MAX_LINES}).`,
+      'Split this module into focused files under src/sim/ (state.ts, entities.ts, collisions.ts, bot.ts), src/content/ (waves.ts, levels.ts), or src/render/ (scene.ts, actors.ts, fx.ts).',
+    );
   } else if (lineCount > WARN_LINES) {
     warnings.push({
-      file: normPath,
-      line: lineCount,
-      code: 'FILE_NEAR_LIMIT',
+      file: normPath, line: lineCount, code: 'FILE_NEAR_LIMIT',
       message: `${normPath} is ${lineCount} lines (warning threshold ${WARN_LINES}, hard cap ${MAX_LINES}).`,
       suggestedFix: `Consider extracting entity helpers, wave tables, or rendering passes before exceeding ${MAX_LINES} lines.`,
     });
@@ -160,39 +159,30 @@ export function scanTsSource(source, relPath) {
   const { stripped, comments } = stripCommentsAndStrings(source);
   for (const c of comments) {
     if (/@ts-ignore\b|@ts-nocheck\b/.test(c.text)) {
-      const subLines = c.text.split(/\r?\n/);
-      const offset = subLines.findIndex((l) => /@ts-ignore\b|@ts-nocheck\b/.test(l));
-      violations.push({
-        file: normPath,
-        line: c.line + Math.max(0, offset),
-        code: 'NO_TS_SUPPRESSION',
-        message: 'Forbidden `@ts-ignore` or `@ts-nocheck` directive.',
-        suggestedFix: 'Fix the underlying TypeScript types instead of suppressing compiler checks.',
-      });
+      const offset = c.text.split(/\r?\n/).findIndex((l) => /@ts-ignore\b|@ts-nocheck\b/.test(l));
+      addViolation(
+        c.line + Math.max(0, offset), 'NO_TS_SUPPRESSION',
+        'Forbidden `@ts-ignore` or `@ts-nocheck` directive.',
+        'Fix the underlying TypeScript types instead of suppressing compiler checks.',
+      );
     }
   }
 
   const strippedLines = stripped.split(/\r?\n/);
   const activeRules = isPureSim ? [...GLOBAL_RULES, ...PURE_SIM_RULES] : GLOBAL_RULES;
-
   for (let i = 0; i < strippedLines.length; i++) {
-    const ln = strippedLines[i];
     for (const rule of activeRules) {
-      if (rule.re.test(ln)) {
-        violations.push({ file: normPath, line: i + 1, code: rule.code, message: rule.msg, suggestedFix: rule.fix });
-      }
+      if (rule.re.test(strippedLines[i])) addViolation(i + 1, rule.code, rule.msg, rule.fix);
     }
   }
 
   if (isPureSim) {
     for (const hit of findForbiddenSimImports(source, stripped)) {
-      violations.push({
-        file: normPath,
-        line: hit.line,
-        code: 'PURE_SIM_FORBIDDEN_IMPORT',
-        message: `Forbidden value import "${hit.spec}" inside pure simulation/content module.`,
-        suggestedFix: 'Pure sim/content modules must not import runtime values from render, audio, ui, @engine/2d, or @engine/3d (use `import type` if only types are needed).',
-      });
+      addViolation(
+        hit.line, 'PURE_SIM_FORBIDDEN_IMPORT',
+        `Forbidden value import "${hit.spec}" inside pure simulation/content module.`,
+        'Pure sim/content modules must not import runtime values from render, audio, ui, @engine/2d, or @engine/3d (use `import type` if only types are needed).',
+      );
     }
   }
 
@@ -222,22 +212,19 @@ export function scanCraftStaticRules(entries, quality = 'polished') {
 
   if (renderEntries.length > 0) {
     const renderStripped = renderEntries.map((e) => e.stripped).join('\n');
-    const hasGlb = GLB_LOADER_RE.test(allStripped);
-    const hasPbr = PBR_BAKER_RE.test(allStripped);
-    const meshParts = (renderStripped.match(MESH_PART_RE) || []).length;
-    const geomParts = (renderStripped.match(GEOM_PART_RE) || []).length;
-    const hasArticulatedParts = Math.max(meshParts, geomParts) >= 12;
+    const hasRichCraft =
+      GLB_LOADER_RE.test(allStripped) ||
+      PBR_BAKER_RE.test(allStripped) ||
+      Math.max((renderStripped.match(MESH_PART_RE) || []).length, (renderStripped.match(GEOM_PART_RE) || []).length) >= 12;
 
-    if (!hasGlb && !hasPbr && !hasArticulatedParts) {
+    if (!hasRichCraft) {
       for (const entry of renderEntries) {
         const lines = entry.stripped.split(/\r?\n/);
         for (let i = 0; i < lines.length; i++) {
           const m = RAW_PRIMITIVE_3D_RE.exec(lines[i]);
           if (m) {
             violations.push({
-              file: entry.rel,
-              line: i + 1,
-              code: 'RAW_PRIMITIVE_3D_GEOMETRY',
+              file: entry.rel, line: i + 1, code: 'RAW_PRIMITIVE_3D_GEOMETRY',
               message: `Raw primitive 3D geometry (\`${m[1]}\`) in ${entry.rel} without GLB loading, PBR texture baking, or >= 12 articulated parts (quality="${q}").`,
               suggestedFix: 'Build normalized 3D models via `node tools/blender.mjs` (`og_blender_kit.py`) and load them with `loadNormalizedGlb`, or use `bakeProceduralPbrMaterial` / `loadTexture3D` or >= 12 articulated parts.',
             });
@@ -250,9 +237,7 @@ export function scanCraftStaticRules(entries, quality = 'polished') {
   if (!/\bmountHud\b/.test(allStripped)) {
     const targetFile = entries.find((e) => e.rel === 'src/cartridge.ts')?.rel || entries[0].rel;
     violations.push({
-      file: targetFile,
-      line: 1,
-      code: 'MISSING_BESPOKE_HUD',
+      file: targetFile, line: 1, code: 'MISSING_BESPOKE_HUD',
       message: `Missing bespoke HUD (\`mountHud\`) in src/ for ${q} game; relying on the generic fallback chip bar is prohibited.`,
       suggestedFix: 'Implement `mountHud(ctx)` on your GameCartridge (e.g. `src/ui/hud.ts` wired into `src/cartridge.ts`) to mount a bespoke themed HUD.',
     });
@@ -261,33 +246,19 @@ export function scanCraftStaticRules(entries, quality = 'polished') {
   return violations;
 }
 
-function walkTsFiles(dir, acc = []) {
-  if (!fs.existsSync(dir)) return acc;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkTsFiles(full, acc);
-    else if (entry.isFile() && /\.ts$/.test(entry.name) && !/\.d\.ts$/.test(entry.name)) acc.push(full);
-  }
-  return acc;
-}
-
 /** Run `tsc --noEmit` on a tsconfig file via the workspace TypeScript binary. */
 export function runTscNoEmit(tsconfigPath) {
   const tscBin = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
   if (!fs.existsSync(tsconfigPath)) {
-    return { ok: false, errors: [`Missing tsconfig: ${path.relative(ROOT, tsconfigPath)}`] };
+    return { ok: false, errors: [`Missing tsconfig: ${toRelPath(tsconfigPath)}`] };
   }
   try {
     execFileSync(process.execPath, [tscBin, '--noEmit', '--pretty', 'false', '-p', tsconfigPath], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     return { ok: true, errors: [] };
   } catch (err) {
-    const out = `${err?.stdout || ''}\n${err?.stderr || ''}`.trim();
-    const lines = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const lines = `${err?.stdout || ''}\n${err?.stderr || ''}`.trim().split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     return { ok: false, errors: lines.length > 0 ? lines : [String(err?.message ?? err)] };
   }
 }
@@ -297,7 +268,7 @@ export function auditGame(slug, gamesDir = GAMES_DIR, opts = {}) {
   const dir = path.join(gamesDir, canonical);
   const meta = readGameJson(canonical, gamesDir);
   const quality = String(opts.quality || meta?.quality || 'polished').toLowerCase();
-  const files = walkTsFiles(path.join(dir, 'src'));
+  const files = walkFiles(path.join(dir, 'src'), (_full, name) => /\.ts$/.test(name) && !/\.d\.ts$/.test(name));
   const violations = [];
   const warnings = [];
   const strippedEntries = [];
@@ -313,26 +284,15 @@ export function auditGame(slug, gamesDir = GAMES_DIR, opts = {}) {
   violations.push(...scanCraftStaticRules(strippedEntries, quality));
 
   if (!opts.skipTsc) {
-    const tsc = runTscNoEmit(path.join(dir, 'tsconfig.json'));
-    for (const e of tsc.errors) {
+    for (const message of runTscNoEmit(path.join(dir, 'tsconfig.json')).errors) {
       violations.push({
-        file: 'tsconfig.json',
-        line: 1,
-        code: 'TSC_TYPE_ERROR',
-        message: e,
+        file: 'tsconfig.json', line: 1, code: 'TSC_TYPE_ERROR', message,
         suggestedFix: 'Resolve all TypeScript compiler errors reported by `tsc --noEmit`.',
       });
     }
   }
 
-  return {
-    ok: violations.length === 0,
-    slug: canonical,
-    quality,
-    filesScanned: files.length,
-    violations,
-    warnings,
-  };
+  return { ok: violations.length === 0, slug: canonical, quality, filesScanned: files.length, violations, warnings };
 }
 
 function main() {
@@ -366,6 +326,4 @@ function main() {
   }
 }
 
-if (isMainModule(import.meta.url)) {
-  main();
-}
+if (isMainModule(import.meta.url)) main();

@@ -50,6 +50,10 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'medical-triage-chart': { radius: '6px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 4px 16px rgba(14, 116, 144, 0.28)', blur: 'blur(8px)' },
   'dj-mixer-deck': { radius: '4px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 0 18px var(--og-glow, rgba(244, 114, 182, 0.42))', blur: 'blur(8px)' },
   'carved-stone-tablet': { radius: '3px', borderWidth: '3px', borderStyle: 'groove', shadow: '0 6px 18px rgba(16, 20, 18, 0.56)', blur: 'none' },
+  'bamboo-scroll-strip': { radius: '6px', borderWidth: '2px', borderStyle: 'double', shadow: '0 6px 16px rgba(24, 38, 22, 0.34)', blur: 'none' },
+  'hologram-glass-arc': { radius: '18px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 18px var(--og-glow, rgba(56, 232, 255, 0.38))', blur: 'blur(14px)' },
+  'newspaper-broadsheet': { radius: '1px', borderWidth: '2px', borderStyle: 'double', shadow: '3px 3px 0 rgba(22, 18, 14, 0.42)', blur: 'none' },
+  'arcade-neon-bezel': { radius: '8px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 0 20px var(--og-glow, rgba(192, 132, 252, 0.48))', blur: 'blur(8px)' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 

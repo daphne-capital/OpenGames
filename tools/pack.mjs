@@ -13,14 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {
-  ROOT,
-  GAMES_DIR,
-  resolveGame,
-  readGameJson,
-  parseArgs,
-  emitResult,
-  failResult,
-  isMainModule,
+  ROOT, GAMES_DIR, resolveGame, readGameJson, codedError, toRelPath, walkFiles,
+  parseArgs, emitResult, failResult, isMainModule,
 } from './lib/cli.mjs';
 import { validatePortalMeta } from './lib/game-schema.mjs';
 import { buildGame } from './build.mjs';
@@ -103,26 +97,15 @@ export function writeZipArchive(entries, outZipPath) {
 
 function verifyNoSourceLeakage(targetDir) {
   const leaks = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(full); continue; }
-      if (/\.(?:ts|tsx|mts|cts|map)$/i.test(e.name)) {
-        leaks.push(`Forbidden source/sourcemap file in package: ${e.name}`);
-      } else if (/\.(?:html|js|mjs|css)$/i.test(e.name)) {
-        const txt = fs.readFileSync(full, 'utf8');
-        if (/\/\/[#@]\s*sourceMappingURL=/i.test(txt)) {
-          leaks.push(`Source map directive leaked inside ${e.name}`);
-        }
-      }
+  for (const full of walkFiles(targetDir)) {
+    const name = path.basename(full);
+    if (/\.(?:ts|tsx|mts|cts|map)$/i.test(name)) {
+      leaks.push(`Forbidden source/sourcemap file in package: ${name}`);
+    } else if (/\.(?:html|js|mjs|css)$/i.test(name) && /\/\/[#@]\s*sourceMappingURL=/i.test(fs.readFileSync(full, 'utf8'))) {
+      leaks.push(`Source map directive leaked inside ${name}`);
     }
-  };
-  walk(targetDir);
-  if (leaks.length > 0) {
-    const err = new Error(leaks.join('; '));
-    err.code = 'SOURCE_LEAKAGE_DETECTED';
-    throw err;
   }
+  if (leaks.length > 0) throw codedError('SOURCE_LEAKAGE_DETECTED', leaks.join('; '));
 }
 
 function buildPwaAssets(meta, html) {
@@ -161,30 +144,23 @@ export async function packGame(slug, opts = {}) {
   const canonical = resolveGame(slug, gamesDir);
   const gameDir = path.join(gamesDir, canonical);
   const meta = readGameJson(canonical, gamesDir);
-  if (!meta) {
-    const err = new Error(`Missing games/${canonical}/game.json`);
-    err.code = 'MISSING_GAME_JSON';
-    throw err;
-  }
+  if (!meta) throw codedError('MISSING_GAME_JSON', `Missing games/${canonical}/game.json`);
 
   const quality = String(meta.quality || 'polished').toLowerCase();
   const allowPrototype = Boolean(opts.allowPrototype || opts['allow-prototype']);
   if (quality === 'prototype' && !allowPrototype) {
-    const err = new Error(
+    throw codedError(
+      'PROTOTYPE_RELEASE_BLOCKED',
       `Release packaging blocked for "${canonical}": game.json has "quality": "prototype". Upgrade to "polished" or "flagship", or pass --allow-prototype explicitly.`,
+      'Set "quality": "polished" (or "flagship") in game.json and pass `node tools/check.mjs`, or pass `--allow-prototype` for internal test builds.',
     );
-    err.code = 'PROTOTYPE_RELEASE_BLOCKED';
-    err.suggestedFix = 'Set "quality": "polished" (or "flagship") in game.json and pass `node tools/check.mjs`, or pass `--allow-prototype` for internal test builds.';
-    throw err;
   }
 
   const reqTarget = String(opts.target || 'all').toLowerCase();
   const targets = reqTarget === 'all' ? [...PACK_TARGETS] : reqTarget.split(',').map((s) => s.trim()).filter(Boolean);
   for (const t of targets) {
     if (!PACK_TARGETS.includes(t)) {
-      const err = new Error(`Unknown pack target "${t}". Allowed: all, ${PACK_TARGETS.join(', ')}`);
-      err.code = 'INVALID_PACK_TARGET';
-      throw err;
+      throw codedError('INVALID_PACK_TARGET', `Unknown pack target "${t}". Allowed: all, ${PACK_TARGETS.join(', ')}`);
     }
   }
 
@@ -200,90 +176,79 @@ export async function packGame(slug, opts = {}) {
   const singleCustomDir = customOut && targets.length === 1;
   const packages = [];
 
+  const emitTargetFiles = (outDir, entries, zipFile = '') => {
+    for (const e of entries) fs.writeFileSync(path.join(outDir, e.name), e.data);
+    if (zipFile) {
+      writeZipArchive(
+        entries.map((e) => ({ name: e.name, data: Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data, 'utf8') })),
+        path.join(outDir, zipFile),
+      );
+    }
+  };
+
   for (const target of targets) {
     const outDir = singleCustomDir
       ? customOut
       : path.join(customOut ?? path.join(ROOT, 'packages-out', canonical), target);
-    if (fs.existsSync(outDir)) {
-      fs.rmSync(outDir, { recursive: true, force: true });
-    }
+    if (fs.existsSync(outDir)) fs.rmSync(outDir, { recursive: true, force: true });
     fs.mkdirSync(outDir, { recursive: true });
 
     if (target === 'single') {
-      fs.writeFileSync(path.join(outDir, 'index.html'), distHtml, 'utf8');
+      emitTargetFiles(outDir, [{ name: 'index.html', data: distHtml }]);
     } else if (target === 'itch') {
-      fs.writeFileSync(path.join(outDir, 'index.html'), distHtml, 'utf8');
-      const zipEntries = [{ name: 'index.html', data: Buffer.from(distHtml, 'utf8') }];
-      if (thumbBuf) {
-        fs.writeFileSync(path.join(outDir, 'thumb.jpg'), thumbBuf);
-        zipEntries.push({ name: 'thumb.jpg', data: thumbBuf });
-      }
-      writeZipArchive(zipEntries, path.join(outDir, `${canonical}-itch.zip`));
+      emitTargetFiles(
+        outDir,
+        [{ name: 'index.html', data: distHtml }, ...(thumbBuf ? [{ name: 'thumb.jpg', data: thumbBuf }] : [])],
+        `${canonical}-itch.zip`,
+      );
     } else if (target === 'pages') {
-      fs.writeFileSync(path.join(outDir, 'index.html'), distHtml, 'utf8');
-      fs.writeFileSync(path.join(outDir, '404.html'), distHtml, 'utf8');
-      fs.writeFileSync(path.join(outDir, '.nojekyll'), '', 'utf8');
-      if (thumbBuf) fs.writeFileSync(path.join(outDir, 'thumb.jpg'), thumbBuf);
+      emitTargetFiles(outDir, [
+        { name: 'index.html', data: distHtml },
+        { name: '404.html', data: distHtml },
+        { name: '.nojekyll', data: '' },
+        ...(thumbBuf ? [{ name: 'thumb.jpg', data: thumbBuf }] : []),
+      ]);
     } else if (target === 'pwa') {
       const pwa = buildPwaAssets(meta, distHtml);
-      const manifestStr = `${JSON.stringify(pwa.manifest, null, 2)}\n`;
-      fs.writeFileSync(path.join(outDir, 'index.html'), pwa.pwaHtml, 'utf8');
-      fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), manifestStr, 'utf8');
-      fs.writeFileSync(path.join(outDir, 'sw.js'), pwa.swJs, 'utf8');
-      fs.writeFileSync(path.join(outDir, 'icon.svg'), pwa.iconSvg, 'utf8');
-      writeZipArchive(
+      emitTargetFiles(
+        outDir,
         [
-          { name: 'index.html', data: Buffer.from(pwa.pwaHtml, 'utf8') },
-          { name: 'manifest.webmanifest', data: Buffer.from(manifestStr, 'utf8') },
-          { name: 'sw.js', data: Buffer.from(pwa.swJs, 'utf8') },
-          { name: 'icon.svg', data: Buffer.from(pwa.iconSvg, 'utf8') },
+          { name: 'index.html', data: pwa.pwaHtml },
+          { name: 'manifest.webmanifest', data: `${JSON.stringify(pwa.manifest, null, 2)}\n` },
+          { name: 'sw.js', data: pwa.swJs },
+          { name: 'icon.svg', data: pwa.iconSvg },
         ],
-        path.join(outDir, `${canonical}-pwa.zip`),
+        `${canonical}-pwa.zip`,
       );
     } else if (target === 'portal') {
       const portalMeta = {
-        id: meta.id,
-        title: meta.title,
-        ...(meta.subtitle ? { subtitle: meta.subtitle } : {}),
-        genre: meta.genre,
-        mode: meta.mode,
-        description: meta.description,
-        howToPlay: meta.howToPlay,
-        controls: meta.controls,
-        inputs: meta.inputs,
-        languages: meta.languages,
-        entry: 'index.html',
-        ...(thumbBuf ? { thumbnail: 'thumb.jpg' } : {}),
+        id: meta.id, title: meta.title, ...(meta.subtitle ? { subtitle: meta.subtitle } : {}),
+        genre: meta.genre, mode: meta.mode, description: meta.description,
+        howToPlay: meta.howToPlay, controls: meta.controls, inputs: meta.inputs, languages: meta.languages,
+        entry: 'index.html', ...(thumbBuf ? { thumbnail: 'thumb.jpg' } : {}),
       };
       const portalCheck = validatePortalMeta(portalMeta);
       if (!portalCheck.valid) {
-        const err = new Error(`Portal meta.json validation failed: ${portalCheck.errors.join(' ')}`);
-        err.code = 'PORTAL_META_INVALID';
-        err.suggestedFix = 'Ensure game.json description is 80-500 chars (<=60 words), howToPlay has 2-5 steps (20-200 chars), and zero URLs/emails appear in text fields.';
-        throw err;
+        throw codedError(
+          'PORTAL_META_INVALID',
+          `Portal meta.json validation failed: ${portalCheck.errors.join(' ')}`,
+          'Ensure game.json description is 80-500 chars (<=60 words), howToPlay has 2-5 steps (20-200 chars), and zero URLs/emails appear in text fields.',
+        );
       }
-      const metaJsonStr = `${JSON.stringify(portalMeta, null, 2)}\n`;
-      fs.writeFileSync(path.join(outDir, 'index.html'), distHtml, 'utf8');
-      fs.writeFileSync(path.join(outDir, 'meta.json'), metaJsonStr, 'utf8');
-      const zipEntries = [
-        { name: 'index.html', data: Buffer.from(distHtml, 'utf8') },
-        { name: 'meta.json', data: Buffer.from(metaJsonStr, 'utf8') },
-      ];
-      if (thumbBuf) {
-        fs.writeFileSync(path.join(outDir, 'thumb.jpg'), thumbBuf);
-        zipEntries.push({ name: 'thumb.jpg', data: thumbBuf });
-      }
-      writeZipArchive(zipEntries, path.join(outDir, `${canonical}-portal.zip`));
+      emitTargetFiles(
+        outDir,
+        [
+          { name: 'index.html', data: distHtml },
+          { name: 'meta.json', data: `${JSON.stringify(portalMeta, null, 2)}\n` },
+          ...(thumbBuf ? [{ name: 'thumb.jpg', data: thumbBuf }] : []),
+        ],
+        `${canonical}-portal.zip`,
+      );
     }
 
     verifyNoSourceLeakage(outDir);
-    const files = fs.readdirSync(outDir);
-    const relOut = path.relative(ROOT, outDir).replace(/\\/g, '/');
-    packages.push({
-      target,
-      dir: relOut.startsWith('..') ? outDir : relOut,
-      files,
-    });
+    const relOut = toRelPath(outDir);
+    packages.push({ target, dir: relOut.startsWith('..') ? outDir : relOut, files: fs.readdirSync(outDir) });
   }
 
   return { slug: canonical, count: packages.length, packages };
@@ -294,13 +259,7 @@ async function main() {
   const isJson = Boolean(args.json);
   const slug = args._[0];
   if (!slug) {
-    failResult(
-      'MISSING_SLUG',
-      'Usage: node tools/pack.mjs <slug> [--target all|single|itch|pages|pwa|portal] [--out <custom-dir>] [--allow-prototype] [--json]',
-      'Pass a game <slug> under games/.',
-      {},
-      isJson,
-    );
+    failResult('MISSING_SLUG', 'Usage: node tools/pack.mjs <slug> [--target all|single|itch|pages|pwa|portal] [--out <custom-dir>] [--allow-prototype] [--json]', 'Pass a game <slug> under games/.', {}, isJson);
   }
   try {
     const res = await packGame(slug, {
@@ -316,6 +275,4 @@ async function main() {
   }
 }
 
-if (isMainModule(import.meta.url)) {
-  main();
-}
+if (isMainModule(import.meta.url)) main();

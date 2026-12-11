@@ -12,17 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  GAMES_DIR,
-  resolveGame,
-  readGameJson,
-  logProgress,
-  walkFiles,
-  toRelPath,
-  countLines,
-  parseArgs,
-  emitResult,
-  failResult,
-  isMainModule,
+  GAMES_DIR, resolveGame, readGameJson, logProgress, walkFiles, toRelPath, countLines,
+  parseArgs, emitResult, failResult, isMainModule,
 } from './lib/cli.mjs';
 import { pickMatrixMeta } from './lib/matrix.mjs';
 import { launchSession, openPage, sleep } from './lib/browser-harness.mjs';
@@ -31,10 +22,6 @@ import { buildGame } from './build.mjs';
 import { captureGallery } from './gallery.mjs';
 import { checkGame } from './check.mjs';
 import { runGameSim } from './sim.mjs';
-
-export const FORBIDDEN_REVIEW_WORDS = Object.freeze([
-  'TODO', 'placeholder', 'gacha', 'lootbox', 'vip', 'buy gems', 'gem shop',
-]);
 
 const FORBIDDEN_PATTERNS = [
   /\b(TODO|placeholder|gacha|lootbox|vip)\b/gi,
@@ -104,11 +91,6 @@ export function scanForbiddenWords(gameDir) {
   return hits;
 }
 
-function toRel(absPath) {
-  const rel = toRelPath(absPath);
-  return rel.startsWith('..') ? absPath : rel;
-}
-
 async function captureReviewStop(session, relDist, outPngPath, query, stepSec, stepChunks = 1, vp = { width: 1280, height: 720 }) {
   const d = await openPage(session, relDist, { width: vp.width, height: vp.height, query });
   try {
@@ -135,7 +117,7 @@ async function captureReviewStop(session, relDist, outPngPath, query, stepSec, s
     const visualMetrics = await d.page.evaluate(() => window.__GAME__?.visualMetrics?.() ?? null);
     const snapshot = await d.page.evaluate(() => window.__GAME__?.renderToText?.() ?? null);
     return {
-      file: toRel(outPngPath), stats, visualMetrics,
+      file: toRelPath(outPngPath), stats, visualMetrics,
       mode: snapshot?.mode ?? null, score: snapshot?.score ?? null,
       wave: snapshot?.wave ?? null, level: snapshot?.level ?? null,
       errors: [...d.errors],
@@ -176,11 +158,8 @@ export async function buildReviewPacket(slug, opts = {}) {
       if (!opts.quiet) logProgress(`[review] Running acceptance gate + gallery capture for "${canonical}"...`);
       gateReport = await checkGame(canonical, { gpu: opts.gpu, quiet: Boolean(opts.quiet), session });
       galleryReport = await captureGallery(canonical, { session });
-    } else {
-      if (!fs.existsSync(distFile)) await buildGame(canonical, { dev: false, split: false });
-      if (!fs.existsSync(path.join(dir, '.shots', 'gallery.png'))) {
-        try { galleryReport = await captureGallery(canonical, { session }); } catch { /* captured below */ }
-      }
+    } else if (!fs.existsSync(distFile)) {
+      await buildGame(canonical, { dev: false, split: false });
     }
 
     const vp = primaryViewportForMeta(meta);
@@ -194,7 +173,7 @@ export async function buildReviewPacket(slug, opts = {}) {
         `dev=1&auto=1&bot=1&manual=1&lang=${encodeURIComponent(safeCode)}`,
         2.0, 1, vp,
       );
-      langFiles[safeCode] = toRel(outPng);
+      langFiles[safeCode] = toRelPath(outPng);
     }
     if (!fs.existsSync(path.join(dir, '.shots', 'contact-sheet.png'))) {
       await checkSteppedPlay(session, relDist, dir);
@@ -214,7 +193,7 @@ export async function buildReviewPacket(slug, opts = {}) {
     const dst = path.join(reviewDir, name);
     if (!fs.existsSync(src)) return null;
     fs.copyFileSync(src, dst);
-    return toRel(dst);
+    return toRelPath(dst);
   };
 
   const galleryShot = copyShot('gallery.png');
@@ -259,7 +238,7 @@ export async function buildReviewPacket(slug, opts = {}) {
       ? { distSha256: galleryReport.distSha256, uniqueColors: galleryReport.stats?.uniqueColors ?? null }
       : null,
     screenshots: {
-      title: toRel(titlePng), busyPlay: toRel(busyPng),
+      title: toRelPath(titlePng), busyPlay: toRelPath(busyPng),
       langXx: langFiles.xx ?? null, languages: langFiles,
       gallery: galleryShot, contactSheet: contactShot, film3Min: film3MinShot,
     },
@@ -271,7 +250,7 @@ export async function buildReviewPacket(slug, opts = {}) {
     determinism: simSweep.determinism,
     forbiddenWords,
     runtimeErrors,
-    packetFile: toRel(packetFile),
+    packetFile: toRelPath(packetFile),
   };
 
   fs.writeFileSync(packetFile, `${JSON.stringify(packet, null, 2)}\n`, 'utf8');

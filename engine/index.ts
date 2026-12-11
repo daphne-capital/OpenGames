@@ -20,7 +20,9 @@ import {
 export * from './core/types.ts';
 export * from './core/art-recipes.ts';
 export {
+  ACCESSIBILITY_PRESET_IDS,
   AI_BEHAVIOR_IDS,
+  ANIMATION_STYLE_IDS,
   AUDIO_STYLE_IDS,
   CAMERA_JUICE_IDS,
   COLOR_PALETTE_MOOD_IDS,
@@ -34,14 +36,18 @@ export {
   NARRATIVE_DELIVERY_IDS,
   PACING_IDS,
   PHYSICS_FEEL_IDS,
+  PROCEDURAL_AUDIO_FOLEY_IDS,
   PROGRESSION_CURVE_IDS,
+  SCORING_STRUCTURE_IDS,
   SESSION_LENGTH_IDS,
   SOUND_MIX_IDS,
   TONE_IDS,
   UI_DENSITY_IDS,
   VFX_DENSITY_IDS,
   WORLD_SCALE_IDS,
+  getRuntimeAccessibilityPreset,
   getRuntimeAiBehavior,
+  getRuntimeAnimationStyle,
   getRuntimeAudioStyle,
   getRuntimeCameraJuice,
   getRuntimeColorPaletteMood,
@@ -54,14 +60,18 @@ export {
   getRuntimeNarrativeDelivery,
   getRuntimePacing,
   getRuntimePhysicsFeel,
+  getRuntimeProceduralAudioFoley,
   getRuntimeProgressionCurve,
+  getRuntimeScoringStructure,
   getRuntimeSessionLength,
   getRuntimeSoundMix,
   getRuntimeToneScale,
   getRuntimeUiDensity,
   getRuntimeVfxDensity,
   getRuntimeWorldScale,
+  isAccessibilityPresetId,
   isAiBehaviorId,
+  isAnimationStyleId,
   isAudioStyleId,
   isCameraJuiceId,
   isColorPaletteMoodId,
@@ -75,7 +85,9 @@ export {
   isNarrativeDeliveryId,
   isPacingId,
   isPhysicsFeelId,
+  isProceduralAudioFoleyId,
   isProgressionCurveId,
+  isScoringStructureId,
   isSessionLengthId,
   isSoundMixId,
   isToneId,
@@ -83,7 +95,9 @@ export {
   isVfxDensityId,
   isWorldScaleId,
   resolveTelegraphSec,
+  type AccessibilityPresetId,
   type AiBehaviorId,
+  type AnimationStyleId,
   type AudioStyleId,
   type CameraJuiceId,
   type ColorPaletteMoodId,
@@ -95,8 +109,11 @@ export {
   type NarrativeDeliveryId,
   type PacingId,
   type PhysicsFeelId,
+  type ProceduralAudioFoleyId,
   type ProgressionCurveId,
+  type RuntimeAccessibilityPreset,
   type RuntimeAiBehavior,
+  type RuntimeAnimationStyle,
   type RuntimeAudioStyle,
   type RuntimeCameraJuice,
   type RuntimeColorPaletteMood,
@@ -109,12 +126,15 @@ export {
   type RuntimeNarrativeDelivery,
   type RuntimePacing,
   type RuntimePhysicsFeel,
+  type RuntimeProceduralAudioFoley,
   type RuntimeProgressionCurve,
+  type RuntimeScoringStructure,
   type RuntimeSessionLength,
   type RuntimeSoundMix,
   type RuntimeUiDensity,
   type RuntimeVfxDensity,
   type RuntimeWorldScale,
+  type ScoringStructureId,
   type SessionLengthId,
   type SoundMixId,
   type ToneId,
@@ -199,6 +219,10 @@ export * from './core/loot-table.ts';
 export * from './core/spline.ts';
 export * from './core/spatial-fog.ts';
 export * from './core/combat-math.ts';
+export * from './core/verlet2d.ts';
+export * from './core/optics2d.ts';
+export * from './core/blueprint-graph.ts';
+export * from './core/card-synergy.ts';
 export * from './core/harness-bridge.ts';
 export * from './assets/deferred-stream.ts';
 export * from './assets/asset-loader.ts';

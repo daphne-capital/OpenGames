@@ -1,5 +1,5 @@
 /**
- * Operational & Systems Orthogonal Game Matrix Axes (Axes 25-32):
+ * Operational & Systems Orthogonal Game Matrix Axes (Axes 25-36):
  * - Axis 25: Economy & Resource Model (`ECONOMY_MODEL_IDS`, 10 models)
  * - Axis 26: Narrative & Dialogue Delivery (`NARRATIVE_DELIVERY_IDS`, 9 deliveries)
  * - Axis 27: Physics Movement & Control Feel (`PHYSICS_FEEL_IDS`, 9 feels)
@@ -8,34 +8,48 @@
  * - Axis 30: World Scale & Spatial Scope (`WORLD_SCALE_IDS`, 8 scales)
  * - Axis 31: Sound Mix & Bus Balance (`SOUND_MIX_IDS`, 8 mixes)
  * - Axis 32: UI Density & Chrome Scale (`UI_DENSITY_IDS`, 8 densities)
+ * - Axis 33: Accessibility Preset (`ACCESSIBILITY_PRESET_IDS`, 9 presets)
+ * - Axis 34: Procedural Audio Foley (`PROCEDURAL_AUDIO_FOLEY_IDS`, 8 profiles)
+ * - Axis 35: Animation & Motion Style (`ANIMATION_STYLE_IDS`, 9 styles)
+ * - Axis 36: Scoring & Victory Structure (`SCORING_STRUCTURE_IDS`, 9 structures)
  * Pure TypeScript data — zero DOM, Canvas, or Three.js dependencies.
  */
 
+import type { ArtStyleId } from './art-recipes.ts';
 import type { CameraStyleId, GenreId, PlayStyleId, ViewportOrientation } from './genre-catalog.ts';
 import type { AudioStyleId, LoopStyleId, PhysicsModelId, WorldGenId } from './matrix-axes.ts';
 import {
-  CAMERA_JUICE_IDS, ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS,
-  PROGRESSION_CURVE_IDS, RUNTIME_CAMERA_JUICES, RUNTIME_ECONOMY_MODELS,
-  RUNTIME_NARRATIVE_DELIVERIES, RUNTIME_PHYSICS_FEELS, RUNTIME_PROGRESSION_CURVES,
-  RUNTIME_SOUND_MIXES, RUNTIME_UI_DENSITIES, RUNTIME_WORLD_SCALES,
+  ACCESSIBILITY_PRESET_IDS, ANIMATION_STYLE_IDS, CAMERA_JUICE_IDS, ECONOMY_MODEL_IDS,
+  NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS, PROCEDURAL_AUDIO_FOLEY_IDS, PROGRESSION_CURVE_IDS,
+  RUNTIME_ACCESSIBILITY_PRESETS, RUNTIME_ANIMATION_STYLES, RUNTIME_CAMERA_JUICES, RUNTIME_ECONOMY_MODELS,
+  RUNTIME_NARRATIVE_DELIVERIES, RUNTIME_PHYSICS_FEELS, RUNTIME_PROCEDURAL_AUDIO_FOLEYS,
+  RUNTIME_PROGRESSION_CURVES, RUNTIME_SCORING_STRUCTURES, RUNTIME_SOUND_MIXES,
+  RUNTIME_UI_DENSITIES, RUNTIME_WORLD_SCALES, SCORING_STRUCTURE_IDS,
   SOUND_MIX_IDS, UI_DENSITY_IDS, WORLD_SCALE_IDS,
-  isCameraJuiceId, isEconomyModelId, isNarrativeDeliveryId, isPhysicsFeelId,
-  isProgressionCurveId, isSoundMixId, isUiDensityId, isWorldScaleId,
-  type CameraJuiceId, type EconomyModelId, type HudStyleId, type NarrativeDeliveryId,
-  type PacingId, type PhysicsFeelId, type ProgressionCurveId,
+  isAccessibilityPresetId, isAnimationStyleId, isCameraJuiceId, isEconomyModelId,
+  isNarrativeDeliveryId, isPhysicsFeelId, isProceduralAudioFoleyId, isProgressionCurveId,
+  isScoringStructureId, isSoundMixId, isUiDensityId, isWorldScaleId,
+  type AccessibilityPresetId, type AnimationStyleId, type CameraJuiceId, type ColorPaletteMoodId,
+  type ControlSchemeId, type EconomyModelId, type FailStateStyleId, type HudStyleId,
+  type NarrativeDeliveryId, type PacingId, type PhysicsFeelId, type ProceduralAudioFoleyId,
+  type ProgressionCurveId, type RuntimeAccessibilityPreset, type RuntimeAnimationStyle,
   type RuntimeCameraJuice, type RuntimeEconomyModel, type RuntimeNarrativeDelivery,
-  type RuntimePhysicsFeel, type RuntimeProgressionCurve, type RuntimeSoundMix,
-  type RuntimeUiDensity, type RuntimeWorldScale, type SoundMixId, type ToneId,
-  type UiDensityId, type VfxDensityId, type WorldScaleId,
+  type RuntimePhysicsFeel, type RuntimeProceduralAudioFoley, type RuntimeProgressionCurve,
+  type RuntimeScoringStructure, type RuntimeSoundMix, type RuntimeUiDensity, type RuntimeWorldScale,
+  type ScoringStructureId, type SoundMixId, type ToneId, type UiDensityId,
+  type VfxDensityId, type WorldScaleId,
 } from './runtime-recipes.ts';
 
 export {
-  CAMERA_JUICE_IDS, ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS,
-  PROGRESSION_CURVE_IDS, SOUND_MIX_IDS, UI_DENSITY_IDS, WORLD_SCALE_IDS,
-  isCameraJuiceId, isEconomyModelId, isNarrativeDeliveryId, isPhysicsFeelId,
-  isProgressionCurveId, isSoundMixId, isUiDensityId, isWorldScaleId,
-  type CameraJuiceId, type EconomyModelId, type NarrativeDeliveryId, type PhysicsFeelId,
-  type ProgressionCurveId, type SoundMixId, type UiDensityId, type WorldScaleId,
+  ACCESSIBILITY_PRESET_IDS, ANIMATION_STYLE_IDS, CAMERA_JUICE_IDS, ECONOMY_MODEL_IDS,
+  NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS, PROCEDURAL_AUDIO_FOLEY_IDS, PROGRESSION_CURVE_IDS,
+  SCORING_STRUCTURE_IDS, SOUND_MIX_IDS, UI_DENSITY_IDS, WORLD_SCALE_IDS,
+  isAccessibilityPresetId, isAnimationStyleId, isCameraJuiceId, isEconomyModelId,
+  isNarrativeDeliveryId, isPhysicsFeelId, isProceduralAudioFoleyId, isProgressionCurveId,
+  isScoringStructureId, isSoundMixId, isUiDensityId, isWorldScaleId,
+  type AccessibilityPresetId, type AnimationStyleId, type CameraJuiceId, type EconomyModelId,
+  type NarrativeDeliveryId, type PhysicsFeelId, type ProceduralAudioFoleyId, type ProgressionCurveId,
+  type ScoringStructureId, type SoundMixId, type UiDensityId, type WorldScaleId,
 };
 
 export interface EconomyModelRecipe extends RuntimeEconomyModel { readonly id: EconomyModelId; readonly label: string; }
@@ -46,6 +60,10 @@ export interface ProgressionCurveRecipe extends RuntimeProgressionCurve { readon
 export interface WorldScaleRecipe extends RuntimeWorldScale { readonly id: WorldScaleId; readonly label: string; }
 export interface SoundMixRecipe extends RuntimeSoundMix { readonly id: SoundMixId; readonly label: string; }
 export interface UiDensityRecipe extends RuntimeUiDensity { readonly id: UiDensityId; readonly label: string; }
+export interface AccessibilityPresetRecipe extends RuntimeAccessibilityPreset { readonly id: AccessibilityPresetId; readonly label: string; }
+export interface ProceduralAudioFoleyRecipe extends RuntimeProceduralAudioFoley { readonly id: ProceduralAudioFoleyId; readonly label: string; }
+export interface AnimationStyleRecipe extends RuntimeAnimationStyle { readonly id: AnimationStyleId; readonly label: string; }
+export interface ScoringStructureRecipe extends RuntimeScoringStructure { readonly id: ScoringStructureId; readonly label: string; }
 
 const makeEconomy = (id: EconomyModelId, label: string): EconomyModelRecipe => ({ id, label, ...RUNTIME_ECONOMY_MODELS[id] });
 export const ECONOMY_MODEL_RECIPES: Readonly<Record<EconomyModelId, EconomyModelRecipe>> = {
@@ -148,6 +166,57 @@ export const UI_DENSITY_RECIPES: Readonly<Record<UiDensityId, UiDensityRecipe>> 
   custom: makeUiDensity('custom', 'Custom UI Density'),
 };
 
+const makeA11y = (id: AccessibilityPresetId, label: string): AccessibilityPresetRecipe => ({ id, label, ...RUNTIME_ACCESSIBILITY_PRESETS[id] });
+export const ACCESSIBILITY_PRESET_RECIPES: Readonly<Record<AccessibilityPresetId, AccessibilityPresetRecipe>> = {
+  standard: makeA11y('standard', 'Standard Accessibility'),
+  'reduced-motion-safe': makeA11y('reduced-motion-safe', 'Reduced Motion Safe'),
+  'colorblind-assisted': makeA11y('colorblind-assisted', 'Colorblind Assisted'),
+  'high-visibility-large': makeA11y('high-visibility-large', 'High-Visibility Large UI'),
+  'one-hand-assist': makeA11y('one-hand-assist', 'One-Hand Assist'),
+  'slow-mo-assist': makeA11y('slow-mo-assist', 'Slow-Motion Speed Assist'),
+  'audio-captions-visual': makeA11y('audio-captions-visual', 'Visual Audio Captions'),
+  'zero-flashing-photosensitive': makeA11y('zero-flashing-photosensitive', 'Zero-Flashing Photosensitive'),
+  custom: makeA11y('custom', 'Custom Accessibility Preset'),
+};
+
+const makeFoley = (id: ProceduralAudioFoleyId, label: string): ProceduralAudioFoleyRecipe => ({ id, label, ...RUNTIME_PROCEDURAL_AUDIO_FOLEYS[id] });
+export const PROCEDURAL_AUDIO_FOLEY_RECIPES: Readonly<Record<ProceduralAudioFoleyId, ProceduralAudioFoleyRecipe>> = {
+  'arcade-crisp': makeFoley('arcade-crisp', 'Arcade Crisp Foley'),
+  'wood-paper-tabletop': makeFoley('wood-paper-tabletop', 'Wood & Paper Tabletop'),
+  'metallic-industrial': makeFoley('metallic-industrial', 'Metallic Industrial'),
+  'organic-nature-water': makeFoley('organic-nature-water', 'Organic Nature & Water'),
+  'retro-bitcrushed': makeFoley('retro-bitcrushed', 'Retro Bitcrushed Chip'),
+  'orchestral-resonant': makeFoley('orchestral-resonant', 'Orchestral Resonant'),
+  'sci-fi-laser-synth': makeFoley('sci-fi-laser-synth', 'Sci-Fi Laser Synth'),
+  custom: makeFoley('custom', 'Custom Procedural Foley'),
+};
+
+const makeAnim = (id: AnimationStyleId, label: string): AnimationStyleRecipe => ({ id, label, ...RUNTIME_ANIMATION_STYLES[id] });
+export const ANIMATION_STYLE_RECIPES: Readonly<Record<AnimationStyleId, AnimationStyleRecipe>> = {
+  'smooth-60fps': makeAnim('smooth-60fps', 'Smooth 60 FPS'),
+  'snappy-2frame-pixel': makeAnim('snappy-2frame-pixel', 'Snappy 2-Frame Pixel'),
+  'stepped-stopmotion-12fps': makeAnim('stepped-stopmotion-12fps', 'Stepped Stop-Motion 12 FPS'),
+  'squash-stretch-cartoon': makeAnim('squash-stretch-cartoon', 'Squash & Stretch Cartoon'),
+  'procedural-ik-spring': makeAnim('procedural-ik-spring', 'Procedural IK Spring'),
+  'card-flip-slide-tween': makeAnim('card-flip-slide-tween', 'Card Flip & Slide Tween'),
+  'physics-ragdoll-pendulum': makeAnim('physics-ragdoll-pendulum', 'Physics Ragdoll & Pendulum'),
+  'minimal-fade-cut': makeAnim('minimal-fade-cut', 'Minimal Fade & Cut'),
+  custom: makeAnim('custom', 'Custom Animation Style'),
+};
+
+const makeScoring = (id: ScoringStructureId, label: string): ScoringStructureRecipe => ({ id, label, ...RUNTIME_SCORING_STRUCTURES[id] });
+export const SCORING_STRUCTURE_RECIPES: Readonly<Record<ScoringStructureId, ScoringStructureRecipe>> = {
+  'raw-points-highscore': makeScoring('raw-points-highscore', 'Raw Points High Score'),
+  'par-stars-3tier': makeScoring('par-stars-3tier', '3-Tier Par Stars'),
+  'speedrun-timer-medal': makeScoring('speedrun-timer-medal', 'Speedrun Timer & Medals'),
+  'survival-time-waves': makeScoring('survival-time-waves', 'Survival Time & Waves'),
+  'completion-percentage': makeScoring('completion-percentage', 'Completion Percentage'),
+  'story-endings-collected': makeScoring('story-endings-collected', 'Story Endings Collected'),
+  'elo-rank-ladder': makeScoring('elo-rank-ladder', 'Elo Rank Ladder'),
+  'cozy-unscored-sandbox': makeScoring('cozy-unscored-sandbox', 'Cozy Unscored Sandbox'),
+  custom: makeScoring('custom', 'Custom Scoring Structure'),
+};
+
 export function getEconomyModelRecipe(economy?: EconomyModelId | string | null): EconomyModelRecipe {
   return isEconomyModelId(economy) ? ECONOMY_MODEL_RECIPES[economy] : ECONOMY_MODEL_RECIPES.custom;
 }
@@ -171,6 +240,18 @@ export function getSoundMixRecipe(mix?: SoundMixId | string | null): SoundMixRec
 }
 export function getUiDensityRecipe(density?: UiDensityId | string | null): UiDensityRecipe {
   return isUiDensityId(density) ? UI_DENSITY_RECIPES[density] : UI_DENSITY_RECIPES.custom;
+}
+export function getAccessibilityPresetRecipe(preset?: AccessibilityPresetId | string | null): AccessibilityPresetRecipe {
+  return isAccessibilityPresetId(preset) ? ACCESSIBILITY_PRESET_RECIPES[preset] : ACCESSIBILITY_PRESET_RECIPES.standard;
+}
+export function getProceduralAudioFoleyRecipe(foley?: ProceduralAudioFoleyId | string | null): ProceduralAudioFoleyRecipe {
+  return isProceduralAudioFoleyId(foley) ? PROCEDURAL_AUDIO_FOLEY_RECIPES[foley] : PROCEDURAL_AUDIO_FOLEY_RECIPES.custom;
+}
+export function getAnimationStyleRecipe(anim?: AnimationStyleId | string | null): AnimationStyleRecipe {
+  return isAnimationStyleId(anim) ? ANIMATION_STYLE_RECIPES[anim] : ANIMATION_STYLE_RECIPES.custom;
+}
+export function getScoringStructureRecipe(scoring?: ScoringStructureId | string | null): ScoringStructureRecipe {
+  return isScoringStructureId(scoring) ? SCORING_STRUCTURE_RECIPES[scoring] : SCORING_STRUCTURE_RECIPES.custom;
 }
 
 export function inferEconomyForGenreAndLoop(genre: GenreId, loop: LoopStyleId): EconomyModelId {
@@ -268,4 +349,65 @@ export function inferUiDensityForGenreHudAndOrientation(
   if (hudStyle === 'minimal-floating' || hudStyle === 'minimal-floating-pips' || hudStyle === 'zen-calligraphy-bar' || genre === 'origami-fold-puzzle' || genre === 'domino-chain-physics' || genre === 'photography-safari') return 'minimal-corner-chips';
   if (genre === 'custom') return 'custom';
   return 'balanced-arcade-bar';
+}
+
+export function inferAccessibilityPreset(
+  vfx: VfxDensityId,
+  cameraJuice: CameraJuiceId,
+  palette: ColorPaletteMoodId,
+  control: ControlSchemeId,
+  uiDensity: UiDensityId,
+): AccessibilityPresetId {
+  if (cameraJuice === 'motion-safe-reduced' || vfx === 'reduced-accessibility') return 'reduced-motion-safe';
+  if (palette === 'colorblind-okabe-ito' || palette === 'colorblind-deuteranopia-safe') return 'colorblind-assisted';
+  if (palette === 'high-contrast-accessible' || uiDensity === 'accessibility-large-text') return 'high-visibility-large';
+  if (control === 'one-hand-tap' || control === 'accessibility-one-switch') return 'one-hand-assist';
+  return 'standard';
+}
+
+export function inferProceduralAudioFoley(
+  audio: AudioStyleId,
+  art: ArtStyleId,
+  tone: ToneId,
+): ProceduralAudioFoleyId {
+  if (audio === 'chiptune-8bit' || audio === 'chiptune-16bit-fm' || audio === 'glitch-idm-breaks' || art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'retro-crt' || art === 'retro-gb-4shade' || art === 'pico-micro-pixel') return 'retro-bitcrushed';
+  if (audio === 'synthwave-retro' || audio === 'synthwave-arp' || audio === 'ambient-space-drone' || audio === 'acid-303-rave' || audio === 'sonar-submerged-ping' || art === 'orbital-hdr' || art === 'neon-cyber' || art === 'cyber-hologram-ui') return 'sci-fi-laser-synth';
+  if (audio === 'industrial-percussive' || audio === 'industrial-metal-riff' || audio === 'clockwork-music-box' || art === 'sci-fi-industrial' || art === 'steampunk-brass' || art === 'brutalist-concrete') return 'metallic-industrial';
+  if (audio === 'orchestral-epic' || audio === 'cathedral-organ' || audio === 'chamber-strings' || audio === 'colosseum-brass-drums' || audio === 'ethereal-choir-hymn' || audio === 'celesta-musicbox') return 'orchestral-resonant';
+  if (audio === 'acoustic-tabletop' || audio === 'baroque-harpsichord' || audio === 'lofi-cozy' || audio === 'silent-tactile' || art === 'tabletop-wood' || art === 'hand-painted-parchment' || art === 'papercraft-origami' || art === 'isometric-paper-craft') return 'wood-paper-tabletop';
+  if (audio === 'folk-acoustic' || audio === 'eastern-pentatonic' || audio === 'zen-koto-chimes' || audio === 'shakuhachi-zen' || audio === 'kalimba-lullaby' || audio === 'tropical-steel-pan' || audio === 'marimba-jungle-pulse' || audio === 'accordion-harbor-waltz' || tone === 'serene-contemplative') return 'organic-nature-water';
+  if (audio === 'custom' && art === 'custom') return 'custom';
+  return 'arcade-crisp';
+}
+
+export function inferAnimationStyle(
+  art: ArtStyleId,
+  play: PlayStyleId,
+  physics: PhysicsModelId,
+): AnimationStyleId {
+  if (art === 'claymation-felt-stop' || art === 'paper-theater' || art === 'folk-paper-cutout' || art === 'isometric-paper-craft' || art === 'papercraft-origami') return 'stepped-stopmotion-12fps';
+  if (art === 'pixel-8bit' || art === 'pixel-16bit' || art === 'retro-gb-4shade' || art === 'retro-ega-16' || art === 'retro-cga-4color' || art === 'pico-micro-pixel' || art === 'isometric-pixel' || art === 'monochrome-1bit' || art === 'retro-c64-palette' || art === 'retro-dos-vga') return 'snappy-2frame-pixel';
+  if (art === 'rubberhose-1930s' || art === 'comic-halftone' || art === 'kawaii-sticker' || art === 'sunny-stylized' || art === 'pop-art-screenprint') return 'squash-stretch-cartoon';
+  if (physics === 'cloth-rope-verlet' || physics === 'grapple-pendulum' || physics === 'domino-rigid-cascade' || physics === 'pinball-elastic' || physics === 'structural-truss-stress') return 'physics-ragdoll-pendulum';
+  if (physics === 'card-rule-engine' || physics === 'origami-hinge-fold' || play === 'drag-and-drop' || play === 'deck-grid-placement' || play === 'merge-drag-stack' || play === 'tile-rotate-connect' || play === 'origami-crease-fold') return 'card-flip-slide-tween';
+  if (play === 'narrative-choice' || play === 'dialogue-cross-examine' || play === 'typing-text' || art === 'minimal-zen-sand' || art === 'minimalist-bauhaus') return 'minimal-fade-cut';
+  if (physics === 'momentum-parkour-wallrun' || physics === 'platformer-gravity' || physics === 'fighting-frame-data' || play === 'precision-platformer') return 'procedural-ik-spring';
+  if (art === 'custom' && play === 'custom') return 'custom';
+  return 'smooth-60fps';
+}
+
+export function inferScoringStructure(
+  genre: GenreId,
+  loop: LoopStyleId,
+  failState: FailStateStyleId,
+): ScoringStructureId {
+  if (failState === 'no-fail-cozy' && (loop === 'open-sandbox' || loop === 'calendar-life-cycle' || genre === 'sandbox-creative' || genre === 'farming-life-sim' || genre === 'fishing-foraging-cozy' || genre === 'pet-tamagotchi-care')) return 'cozy-unscored-sandbox';
+  if (loop === 'narrative-chapters' || loop === 'courtroom-trial-arc' || genre === 'visual-novel-narrative' || genre === 'courtroom-debate-mystery' || genre === 'mystery-detective') return 'story-endings-collected';
+  if (loop === 'tournament-bracket' || loop === 'match-versus' || genre === 'fighting-duel' || genre === 'sports-arcade' || genre === 'sports-management-gm' || genre === 'board-tabletop') return 'elo-rank-ladder';
+  if (loop === 'time-attack-trial' || genre === 'racing-driving' || genre === 'parkour-firstperson') return 'speedrun-timer-medal';
+  if (loop === 'wave-survival' || loop === 'triage-shift-survival' || genre === 'action-survivor' || genre === 'survivors-bullet-heaven-3d' || genre === 'tower-defense') return 'survival-time-waves';
+  if (loop === 'puzzle-pack' || loop === 'fold-par-blueprint' || genre === 'golf-precision' || genre === 'sokoban-push-puzzle' || genre === 'origami-fold-puzzle' || genre === 'laser-mirror-optics' || genre === 'ice-sliding-puzzle' || genre === 'pipe-circuit-routing') return 'par-stars-3tier';
+  if (genre === 'platformer-metroidvania' || genre === 'creature-collector' || genre === 'photography-safari' || genre === 'archeology-excavation' || genre === 'hidden-object-seek' || genre === 'detective-forensics-lab' || loop === 'photo-album-expedition' || loop === 'forensics-lab-case') return 'completion-percentage';
+  if (genre === 'custom' && loop === 'custom') return 'custom';
+  return 'raw-points-highscore';
 }

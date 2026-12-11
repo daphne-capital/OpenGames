@@ -19,7 +19,10 @@ export type NaturalTerrainKind2D =
   | 'snow-ice'
   | 'sand-zen-rake'
   | 'jade-carving'
-  | 'runestone-slate';
+  | 'runestone-slate'
+  | 'bamboo-tatami'
+  | 'lava-basalt'
+  | 'coral-reef';
 
 export function paintMeadowGrass(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -453,6 +456,161 @@ export function paintRunestoneSlate(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintBambooTatami(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const cols = 2;
+  const rows = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * rows);
+    const sv = v * rows - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const ux = u * cols + (row & 1 ? 0.5 : 0);
+      const col = wrapMod(Math.floor(ux), cols);
+      const su = ux - Math.floor(ux);
+      const matTone = hashGrid(col, row, cols, seed + 31);
+      const straw = periodicFbm(u, v, 6, 3, seed + 109);
+      const grain = (hashGrid(x, y, w, seed + 757) - 0.5) * 9;
+      const isHeri = su < 0.068 || su > 0.932;
+      const isSeam = sv < 0.022 || sv > 0.978 || su < 0.012 || su > 0.988;
+      const idx = (y * w + x) * 4;
+      if (isSeam) {
+        d[idx] = 16; d[idx + 1] = 20; d[idx + 2] = 24;
+      } else if (isHeri) {
+        const brocade = 0.5 + 0.5 * Math.sin((u + v) * 96 * Math.PI) * Math.sin((u - v) * 96 * Math.PI);
+        const [r, g, b] = mix3(24, 34, 46, 52, 68, 86, brocade * 0.65 + straw * 0.35);
+        d[idx] = clampByte(r + grain * 0.4); d[idx + 1] = clampByte(g + grain * 0.4); d[idx + 2] = clampByte(b + grain * 0.5);
+      } else {
+        const rib = 0.5 + 0.5 * Math.sin((v * 144 + (straw - 0.5) * 0.9) * Math.PI * 2);
+        const cross = 0.5 + 0.5 * Math.sin(u * 48 * Math.PI * 2);
+        const [r, g, b] = mix3(166, 162, 108, 214, 206, 148, rib * 0.58 + straw * 0.28 + matTone * 0.14);
+        const shade = (0.9 + cross * 0.07) * (su < 0.095 || su > 0.905 ? 0.88 : 1.0);
+        d[idx] = clampByte(r * shade + grain); d[idx + 1] = clampByte(g * shade + grain); d[idx + 2] = clampByte(b * shade + grain * 0.8);
+      }
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintLavaBasalt(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const cells = 6;
+  const jx = new Float32Array(cells * cells);
+  const jy = new Float32Array(cells * cells);
+  const tone = new Float32Array(cells * cells);
+  const rand = createMulberry32(seed ^ 0x1a7a);
+  for (let i = 0; i < cells * cells; i += 1) {
+    jx[i] = 0.18 + rand() * 0.64; jy[i] = 0.18 + rand() * 0.64; tone[i] = rand();
+  }
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const wx = (periodicFbm(u, v, 5, 3, seed + 47) - 0.5) * 0.26;
+      const wy = (periodicFbm(u + 0.37, v + 0.19, 5, 3, seed + 139) - 0.5) * 0.26;
+      const gx = (u + wx + 1) * cells;
+      const gy = (v + wy + 1) * cells;
+      const cx0 = Math.floor(gx);
+      const cy0 = Math.floor(gy);
+      let d1 = 99; let d2 = 99; let bestTone = 0.5;
+      for (let oy = -1; oy <= 1; oy += 1) {
+        const ny = wrapMod(cy0 + oy, cells);
+        for (let ox = -1; ox <= 1; ox += 1) {
+          const nx = wrapMod(cx0 + ox, cells);
+          const id = ny * cells + nx;
+          const dist = Math.hypot(gx - (cx0 + ox + (jx[id] ?? 0.5)), gy - (cy0 + oy + (jy[id] ?? 0.5)));
+          if (dist < d1) { d2 = d1; d1 = dist; bestTone = tone[id] ?? 0.5; }
+          else if (dist < d2) d2 = dist;
+        }
+      }
+      const edge = d2 - d1;
+      const crag = periodicFbm(u, v, 14, 3, seed + 313);
+      const idx = (y * w + x) * 4;
+      if (edge < 0.105) {
+        const heat = Math.max(0, 1 - edge / 0.105);
+        const core = Math.pow(heat, 1.6) * (0.72 + crag * 0.42);
+        const [r, g, b] = core > 0.55
+          ? mix3(246, 108, 22, 255, 228, 124, (core - 0.55) / 0.45)
+          : mix3(112, 22, 14, 246, 108, 22, core / 0.55);
+        d[idx] = clampByte(r); d[idx + 1] = clampByte(g); d[idx + 2] = clampByte(b);
+      } else {
+        const glow = Math.exp(-(edge - 0.105) * 14) * 0.65;
+        const [br, bg, bb] = mix3(20, 18, 24, 54, 50, 62, bestTone * 0.45 + crag * 0.55);
+        const bevel = edge < 0.17 ? 1.18 : 1.0;
+        d[idx] = clampByte(br * bevel + glow * 142);
+        d[idx + 1] = clampByte(bg * bevel + glow * 44);
+        d[idx + 2] = clampByte(bb * bevel + glow * 12);
+      }
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintCoralReef(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const sand = periodicFbm(u, v, 5, 4, seed + 23);
+      const c1 = periodicFbm(u, v, 8, 3, seed + 157);
+      const c2 = periodicFbm(u + 0.31, v + 0.27, 12, 3, seed + 283);
+      const caustic = Math.pow(Math.max(0, 1 - Math.abs(c1 - c2) * 6.2), 2.1);
+      const ripple = 0.5 + 0.5 * Math.sin((u * 3 + v * 7 + (sand - 0.5) * 1.8) * Math.PI * 2);
+      const grit = (hashGrid(x, y, w, seed + 691) - 0.5) * 12;
+      const [sr, sg, sb] = mix3(156, 154, 122, 224, 208, 166, sand * 0.58 + ripple * 0.42);
+      const idx = (y * w + x) * 4;
+      d[idx] = clampByte(sr + caustic * 54 + grit);
+      d[idx + 1] = clampByte(sg + caustic * 92 + grit);
+      d[idx + 2] = clampByte(sb + caustic * 96 + grit * 0.7);
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const rand = createMulberry32(seed ^ 0xc02a1);
+  const hues: readonly [string, string][] = [
+    ['rgba(236, 94, 98, 0.86)', 'rgba(255, 186, 164, 0.72)'],
+    ['rgba(244, 148, 68, 0.84)', 'rgba(255, 224, 146, 0.72)'],
+    ['rgba(168, 92, 198, 0.82)', 'rgba(232, 182, 248, 0.68)'],
+    ['rgba(46, 174, 158, 0.82)', 'rgba(154, 242, 226, 0.68)'],
+  ];
+  const clusters = Math.max(8, Math.round((w * h) / 2600));
+  for (let i = 0; i < clusters; i += 1) {
+    const cx = rand() * w;
+    const cy = rand() * h;
+    const lobes = 4 + Math.floor(rand() * 4);
+    const pair = hues[Math.floor(rand() * hues.length)] ?? hues[0]!;
+    const baseR = 3.2 + rand() * 3.8;
+    drawWrapped(w, h, cx, cy, 18, (ox, oy) => {
+      ctx.fillStyle = 'rgba(24, 62, 74, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(ox + 1.5, oy + 2.2, baseR * 1.55, baseR * 1.1, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      for (let k = 0; k < lobes; k += 1) {
+        const ang = (k / lobes) * Math.PI * 2 + (i & 3) * 0.4;
+        const px = ox + Math.cos(ang) * baseR * 0.85;
+        const py = oy + Math.sin(ang) * baseR * 0.75;
+        const r = baseR * (0.55 + ((k + i) % 3) * 0.14);
+        ctx.fillStyle = pair[0];
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pair[1];
+        ctx.beginPath();
+        ctx.arc(px - r * 0.22, py - r * 0.22, r * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+}
+
 export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, TerrainPainter2D>> = {
   'meadow-grass': paintMeadowGrass,
   cobblestone: paintCobblestone,
@@ -464,4 +622,7 @@ export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, 
   'sand-zen-rake': paintSandZenRake,
   'jade-carving': paintJadeCarving,
   'runestone-slate': paintRunestoneSlate,
+  'bamboo-tatami': paintBambooTatami,
+  'lava-basalt': paintLavaBasalt,
+  'coral-reef': paintCoralReef,
 };

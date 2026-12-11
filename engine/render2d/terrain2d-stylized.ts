@@ -26,7 +26,8 @@ export type StylizedTerrainKind2D =
   | 'circuit-trace'
   | 'marble-vein'
   | 'copper-plate'
-  | 'greek-terracotta';
+  | 'greek-terracotta'
+  | 'stained-cathedral';
 
 function setPx(d: Uint8ClampedArray, i: number, r: number, g: number, b: number): void {
   d[i] = clampByte(r);
@@ -549,6 +550,61 @@ export function paintGreekTerracotta(ctx: CanvasRenderingContext2D, w: number, h
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintStainedCathedral(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 2;
+  const jewels: readonly (readonly [number, number, number])[] = [
+    [194, 38, 60],
+    [38, 86, 192],
+    [228, 168, 42],
+    [36, 144, 96],
+    [136, 56, 176],
+  ];
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * tiles);
+    const sv = v * tiles - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const col = Math.floor(u * tiles);
+      const su = u * tiles - col;
+      const dx = su - 0.5;
+      const dy = sv - 0.5;
+      const r = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx) + Math.PI;
+      const spokes = 12;
+      const spokeIdx = Math.floor((ang / (Math.PI * 2)) * spokes);
+      const spokeFrac = ((ang / (Math.PI * 2)) * spokes) % 1;
+      const spokeEdge = Math.min(spokeFrac, 1 - spokeFrac) * Math.max(0.18, r * 2.4);
+      const ringEdge = Math.min(Math.abs(r - 0.13), Math.abs(r - 0.27), Math.abs(r - 0.41));
+      const frameEdge = Math.min(su, 1 - su, sv, 1 - sv);
+      const inRose = r < 0.42;
+      const qx = ((su + sv) * 6) % 1;
+      const qy = ((su - sv + 2) * 6) % 1;
+      const quarryEdge = Math.min(qx, 1 - qx, qy, 1 - qy);
+      const lead = inRose
+        ? (ringEdge < 0.018 || (r > 0.12 && spokeEdge < 0.032))
+        : (frameEdge < 0.022 || quarryEdge < 0.055);
+      const glass = periodicFbm(u, v, 14, 3, seed + 389);
+      const i = (y * w + x) * 4;
+      if (lead) {
+        const bevel = 0.72 + glass * 0.4;
+        setPx(d, i, 24 * bevel, 26 * bevel, 34 * bevel);
+      } else {
+        const ringIdx = r < 0.13 ? 0 : r < 0.27 ? 1 : r < 0.42 ? 2 : 3;
+        const cellId = inRose ? spokeIdx + ringIdx * 7 : Math.floor((su + sv) * 6) * 5 + Math.floor((su - sv + 2) * 6);
+        const pick = Math.floor(hashGrid(cellId + col * 11, ringIdx + row * 13, 32, seed + 97) * jewels.length);
+        const swatch = jewels[pick] ?? jewels[0]!;
+        const glow = inRose ? 0.84 + Math.min(0.32, ringEdge * 3.8) : 0.72 + Math.min(0.28, quarryEdge * 1.4);
+        const k = glow * (0.86 + glass * 0.28);
+        setPx(d, i, swatch[0] * k, swatch[1] * k, swatch[2] * k);
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D, TerrainPainter2D>> = {
   'dark-metal-deck': paintDarkMetalDeck,
   'paper-grain': paintPaperGrain,
@@ -566,4 +622,5 @@ export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D
   'marble-vein': paintMarbleVein,
   'copper-plate': paintCopperPlate,
   'greek-terracotta': paintGreekTerracotta,
+  'stained-cathedral': paintStainedCathedral,
 };

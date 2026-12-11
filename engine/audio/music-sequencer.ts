@@ -37,6 +37,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   'sitar-drone': { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'sawtooth', cutoffScale: 0.92, arpDecay: 1.32, hatGainScale: 0.48, kickGainScale: 0.76 },
   'accordion-folk': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 0.88, arpDecay: 0.96, hatGainScale: 0.56, kickGainScale: 0.68 },
   'choir-pad': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.64, arpDecay: 1.65, hatGainScale: 0.14, kickGainScale: 0.28 },
+  'shakuhachi-flute': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.56, arpDecay: 1.52, hatGainScale: 0.28, kickGainScale: 0.24 },
+  'kalimba-thumb': { bassWave: 'triangle', arpWave: 'sine', padWave: 'sine', cutoffScale: 0.80, arpDecay: 0.42, hatGainScale: 0.42, kickGainScale: 0.62 },
+  'acid-303-bass': { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'square', cutoffScale: 1.32, arpDecay: 0.44, hatGainScale: 1.32, kickGainScale: 1.40 },
+  'harp-celesta': { bassWave: 'sine', arpWave: 'triangle', padWave: 'sine', cutoffScale: 1.04, arpDecay: 1.08, hatGainScale: 0.18, kickGainScale: 0.30 },
 };
 
 interface MoodConfig {

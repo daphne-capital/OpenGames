@@ -44,6 +44,9 @@ export const DEFAULT_PBR_COLORS: Readonly<Record<ArtPbrGroundKind, { readonly ba
   'jade-carving': { base: 0x2d8a68, accent: 0xa4e2c2 },
   'greek-terracotta': { base: 0xc46038, accent: 0x1d181a },
   'runestone-slate': { base: 0x4b5563, accent: 0xa8c8dc },
+  'bamboo-tatami': { base: 0xc8be84, accent: 0x24303e },
+  'lava-basalt': { base: 0x242028, accent: 0xf97316 },
+  'coral-reef': { base: 0xc6b692, accent: 0xec5f6c },
 };
 
 const MEANDER_PBR_8X8: readonly number[] = [
@@ -568,6 +571,62 @@ export function evaluatePbrSample(kind: ArtPbrGroundKind, u: number, v: number, 
       shade: (0.72 + slate * 0.26 + (cleave - 0.5) * 0.14) * (0.64 + 0.36 * joint),
       accentMix: clamp01(rune * 0.82 + (1 - joint) * 0.24),
       bumpStrength: 4.2,
+    };
+  }
+  if (kind === 'bamboo-tatami') {
+    const row = Math.floor(v * 4);
+    const ux = u * 2 + (row & 1 ? 0.5 : 0);
+    const su = ux - Math.floor(ux);
+    const sv = v * 4 - row;
+    const seamY = smoothstep(0.014, 0.045, Math.min(sv, 1 - sv));
+    const heri = 1 - smoothstep(0.055, 0.085, Math.min(su, 1 - su));
+    const fiber = fbmTileable2D(u * 8, v * 8, 8, seed + 109, 3);
+    const reed = 0.5 + 0.5 * Math.sin((v * 96 + (fiber - 0.5) * 0.7) * Math.PI * 2);
+    const brocade = 0.5 + 0.5 * Math.sin((u + v) * 64 * Math.PI) * Math.sin((u - v) * 64 * Math.PI);
+    const h = clamp01(seamY * (heri > 0.5 ? 0.52 + brocade * 0.2 : 0.42 + reed * 0.42 + fiber * 0.16));
+    return {
+      h,
+      ao: clamp01((0.46 + seamY * 0.54) * (0.76 + reed * 0.24)),
+      rough: clamp01(0.84 - heri * 0.36 + (fiber - 0.5) * 0.08),
+      metal: clamp01(0.02 + heri * 0.08),
+      shade: (0.76 + h * 0.3 + (hash2D(wrapMod(Math.floor(ux), 2), row, seed + 31) - 0.5) * 0.1) * (0.68 + 0.32 * seamY),
+      accentMix: clamp01(heri * 0.92 + (1 - seamY) * 0.55),
+      bumpStrength: 3.4,
+    };
+  }
+  if (kind === 'lava-basalt') {
+    const w1 = worleyTileable2D(u * 6, v * 6, 6, seed + 19);
+    const w2 = worleyTileable2D(u * 14, v * 14, 14, seed + 227);
+    const magma = 1 - smoothstep(0.03, 0.14, w1.f2 - w1.f1);
+    const crag = fbmTileable2D(u * 8, v * 8, 8, seed + 97, 4);
+    const micro = clamp01((w2.f2 - w2.f1) * 1.8);
+    const h = clamp01((1 - magma) * (0.48 + crag * 0.34 + micro * 0.18) + magma * 0.12);
+    return {
+      h,
+      ao: clamp01(0.42 + (1 - magma) * (0.36 + micro * 0.22) + magma * 0.48),
+      rough: clamp01(0.58 - magma * 0.42 + (crag - 0.5) * 0.2),
+      metal: clamp01(0.14 - magma * 0.1),
+      shade: 0.56 + h * 0.42 + magma * 0.72,
+      accentMix: clamp01(magma * 0.96),
+      bumpStrength: 4.4,
+    };
+  }
+  if (kind === 'coral-reef') {
+    const sand = fbmTileable2D(u * 6, v * 6, 6, seed + 41, 4);
+    const ripple = 0.5 + 0.5 * Math.sin((u * 4 + v * 7 + sand * 1.8) * Math.PI * 2);
+    const polyp = worleyTileable2D(u * 10, v * 10, 10, seed + 173);
+    const mound = polyp.cellId > 0.42 ? 1 - smoothstep(0.12, 0.36, polyp.f1) : 0;
+    const pores = worleyTileable2D(u * 28, v * 28, 28, seed + 409);
+    const dimple = smoothstep(0.06, 0.22, pores.f1);
+    const h = clamp01(0.26 + ripple * 0.2 + sand * 0.14 + mound * (0.36 * dimple + 0.14));
+    return {
+      h,
+      ao: clamp01(0.54 + ripple * 0.2 + dimple * 0.26),
+      rough: clamp01(0.82 - mound * 0.08 + (1 - dimple) * 0.1),
+      metal: 0.02,
+      shade: 0.74 + h * 0.32 + (sand - 0.5) * 0.12,
+      accentMix: clamp01(mound * 0.92),
+      bumpStrength: 3.8,
     };
   }
   const cells = worleyTileable2D(u * 10, v * 10, 10, seed + 809);

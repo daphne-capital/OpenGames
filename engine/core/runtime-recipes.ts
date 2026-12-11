@@ -1,6 +1,6 @@
 /**
  * Lean Browser-Runtime Matrix Lookup Tables — Axes 8-20 (`runtime-recipes.ts`).
- * Re-exports Axes 21-32 from `runtime-recipes-ext.ts`. Contains ONLY minimal runtime data
+ * Re-exports Axes 21-36 from `runtime-recipes-ext.ts`. Contains ONLY minimal runtime data
  * needed by browser game bundles without importing heavy CLI catalogs (`matrix-axes*`,
  * `genre-catalog`, `matrix`, `matrix-prompt*`).
  */
@@ -24,7 +24,9 @@ export const AUDIO_STYLE_IDS = [
   'zen-koto-chimes', 'colosseum-brass-drums', 'tropical-steel-pan', 'dub-bass-echo',
   'mallsoft-muzak', 'clockwork-music-box',
   'marimba-jungle-pulse', 'sitar-mystic-raga', 'accordion-harbor-waltz',
-  'ethereal-choir-hymn', 'turntable-breakbeat', 'custom',
+  'ethereal-choir-hymn', 'turntable-breakbeat',
+  'shakuhachi-zen', 'kalimba-lullaby', 'acid-303-rave', 'celesta-musicbox', 'industrial-metal-riff',
+  'custom',
 ] as const;
 export type AudioStyleId = (typeof AUDIO_STYLE_IDS)[number];
 
@@ -37,6 +39,7 @@ export const HUD_STYLE_IDS = [
   'brutalist-monolith-bar', 'camera-viewfinder-hud', 'atc-radar-strip', 'zen-calligraphy-bar',
   'gladiator-banner-crest',
   'art-nouveau-filigree', 'medical-triage-chart', 'dj-mixer-deck', 'carved-stone-tablet',
+  'bamboo-scroll-strip', 'hologram-glass-arc', 'newspaper-broadsheet', 'arcade-neon-bezel',
   'custom',
 ] as const;
 export type HudStyleId = (typeof HUD_STYLE_IDS)[number];
@@ -60,6 +63,7 @@ export const LIGHTING_MOOD_IDS = [
   'foggy-gaslamp', 'neon-rain-wet', 'sunlit-dust-motes', 'biolum-cavern-indigo',
   'zen-morning-mist', 'fluorescent-mall-haze', 'torchlit-colosseum', 'savanna-golden-dust',
   'jade-canopy-dapple', 'aegean-sunset-amber', 'nordic-fjord-twilight', 'club-strobe-magenta',
+  'bamboo-emerald-mist', 'lighthouse-beacon-fog', 'arcade-blacklight-uv', 'celestial-starlight',
   'custom',
 ] as const satisfies readonly LightingMoodId[];
 
@@ -70,6 +74,7 @@ export const META_PROGRESSION_IDS = [
   'museum-artifact-gallery', 'recipe-grimoire-book', 'fleet-garage-hangar',
   'photo-field-journal', 'knowledge-clue-board', 'gladiator-hall-of-fame', 'blueprint-tech-tree',
   'clinic-wing-expansion', 'forensic-case-archive', 'record-crate-vinyls', 'temple-relic-pantheon',
+  'dojo-belt-mastery', 'lighthouse-logbook', 'arcade-cabinet-trophies', 'constellation-star-chart',
   'custom',
 ] as const satisfies readonly MetaProgressionId[];
 
@@ -195,6 +200,11 @@ export const RUNTIME_AUDIO_STYLES: Readonly<Record<AudioStyleId, RuntimeAudioSty
   'accordion-harbor-waltz': { musicMood: 'cozy-chiptune', bpm: 104, timbre: 'accordion-folk', scaleHz: [261.63, 293.66, 329.63, 349.23, 392.0, 440.0], sfxPalette: ['splash', 'woodTap', 'coin', 'chime', 'uiClick', 'victory'] },
   'ethereal-choir-hymn': { musicMood: 'tactical-ambient', bpm: 74, timbre: 'choir-pad', scaleHz: [220.0, 246.94, 261.63, 293.66, 329.63, 392.0], sfxPalette: ['chime', 'pageTurn', 'powerup', 'victory', 'uiHover', 'uiClick'] },
   'turntable-breakbeat': { musicMood: 'arcade-drive', bpm: 128, timbre: 'glitch-bitcrush', scaleHz: [196.0, 233.08, 261.63, 293.66, 349.23, 392.0], sfxPalette: ['dash', 'hit', 'coin', 'powerup', 'uiClick', 'victory'] },
+  'shakuhachi-zen': { musicMood: 'tactical-ambient', bpm: 72, timbre: 'shakuhachi-flute', scaleHz: [261.63, 293.66, 349.23, 392.0, 466.16, 523.25], sfxPalette: ['chime', 'woodTap', 'splash', 'swordClash', 'footstep', 'uiClick'] },
+  'kalimba-lullaby': { musicMood: 'cozy-chiptune', bpm: 84, timbre: 'kalimba-thumb', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25], sfxPalette: ['chime', 'woodTap', 'splash', 'coin', 'uiHover', 'uiClick'] },
+  'acid-303-rave': { musicMood: 'arcade-drive', bpm: 136, timbre: 'acid-303-bass', scaleHz: [130.81, 155.56, 174.61, 196.0, 233.08, 261.63], sfxPalette: ['laser', 'dash', 'powerup', 'explosion', 'hit', 'alarm'] },
+  'celesta-musicbox': { musicMood: 'tactical-ambient', bpm: 90, timbre: 'harp-celesta', scaleHz: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33], sfxPalette: ['chime', 'pageTurn', 'powerup', 'victory', 'uiHover', 'uiClick'] },
+  'industrial-metal-riff': { musicMood: 'arcade-drive', bpm: 140, timbre: 'industrial', scaleHz: [110.0, 130.81, 146.83, 155.56, 164.81, 196.0], sfxPalette: ['hit', 'explosion', 'swordClash', 'dash', 'alarm', 'land'] },
   custom: { musicMood: 'custom', bpm: 110, timbre: 'synth', scaleHz: [261.63, 293.66, 329.63, 392.0, 440.0], sfxPalette: ['uiClick', 'chime', 'hit', 'victory', 'gameover'] },
 };
 
@@ -237,6 +247,10 @@ export const RUNTIME_LIGHTING_MOODS: Readonly<Record<LightingMoodId, RuntimeLigh
   'aegean-sunset-amber': { keyTintHex: 0xffb36b, keyIntensityScale: 1.16, hemiTintHex: 0x60a5fa, hemiIntensityScale: 0.94, rimTintHex: 0xfb923c, rimIntensityScale: 1.32, fogTintHex: 0xd99b78, fogDensityScale: 1.08, vignetteDelta: 0.05, exposureDelta: 0.05, ambient2dHex: 0xf59e0b, ambient2dAlpha: 0.15 },
   'nordic-fjord-twilight': { keyTintHex: 0x93c5fd, keyIntensityScale: 0.88, hemiTintHex: 0x1e3a5f, hemiIntensityScale: 0.86, rimTintHex: 0x67e8f9, rimIntensityScale: 1.24, fogTintHex: 0x1e293b, fogDensityScale: 1.42, vignetteDelta: 0.11, exposureDelta: -0.04, ambient2dHex: 0x38bdf8, ambient2dAlpha: 0.18 },
   'club-strobe-magenta': { keyTintHex: 0xf472b6, keyIntensityScale: 1.12, hemiTintHex: 0x3b0764, hemiIntensityScale: 0.78, rimTintHex: 0x22d3ee, rimIntensityScale: 1.5, fogTintHex: 0x1e0936, fogDensityScale: 1.22, vignetteDelta: 0.12, exposureDelta: 0.02, ambient2dHex: 0xe879f9, ambient2dAlpha: 0.2 },
+  'bamboo-emerald-mist': { keyTintHex: 0xd8f5d0, keyIntensityScale: 0.96, hemiTintHex: 0x3b6e56, hemiIntensityScale: 1.05, rimTintHex: 0x86efac, rimIntensityScale: 1.15, fogTintHex: 0xa7cbb8, fogDensityScale: 1.48, vignetteDelta: 0.02, exposureDelta: 0.0, ambient2dHex: 0x4ade80, ambient2dAlpha: 0.14 },
+  'lighthouse-beacon-fog': { keyTintHex: 0xffe4a0, keyIntensityScale: 1.06, hemiTintHex: 0x475f78, hemiIntensityScale: 0.88, rimTintHex: 0xffd166, rimIntensityScale: 1.32, fogTintHex: 0x6b8299, fogDensityScale: 1.62, vignetteDelta: 0.12, exposureDelta: -0.02, ambient2dHex: 0x5c768d, ambient2dAlpha: 0.2 },
+  'arcade-blacklight-uv': { keyTintHex: 0xc084fc, keyIntensityScale: 1.04, hemiTintHex: 0x2e1065, hemiIntensityScale: 0.72, rimTintHex: 0x22d3ee, rimIntensityScale: 1.52, fogTintHex: 0x16072d, fogDensityScale: 1.24, vignetteDelta: 0.14, exposureDelta: 0.02, ambient2dHex: 0x9333ea, ambient2dAlpha: 0.22 },
+  'celestial-starlight': { keyTintHex: 0xdbeafe, keyIntensityScale: 0.92, hemiTintHex: 0x1e2959, hemiIntensityScale: 0.84, rimTintHex: 0xfde68a, rimIntensityScale: 1.36, fogTintHex: 0x0b1128, fogDensityScale: 1.12, vignetteDelta: 0.1, exposureDelta: -0.02, ambient2dHex: 0x312e81, ambient2dAlpha: 0.18 },
   custom: { keyTintHex: 0xffffff, keyIntensityScale: 1.0, hemiTintHex: 0xffffff, hemiIntensityScale: 1.0, rimTintHex: 0xffffff, rimIntensityScale: 1.0, fogTintHex: 0xffffff, fogDensityScale: 1.0, vignetteDelta: 0.0, exposureDelta: 0.0, ambient2dHex: 0xffffff, ambient2dAlpha: 0.0 },
 };
 
@@ -264,6 +278,10 @@ export const RUNTIME_META_DEFAULTS: Readonly<Record<MetaProgressionId, RuntimeMe
   'forensic-case-archive': { persistKeys: ['solvedCases', 'evidenceBadges', 'labClearance'], hudBadgeFormat: 'CASES {count}/{total}', usesSaveStore: true },
   'record-crate-vinyls': { persistKeys: ['unlockedVinyls', 'crowdPeakHype', 'bestSetScore'], hudBadgeFormat: 'CRATE {count}/{total} ♫', usesSaveStore: true },
   'temple-relic-pantheon': { persistKeys: ['shrineRelics', 'pantheonFavor', 'blessings'], hudBadgeFormat: 'RELICS {count}/{total}', usesSaveStore: true },
+  'dojo-belt-mastery': { persistKeys: ['beltRank', 'katasCleared', 'parryMastery'], hudBadgeFormat: '{belt} BELT · {katas}/{total}', usesSaveStore: true },
+  'lighthouse-logbook': { persistKeys: ['loggedVessels', 'stormNights', 'coastEntries'], hudBadgeFormat: 'LOG {entries}/{total}', usesSaveStore: true },
+  'arcade-cabinet-trophies': { persistKeys: ['cabinetTrophies', 'highScoreInitials', 'tokenStreak'], hudBadgeFormat: 'TROPHIES {count}/{total} 🏆', usesSaveStore: true },
+  'constellation-star-chart': { persistKeys: ['chartedStars', 'constellations', 'stellarRank'], hudBadgeFormat: 'STARS {count}/{total} ✦', usesSaveStore: true },
   custom: { persistKeys: ['progress'], hudBadgeFormat: 'RANK {rank}', usesSaveStore: false },
 };
 

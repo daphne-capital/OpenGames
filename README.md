@@ -8,6 +8,10 @@
 **Use any LLM coding harness** (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, Copilot, or Aider), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
+<a href="https://antgames.ai/play/warship-workshop/"><img src="docs/media/warship-workshop-home.webp" alt="Warship Workshop home screen: warships fight behind the title, one of the sample games at antgames.ai" width="1000"></a>
+
+**[▶ Play Warship Workshop free](https://antgames.ai/play/warship-workshop/)** · [🎬 Home screen with sound (16 s MP4)](docs/media/warship-workshop-home.mp4)
+
 ## What It Does
 
 - **Any Harness, Zero Setup**: Single-source [`AGENTS.md`](./AGENTS.md) + 6 `agentskills.io` skills in `.agents/skills/` — zero MCP servers, plugins, or mandatory API keys.

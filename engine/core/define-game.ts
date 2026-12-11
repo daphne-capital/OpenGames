@@ -19,6 +19,7 @@ import {
   getRuntimeCameraJuice,
   getRuntimeControlScheme,
   getRuntimePacing,
+  getRuntimeSoundMix,
   getRuntimeToneScale,
   getRuntimeVfxDensity,
   type PacingId,
@@ -157,11 +158,18 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
 
   const pacingRecipe = cartridge.meta.pacing ? getRuntimePacing(cartridge.meta.pacing) : null;
   const controlRecipe = cartridge.meta.controlScheme ? getRuntimeControlScheme(cartridge.meta.controlScheme) : null;
+  const soundMixRecipe = cartridge.meta.soundMix ? getRuntimeSoundMix(cartridge.meta.soundMix) : null;
   const pacingBpmScale = cartridge.meta.pacing ? PACING_BPM_SCALES[cartridge.meta.pacing] : undefined;
 
   const { canvas, overlay, uiRoot } = ensureDomLayers();
   const i18n = createI18n(cartridge.meta, window.location.search);
   const audio = createAudioDirector({ muted: flags.mute });
+  if (soundMixRecipe) {
+    audio.setVolumes({
+      sfx: soundMixRecipe.sfxVolume,
+      music: soundMixRecipe.musicEnabled ? soundMixRecipe.musicVolume : 0,
+    });
+  }
   const input = createInputManager({
     target: canvas,
     uiRoot,
@@ -235,11 +243,18 @@ export function startGame<TWorld, TAction extends string = string, TEvent = unkn
   let world = createFreshWorld();
 
   const audioRecipe = cartridge.meta.audioStyle ? getRuntimeAudioStyle(cartridge.meta.audioStyle) : null;
-  const baseMusicMood = cartridge.meta.musicMood ?? audioRecipe?.musicMood ?? 'arcade-drive';
+  const musicEnabledByMix = soundMixRecipe ? soundMixRecipe.musicEnabled : true;
+  const baseMusicMood = musicEnabledByMix
+    ? (cartridge.meta.musicMood ?? audioRecipe?.musicMood ?? 'arcade-drive')
+    : 'none';
   const baseMusicBpm = audioRecipe && audioRecipe.bpm > 0 ? audioRecipe.bpm : undefined;
   const baseScaleHz = audioRecipe && audioRecipe.scaleHz.length >= 2 ? audioRecipe.scaleHz : undefined;
   const baseTimbre = audioRecipe?.timbre;
   const setMusicIntensity = (intensity: number): void => {
+    if (!musicEnabledByMix) {
+      audio.stopMusic();
+      return;
+    }
     audio.setMusic({
       mood: baseMusicMood,
       ...(baseMusicBpm ? { bpm: baseMusicBpm } : {}),

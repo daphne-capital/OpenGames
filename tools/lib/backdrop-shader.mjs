@@ -1,17 +1,19 @@
 /**
  * Deterministic multi-octave FBM WebGL2 fragment shader for `tools/art.mjs bake-backdrop`.
- * Presets (23):
+ * Presets (26):
  *   0 = twilight-sky, 1 = deep-nebula, 2 = parchment-map, 3 = forest-canopy,
  *   4 = gothic-cathedral, 5 = synthwave-horizon, 6 = abyssal-ocean, 7 = watercolor-meadow,
  *   8 = art-deco-sunburst, 9 = sumi-ink-mountains, 10 = blueprint-grid,
  *   11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
  *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
  *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern,
- *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar.
+ *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar,
+ *   23 = jade-temple-mist, 24 = aegean-vase-sunset, 25 = nordic-fjord-runes.
  */
 
 import { ART_STYLE_RECIPES } from '../../engine/core/art-recipes.ts';
 import { BACKDROP_GLSL_EXT } from './backdrop-shader-ext.mjs';
+import { BACKDROP_GLSL_EXT2 } from './backdrop-shader-ext2.mjs';
 
 export const BACKDROP_PRESETS = Object.freeze([
   'twilight-sky', 'deep-nebula', 'parchment-map', 'forest-canopy',
@@ -20,6 +22,7 @@ export const BACKDROP_PRESETS = Object.freeze([
   'chalkboard-slate', 'desert-mosaic', 'vector-grid', 'aurora-glass', 'sunlit-ocean',
   'neon-rain-alley', 'foggy-gaslamp', 'crystalline-cavern',
   'zen-garden-mist', 'neoclassical-sky', 'submerged-sonar',
+  'jade-temple-mist', 'aegean-vase-sunset', 'nordic-fjord-runes',
 ]);
 
 const SETTING_TO_BACKDROP = Object.freeze({
@@ -46,6 +49,9 @@ const SETTING_TO_BACKDROP = Object.freeze({
   'retro-1980s-mall': 'synthwave-horizon', 'subterranean-mine-shaft': 'crystalline-cavern',
   'safari-savanna-reserve': 'desert-mosaic', 'airspace-control-tower': 'vector-grid',
   'clockwork-observatory': 'art-deco-sunburst', 'coral-lagoon-atoll': 'submerged-sonar',
+  'mayan-jungle-temple': 'jade-temple-mist', 'ancient-greece-aegean': 'aegean-vase-sunset',
+  'nordic-fjord-longhouse': 'nordic-fjord-runes', 'persian-palace-courtyard': 'desert-mosaic',
+  'busy-metro-hospital': 'aurora-glass', 'harbor-ferry-archipelago': 'sunlit-ocean',
   custom: 'twilight-sky',
 });
 
@@ -243,6 +249,7 @@ vec3 renderSumiInkMountains(vec2 uv) {
   return col;
 }
 ${BACKDROP_GLSL_EXT}
+${BACKDROP_GLSL_EXT2}
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec3 col = uPreset == 0 ? renderTwilightSky(uv) : uPreset == 1 ? renderDeepNebula(uv)
@@ -256,7 +263,8 @@ void main() {
            : uPreset == 16 ? renderSunlitOcean(uv) : uPreset == 17 ? renderNeonRainAlley(uv)
            : uPreset == 18 ? renderFoggyGaslamp(uv) : uPreset == 19 ? renderCrystallineCavern(uv)
            : uPreset == 20 ? renderZenGardenMist(uv) : uPreset == 21 ? renderNeoclassicalSky(uv)
-           : renderSubmergedSonar(uv);
+           : uPreset == 22 ? renderSubmergedSonar(uv) : uPreset == 23 ? renderJadeTempleMist(uv)
+           : uPreset == 24 ? renderAegeanVaseSunset(uv) : renderNordicFjordRunes(uv);
   float grain = (hash21(gl_FragCoord.xy) - 0.5) * 0.018;
   col = clamp(col + grain, 0.02, 0.92);
   fragColor = vec4(col, 1.0);

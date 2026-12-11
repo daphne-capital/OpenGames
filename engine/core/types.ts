@@ -236,7 +236,11 @@ export type MusicTimbreId =
   | 'koto-shamisen'
   | 'brass-fanfare'
   | 'steel-drum'
-  | 'sub-bass-dub';
+  | 'sub-bass-dub'
+  | 'marimba-wood'
+  | 'sitar-drone'
+  | 'accordion-folk'
+  | 'choir-pad';
 
 export type LightingMoodId =
   | 'golden-hour'
@@ -262,6 +266,10 @@ export type LightingMoodId =
   | 'fluorescent-mall-haze'
   | 'torchlit-colosseum'
   | 'savanna-golden-dust'
+  | 'jade-canopy-dapple'
+  | 'aegean-sunset-amber'
+  | 'nordic-fjord-twilight'
+  | 'club-strobe-magenta'
   | 'custom';
 
 export type MetaProgressionId =
@@ -284,6 +292,10 @@ export type MetaProgressionId =
   | 'knowledge-clue-board'
   | 'gladiator-hall-of-fame'
   | 'blueprint-tech-tree'
+  | 'clinic-wing-expansion'
+  | 'forensic-case-archive'
+  | 'record-crate-vinyls'
+  | 'temple-relic-pantheon'
   | 'custom';
 
 export type PacingId =
@@ -382,6 +394,23 @@ export type PhysicsFeelId =
 export type CameraJuiceId =
   | 'locked-static' | 'gentle-follow' | 'dynamic-lookahead' | 'cinematic-dolly-zoom'
   | 'punched-impact-shake' | 'tactical-pan-zoom' | 'motion-safe-reduced' | 'custom';
+
+export type ProgressionCurveId =
+  | 'flat-skill-pure' | 'linear-steady' | 'exponential-power-fantasy' | 'horizontal-sidegrades'
+  | 'rock-paper-scissors-counter' | 'diminishing-mastery' | 'risk-curse-tradeoff'
+  | 'seasonal-prestige-reset' | 'custom';
+
+export type WorldScaleId =
+  | 'single-screen-board' | 'compact-arena' | 'multi-room-dungeon' | 'scrolling-corridor'
+  | 'open-zone-region' | 'planetary-archipelago' | 'cosmic-star-sector' | 'custom';
+
+export type SoundMixId =
+  | 'balanced-studio' | 'punchy-sfx-forward' | 'music-driven-groove' | 'atmospheric-reverb-bed'
+  | 'asmr-tactile-quiet' | 'retro-mono-crunch' | 'streamer-safe-no-music' | 'custom';
+
+export type UiDensityId =
+  | 'zero-chrome-diegetic' | 'minimal-corner-chips' | 'balanced-arcade-bar' | 'tactical-multi-panel'
+  | 'spreadsheet-strategy-rich' | 'mobile-thumb-large' | 'accessibility-large-text' | 'custom';
 
 export interface MusicState {
   readonly mood?: MusicMoodId;
@@ -503,6 +532,10 @@ export interface GameMeta {
   readonly narrativeDelivery?: NarrativeDeliveryId;
   readonly physicsFeel?: PhysicsFeelId;
   readonly cameraJuice?: CameraJuiceId;
+  readonly progressionCurve?: ProgressionCurveId;
+  readonly worldScale?: WorldScaleId;
+  readonly soundMix?: SoundMixId;
+  readonly uiDensity?: UiDensityId;
   readonly description?: string;
   readonly mode: GameRenderMode;
   readonly preset?: VisualPresetId;

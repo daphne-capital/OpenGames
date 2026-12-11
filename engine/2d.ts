@@ -27,6 +27,7 @@ export * from './render2d/canvas2d-stage.ts';
 export * from './render2d/canvas2d-textures.ts';
 export * from './render2d/canvas2d-kit.ts';
 export * from './render2d/canvas2d-fx.ts';
+export * from './render2d/minimap2d.ts';
 export * from './physics/physics2d.ts';
 export * from './physics/tilemap2d.ts';
 export * from './physics/raycast2d.ts';

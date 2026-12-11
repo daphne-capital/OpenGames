@@ -649,4 +649,12 @@ test('createMetaSaveStore: canonical schema defaults and typed extra fields', ()
   assert.deepEqual([hall.schema, hall.champions, hall.trophies, hall.seasonPrestige, hall.arenaRenown], ['gladiator-hall-of-fame', [], [], 0, 0]);
   const techTree = createMetaSaveStore('g19', 'blueprint-tech-tree', undefined, { storage }).load();
   assert.deepEqual([techTree.schema, techTree.unlockedBlueprints, techTree.techTiers, techTree.researchPoints], ['blueprint-tech-tree', [], {}, 0]);
+  const clinic = createMetaSaveStore('g20', 'clinic-wing-expansion', undefined, { storage }).load();
+  assert.deepEqual([clinic.schema, clinic.clinicWings, clinic.patientsCured, clinic.staffRoster, clinic.clinicReputation], ['clinic-wing-expansion', [], 0, {}, 0]);
+  const forensics = createMetaSaveStore('g21', 'forensic-case-archive', undefined, { storage }).load();
+  assert.deepEqual([forensics.schema, forensics.solvedCases, forensics.evidenceCatalog, forensics.labTools, forensics.detectiveRank], ['forensic-case-archive', [], [], {}, 1]);
+  const vinyls = createMetaSaveStore('g22', 'record-crate-vinyls', undefined, { storage }).load();
+  assert.deepEqual([vinyls.schema, vinyls.ownedVinyls, vinyls.setlistRatings, vinyls.venueUnlocks, vinyls.crowdFame], ['record-crate-vinyls', [], {}, [], 0]);
+  const pantheon = createMetaSaveStore('g23', 'temple-relic-pantheon', undefined, { storage }).load();
+  assert.deepEqual([pantheon.schema, pantheon.enshrinedRelics, pantheon.blessingRanks, pantheon.pantheonTiers, pantheon.devotionPoints], ['temple-relic-pantheon', [], {}, [], 0]);
 });

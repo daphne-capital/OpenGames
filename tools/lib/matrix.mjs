@@ -1,5 +1,5 @@
 /**
- * CLI wrapper around the Universal 28-Axis Composable Game Matrix (`engine/core/matrix.ts`).
+ * CLI wrapper around the Universal 32-Axis Composable Game Matrix (`engine/core/matrix.ts`).
  * Re-exports canonical TS catalogs via Node 22 native type-stripping (zero duplication),
  * defines single-source `MATRIX_AXIS_SPECS` metadata, and builds DESIGN.md and summaries.
  */
@@ -16,12 +16,14 @@ export {
   PACING_IDS, CONTROL_SCHEME_IDS, COLOR_PALETTE_MOOD_IDS, FAIL_STATE_STYLE_IDS,
   COMBAT_STYLE_IDS, AI_BEHAVIOR_IDS, VFX_DENSITY_IDS, SESSION_LENGTH_IDS,
   ECONOMY_MODEL_IDS, NARRATIVE_DELIVERY_IDS, PHYSICS_FEEL_IDS, CAMERA_JUICE_IDS,
+  PROGRESSION_CURVE_IDS, WORLD_SCALE_IDS, SOUND_MIX_IDS, UI_DENSITY_IDS,
   SETTING_RECIPES, LOOP_STYLE_RECIPES, AUDIO_STYLE_RECIPES, PHYSICS_MODEL_RECIPES, PLAYER_MODE_RECIPES,
   DIFFICULTY_CURVE_RECIPES, WORLD_GEN_RECIPES, HUD_STYLE_RECIPES, TONE_RECIPES,
   LIGHTING_MOOD_RECIPES, META_PROGRESSION_RECIPES,
   PACING_RECIPES, CONTROL_SCHEME_RECIPES, COLOR_PALETTE_MOOD_RECIPES, FAIL_STATE_STYLE_RECIPES,
   COMBAT_STYLE_RECIPES, AI_BEHAVIOR_RECIPES, VFX_DENSITY_RECIPES, SESSION_LENGTH_RECIPES,
   ECONOMY_MODEL_RECIPES, NARRATIVE_DELIVERY_RECIPES, PHYSICS_FEEL_RECIPES, CAMERA_JUICE_RECIPES,
+  PROGRESSION_CURVE_RECIPES, WORLD_SCALE_RECIPES, SOUND_MIX_RECIPES, UI_DENSITY_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 export { suggestMatrixFromPrompt } from '../../engine/core/matrix-prompt.ts';
 export { composeGameBlueprint, listMatrixAxes } from '../../engine/core/matrix.ts';
@@ -42,13 +44,16 @@ import {
   META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
   PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
-  SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
-  TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
+  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES, SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES,
+  SETTING_IDS, SETTING_RECIPES, SOUND_MIX_IDS, SOUND_MIX_RECIPES,
+  TONE_IDS, TONE_RECIPES, UI_DENSITY_IDS, UI_DENSITY_RECIPES,
+  VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
+  WORLD_SCALE_IDS, WORLD_SCALE_RECIPES,
 } from '../../engine/core/matrix-axes.ts';
 import { listMatrixAxes } from '../../engine/core/matrix.ts';
 import { buildControlsAndHowTo } from './matrix-copy.mjs';
 
-/** Single-source descriptors for all 28 composable matrix CLI flags, blueprint keys, and game.json fields. */
+/** Single-source descriptors for all 32 composable matrix CLI flags, blueprint keys, and game.json fields. */
 export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'art', cliKey: 'art', flag: '--art', bpKey: 'art', metaKey: 'artStyle', label: 'Art Styles', allowed: ART_STYLE_IDS, code: 'INVALID_ART_STYLE' }),
   Object.freeze({ optKey: 'genreId', cliKey: 'genre-id', flag: '--genre-id', bpKey: 'genre', metaKey: 'genreId', label: 'Genres', allowed: GENRE_IDS, code: 'INVALID_GENRE_ID' }),
@@ -78,11 +83,15 @@ export const MATRIX_AXIS_SPECS = Object.freeze([
   Object.freeze({ optKey: 'narrative', cliKey: 'narrative', flag: '--narrative', bpKey: 'narrativeDelivery', metaKey: 'narrativeDelivery', label: 'Narrative Deliveries', allowed: NARRATIVE_DELIVERY_IDS, code: 'INVALID_NARRATIVE_DELIVERY' }),
   Object.freeze({ optKey: 'feel', cliKey: 'feel', flag: '--feel', bpKey: 'physicsFeel', metaKey: 'physicsFeel', label: 'Physics Feels', allowed: PHYSICS_FEEL_IDS, code: 'INVALID_PHYSICS_FEEL' }),
   Object.freeze({ optKey: 'camJuice', cliKey: 'cam-juice', flag: '--cam-juice', bpKey: 'cameraJuice', metaKey: 'cameraJuice', label: 'Camera Juices', allowed: CAMERA_JUICE_IDS, code: 'INVALID_CAMERA_JUICE' }),
+  Object.freeze({ optKey: 'progCurve', cliKey: 'prog-curve', flag: '--prog-curve', bpKey: 'progressionCurve', metaKey: 'progressionCurve', label: 'Progression Curves', allowed: PROGRESSION_CURVE_IDS, code: 'INVALID_PROGRESSION_CURVE' }),
+  Object.freeze({ optKey: 'worldScale', cliKey: 'world-scale', flag: '--world-scale', bpKey: 'worldScale', metaKey: 'worldScale', label: 'World Scales', allowed: WORLD_SCALE_IDS, code: 'INVALID_WORLD_SCALE' }),
+  Object.freeze({ optKey: 'soundMix', cliKey: 'sound-mix', flag: '--sound-mix', bpKey: 'soundMix', metaKey: 'soundMix', label: 'Sound Mixes', allowed: SOUND_MIX_IDS, code: 'INVALID_SOUND_MIX' }),
+  Object.freeze({ optKey: 'uiDensity', cliKey: 'ui-density', flag: '--ui-density', bpKey: 'uiDensity', metaKey: 'uiDensity', label: 'UI Densities', allowed: UI_DENSITY_IDS, code: 'INVALID_UI_DENSITY' }),
 ]);
 
 const EXTRA_META_KEYS = Object.freeze(['genreProfile', 'viewport']);
 
-/** Pick all 28-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
+/** Pick all 32-axis matrix metadata fields (+ `genreProfile`, `viewport`) from a `game.json` object. */
 export function pickMatrixMeta(obj, { includeNull = false } = {}) {
   const src = obj ?? {};
   const out = {};
@@ -107,7 +116,7 @@ export function blueprintToMatrixMeta(bp) {
   return out;
 }
 
-/** Generate a rich `DESIGN.md` brief with the 28-Axis Matrix, craft targets, primitives, and playbook. */
+/** Generate a rich `DESIGN.md` brief with the 32-Axis Matrix, craft targets, primitives, and playbook. */
 export function buildMatrixDesignMd({ slug, title, description, quality, target, blueprint: bp }) {
   const r = bp?.recipes ?? {};
   const artR = r.art ?? ART_STYLE_RECIPES[bp.art] ?? ART_STYLE_RECIPES.custom;
@@ -136,6 +145,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   const narR = r.narrativeDelivery ?? NARRATIVE_DELIVERY_RECIPES[bp.narrativeDelivery] ?? NARRATIVE_DELIVERY_RECIPES.custom;
   const feeR = r.physicsFeel ?? PHYSICS_FEEL_RECIPES[bp.physicsFeel] ?? PHYSICS_FEEL_RECIPES.custom;
   const cjuR = r.cameraJuice ?? CAMERA_JUICE_RECIPES[bp.cameraJuice] ?? CAMERA_JUICE_RECIPES.custom;
+  const prcR = r.progressionCurve ?? PROGRESSION_CURVE_RECIPES[bp.progressionCurve] ?? PROGRESSION_CURVE_RECIPES.custom;
+  const wscR = r.worldScale ?? WORLD_SCALE_RECIPES[bp.worldScale] ?? WORLD_SCALE_RECIPES.custom;
+  const smxR = r.soundMix ?? SOUND_MIX_RECIPES[bp.soundMix] ?? SOUND_MIX_RECIPES.custom;
+  const uidR = r.uiDensity ?? UI_DENSITY_RECIPES[bp.uiDensity] ?? UI_DENSITY_RECIPES.custom;
   const craft = bp.craftTargets;
   const vp = bp.viewport;
   const { controls } = buildControlsAndHowTo(bp);
@@ -146,7 +159,7 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     '## 1. Identity & Gameplay Hook',
     `- **Title**: ${title} | **Quality**: \`${quality}\` | **Target**: \`${target}\` | **Playbook**: \`${bp.playbook}\``,
     `- **Gameplay Hook**: ${description}`, '',
-    '## 2. 28-Axis Composable Universal Matrix',
+    '## 2. 32-Axis Composable Universal Matrix',
     '| Axis | ID | Direction & Defaults |',
     '| :--- | :--- | :--- |',
     `| **1. Art Style** | \`${bp.art}\` | ${artR.label} (preset \`${bp.preset}\`, surface \`${artR.surfaceKind}\`, terrain \`${artR.terrain2dKind}\`) |`,
@@ -176,7 +189,11 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
     `| **25. Economy Model** | \`${bp.economyModel}\` | ${ecoR.label} (currency \`${ecoR.currencyLabel}\`, market \`${ecoR.usesMarket}\`) — ${ecoR.economyNote} |`,
     `| **26. Narrative Delivery** | \`${bp.narrativeDelivery}\` | ${narR.label} (dialogue \`${narR.usesDialogue}\`, codex \`${narR.usesCodex}\`, branching \`${narR.usesBranching}\`) — ${narR.deliveryNote} |`,
     `| **27. Physics Feel** | \`${bp.physicsFeel}\` | ${feeR.label} (accel \`${feeR.accelScale}x\`, friction \`${feeR.frictionScale}x\`, gravity \`${feeR.gravityScale}x\`) — ${feeR.feelNote} |`,
-    `| **28. Camera Juice** | \`${bp.cameraJuice}\` | ${cjuR.label} (shake \`${cjuR.shakeScale}x\`, zoom \`${cjuR.zoomPunchScale}x\`, lookahead \`${cjuR.lookaheadScale}x\`) — ${cjuR.framingNote} |`, '',
+    `| **28. Camera Juice** | \`${bp.cameraJuice}\` | ${cjuR.label} (shake \`${cjuR.shakeScale}x\`, zoom \`${cjuR.zoomPunchScale}x\`, lookahead \`${cjuR.lookaheadScale}x\`) — ${cjuR.framingNote} |`,
+    `| **29. Progression Curve** | \`${bp.progressionCurve}\` | ${prcR.label} (scale \`${prcR.powerScalePerWave}x/wave\`, sidegrades \`${prcR.usesSidegrades}\`, risk-curse \`${prcR.usesRiskCurse}\`) — ${prcR.curveNote} |`,
+    `| **30. World Scale** | \`${bp.worldScale}\` | ${wscR.label} (span \`${wscR.viewportScreensSpan}x\`, pan \`${wscR.usesCameraPan}\`, minimap \`${wscR.usesMinimap}\`) — ${wscR.scaleNote} |`,
+    `| **31. Sound Mix** | \`${bp.soundMix}\` | ${smxR.label} (sfx \`${smxR.sfxVolume}\`, music \`${smxR.musicVolume}\`, musicOn \`${smxR.musicEnabled}\`) — ${smxR.mixNote} |`,
+    `| **32. UI Density** | \`${bp.uiDensity}\` | ${uidR.label} (hud \`${uidR.hudScale}x\`, font \`${uidR.fontScale}x\`, touch \`>= ${uidR.minTouchPx}px\`) — ${uidR.densityNote} |`, '',
     '## 3. Craft Targets & Recommended `@engine` Primitives',
     `- **Focal Scale**: \`>= ${craft.minFocalPx}px\` | **Depth Layers**: \`>= ${craft.minDepthLayers}\` | **Pixel Art**: \`${craft.pixelArt}\``,
     `- **Bloom Budget**: \`strength <= ${craft.bloomStrength}\`, \`threshold >= ${craft.bloomThreshold}\``,
@@ -193,10 +210,10 @@ export function buildMatrixDesignMd({ slug, title, description, quality, target,
   ].join('\n');
 }
 
-/** Format a compact human-readable summary of all 28 matrix axes for `--list-matrix`. */
+/** Format a compact human-readable summary of all 32 matrix axes for `--list-matrix`. */
 export function formatMatrixSummary() {
   const axes = listMatrixAxes();
-  const lines = ['OpenGames Universal 28-Axis Game Matrix:'];
+  const lines = ['OpenGames Universal 32-Axis Game Matrix:'];
   MATRIX_AXIS_SPECS.forEach((spec, idx) => {
     const num = idx + 1;
     if (spec.optKey === 'orientation') {

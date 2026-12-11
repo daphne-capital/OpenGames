@@ -25,7 +25,15 @@ export type StylizedTerrainKind2D =
   | 'fresco-plaster'
   | 'circuit-trace'
   | 'marble-vein'
-  | 'copper-plate';
+  | 'copper-plate'
+  | 'greek-terracotta';
+
+function setPx(d: Uint8ClampedArray, i: number, r: number, g: number, b: number): void {
+  d[i] = clampByte(r);
+  d[i + 1] = clampByte(g);
+  d[i + 2] = clampByte(b);
+  d[i + 3] = 255;
+}
 
 export function paintDarkMetalDeck(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -51,11 +59,7 @@ export function paintDarkMetalDeck(ctx: CanvasRenderingContext2D, w: number, h: 
       else if (su < seamPx * 4.5 || sv < seamPx * 4.5) shade *= 1.24;
       else if (su > 1 - seamPx * 2.5 || sv > 1 - seamPx * 2.5) shade *= 0.72;
 
-      const idx = (y * w + x) * 4;
-      d[idx] = clampByte(base[0] * shade + micro);
-      d[idx + 1] = clampByte(base[1] * shade + micro);
-      d[idx + 2] = clampByte(base[2] * shade + micro * 1.15);
-      d[idx + 3] = 255;
+      setPx(d, (y * w + x) * 4, base[0] * shade + micro, base[1] * shade + micro, base[2] * shade + micro * 1.15);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -113,11 +117,7 @@ export function paintPaperGrain(ctx: CanvasRenderingContext2D, w: number, h: num
       const macro = periodicFbm(u, v, 5, 3, seed);
       const fiber = periodicFbm(u * 2.0, v, 24, 2, seed + 257);
       const [r, g, b] = mix3(212, 198, 174, 242, 234, 218, macro * 0.65 + fiber * 0.35);
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r);
-      d[i + 1] = clampByte(g);
-      d[i + 2] = clampByte(b);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r, g, b);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -141,11 +141,7 @@ export function paintHalftonePaper(ctx: CanvasRenderingContext2D, w: number, h: 
       const grain = (hashGrid(x, y, w, seed + 613) - 0.5) * 10;
       const [pr, pg, pb] = mix3(238, 226, 198, 252, 245, 224, paper);
       const [r, g, b] = mix3(pr, pg, pb, 206, 166, 118, dotMask * 0.52);
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r + grain);
-      d[i + 1] = clampByte(g + grain);
-      d[i + 2] = clampByte(b + grain * 0.8);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r + grain, g + grain, b + grain * 0.8);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -173,11 +169,7 @@ export function paintBlueprintGrid(ctx: CanvasRenderingContext2D, w: number, h: 
       const lineMix = Math.min(0.85, Math.max(majorLine, minorLine) + cross);
       const [br, bg, bb] = mix3(11, 40, 82, 20, 68, 128, wash);
       const [r, g, b] = mix3(br, bg, bb, 224, 240, 255, lineMix);
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r + tooth);
-      d[i + 1] = clampByte(g + tooth);
-      d[i + 2] = clampByte(b + tooth);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r + tooth, g + tooth, b + tooth);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -208,9 +200,7 @@ export function paintMosaicTile(ctx: CanvasRenderingContext2D, w: number, h: num
       const i = (y * w + x) * 4;
       if (edge < 0.075) {
         const grout = 0.72 + (edge / 0.075) * 0.28;
-        d[i] = clampByte(54 * grout);
-        d[i + 1] = clampByte(48 * grout);
-        d[i + 2] = clampByte(42 * grout);
+        setPx(d, i, 54 * grout, 48 * grout, 42 * grout);
       } else {
         const pick = Math.floor(hashGrid(col, row, cols, seed + 83) * palette.length);
         const swatch = palette[pick] ?? palette[0]!;
@@ -218,11 +208,8 @@ export function paintMosaicTile(ctx: CanvasRenderingContext2D, w: number, h: num
         const bevel = Math.min(1, (edge - 0.075) / 0.14);
         const sheen = (1 - ru) * 0.16 + (1 - rv) * 0.18;
         const k = (0.76 + bevel * 0.24) * (0.86 + glaze * 0.2 + sheen);
-        d[i] = clampByte(swatch[0] * k);
-        d[i + 1] = clampByte(swatch[1] * k);
-        d[i + 2] = clampByte(swatch[2] * k);
+        setPx(d, i, swatch[0] * k, swatch[1] * k, swatch[2] * k);
       }
-      d[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -250,11 +237,7 @@ export function paintWovenFabric(ctx: CanvasRenderingContext2D, w: number, h: nu
         ? mix3(196, 174, 146, 228, 210, 184, dye)
         : mix3(164, 142, 118, 206, 186, 160, dye);
       const shade = 0.74 + weave * 0.34;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(br * shade + fuzz);
-      d[i + 1] = clampByte(bg * shade + fuzz);
-      d[i + 2] = clampByte(bb * shade + fuzz * 0.9);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, br * shade + fuzz, bg * shade + fuzz, bb * shade + fuzz * 0.9);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -293,11 +276,7 @@ export function paintBrassRivets(ctx: CanvasRenderingContext2D, w: number, h: nu
         const spec = Math.max(0, 1 - Math.hypot(rx + 0.014, ry + 0.014) / 0.032);
         shade = 0.58 + dome * 0.55 + spec * 0.45;
       }
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r * shade);
-      d[i + 1] = clampByte(g * shade);
-      d[i + 2] = clampByte(b * shade);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r * shade, g * shade, b * shade);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -356,11 +335,7 @@ export function paintVoxelGrid(ctx: CanvasRenderingContext2D, w: number, h: numb
       if (edge < 0.036) shade *= 0.44;
       else if (su < 0.1 || sv < 0.1) shade *= 1.18;
       else if (su > 0.9 || sv > 0.9) shade *= 0.74;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(br * shade);
-      d[i + 1] = clampByte(bg * shade);
-      d[i + 2] = clampByte(bb * shade);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, br * shade, bg * shade, bb * shade);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -392,11 +367,7 @@ export function paintConcreteSlabs(ctx: CanvasRenderingContext2D, w: number, h: 
       const ry = Math.min(sv, 1 - sv) - 0.14;
       const rDist = Math.hypot(rx, ry);
       if (rDist < 0.036) shade *= 0.58 + (rDist / 0.036) * 0.34;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(br * shade + speck);
-      d[i + 1] = clampByte(bg * shade + speck);
-      d[i + 2] = clampByte(bb * shade + speck * 1.05);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, br * shade + speck, bg * shade + speck, bb * shade + speck * 1.05);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -432,15 +403,10 @@ export function paintPorcelainTile(ctx: CanvasRenderingContext2D, w: number, h: 
       const i = (y * w + x) * 4;
       if (edge < 0.038) {
         const g = 0.78 + (edge / 0.038) * 0.22;
-        d[i] = clampByte(192 * g);
-        d[i + 1] = clampByte(198 * g);
-        d[i + 2] = clampByte(208 * g);
+        setPx(d, i, 192 * g, 198 * g, 208 * g);
       } else {
-        d[i] = clampByte(cr * sheen);
-        d[i + 1] = clampByte(cg * sheen);
-        d[i + 2] = clampByte(cb * sheen);
+        setPx(d, i, cr * sheen, cg * sheen, cb * sheen);
       }
-      d[i + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -464,11 +430,7 @@ export function paintFrescoPlaster(ctx: CanvasRenderingContext2D, w: number, h: 
       const [wr, wg, wb] = mix3(br, bg, bb, 186, 128, 86, Math.max(0, (ochre - 0.32) * 0.85));
       const [r, g, b] = mix3(wr, wg, wb, 110, 88, 66, crack * 0.62);
       const shade = 0.94 + (trowel - 0.5) * 0.14;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r * shade + grit);
-      d[i + 1] = clampByte(g * shade + grit);
-      d[i + 2] = clampByte(b * shade + grit * 0.85);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r * shade + grit, g * shade + grit, b * shade + grit * 0.85);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -499,11 +461,7 @@ export function paintCircuitTrace(ctx: CanvasRenderingContext2D, w: number, h: n
       if (hBus || vBus || diag) [r, g, b] = mix3(38, 118, 76, 188, 142, 46, ch > 0.55 ? 0.72 : 0.28);
       if (goldPad) [r, g, b] = mix3(204, 158, 48, 242, 206, 94, 1 - vDist / 0.16);
       if (drill) [r, g, b] = [8, 16, 14];
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r);
-      d[i + 1] = clampByte(g);
-      d[i + 2] = clampByte(b);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r, g, b);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -527,11 +485,7 @@ export function paintMarbleVein(ctx: CanvasRenderingContext2D, w: number, h: num
       const [mr, mg, mb] = mix3(br, bg, bb, 128, 124, 120, Math.min(0.86, v1 * 0.78));
       const [r, g, b] = mix3(mr, mg, mb, 166, 152, 134, Math.min(0.65, v2 * 0.6));
       const sheen = 0.96 + (1 - u) * 0.03 + (1 - v) * 0.03;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r * sheen + grain);
-      d[i + 1] = clampByte(g * sheen + grain);
-      d[i + 2] = clampByte(b * sheen + grain);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r * sheen + grain, g * sheen + grain, b * sheen + grain);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -556,11 +510,40 @@ export function paintCopperPlate(ctx: CanvasRenderingContext2D, w: number, h: nu
       const [cr, cg, cb] = mix3(148, 78, 48, 218, 138, 94, tone * 0.65 + brush * 0.35);
       const [r, g, b] = mix3(cr, cg, cb, 50, 25, 18, etch);
       const bevel = edge < 0.022 ? 0.56 : edge < 0.048 ? (su < 0.05 || sv < 0.05 ? 1.18 : 0.78) : 1.0;
-      const i = (y * w + x) * 4;
-      d[i] = clampByte(r * bevel);
-      d[i + 1] = clampByte(g * bevel);
-      d[i + 2] = clampByte(b * bevel);
-      d[i + 3] = 255;
+      setPx(d, (y * w + x) * 4, r * bevel, g * bevel, b * bevel);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+const MEANDER_8X8: readonly number[] = [
+  0b11111110, 0b10000010, 0b10111010, 0b10101010,
+  0b10100010, 0b10111110, 0b10000000, 0b11111111,
+];
+
+export function paintGreekTerracotta(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const bv = (v * 4) % 1;
+    const inFrieze = bv >= 0.14 && bv < 0.42;
+    const isRule = Math.abs(bv - 0.1) < 0.025 || Math.abs(bv - 0.46) < 0.025;
+    const my = Math.min(7, Math.floor(((bv - 0.14) / 0.28) * 8));
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const clay = periodicFbm(u, v, 6, 3, seed + 53);
+      const wheel = 0.5 + 0.5 * Math.sin((v * 72 + (clay - 0.5) * 1.4) * Math.PI * 2);
+      const grit = (hashGrid(x, y, w, seed + 743) - 0.5) * 10;
+      const mx = Math.floor(u * 32) & 7;
+      const keyOn = inFrieze && (((MEANDER_8X8[my] ?? 0) >> (7 - mx)) & 1) === 1;
+      const wave = bv > 0.56 && bv < 0.86 && Math.abs((bv - 0.71) - Math.sin(u * Math.PI * 8) * 0.08) < 0.028;
+      const blackGlaze = keyOn || wave;
+      const [tr, tg, tb] = mix3(176, 82, 48, 218, 122, 74, clay * 0.68 + wheel * 0.32);
+      const glazeSheen = 0.88 + (1 - bv) * 0.18 + wheel * 0.08;
+      let [r, g, b] = blackGlaze ? [24 * glazeSheen, 20 * glazeSheen, 24 * glazeSheen] : [tr, tg, tb];
+      if (isRule) [r, g, b] = mix3(r, g, b, 236, 198, 136, 0.72);
+      setPx(d, (y * w + x) * 4, r + grit, g + grit * 0.85, b + grit * 0.7);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -582,4 +565,5 @@ export const STYLIZED_TERRAIN_PAINTERS_2D: Readonly<Record<StylizedTerrainKind2D
   'circuit-trace': paintCircuitTrace,
   'marble-vein': paintMarbleVein,
   'copper-plate': paintCopperPlate,
+  'greek-terracotta': paintGreekTerracotta,
 };

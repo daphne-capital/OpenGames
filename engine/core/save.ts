@@ -205,6 +205,10 @@ export type MetaProgressionSchemaId =
   | 'knowledge-clue-board'
   | 'gladiator-hall-of-fame'
   | 'blueprint-tech-tree'
+  | 'clinic-wing-expansion'
+  | 'forensic-case-archive'
+  | 'record-crate-vinyls'
+  | 'temple-relic-pantheon'
   | 'custom';
 
 export interface MetaSaveBase {
@@ -265,6 +269,22 @@ export interface MetaSaveBase {
   readonly unlockedBlueprints?: string[];
   readonly techTiers?: Record<string, number>;
   readonly researchPoints?: number;
+  readonly clinicWings?: string[];
+  readonly patientsCured?: number;
+  readonly staffRoster?: Record<string, number>;
+  readonly clinicReputation?: number;
+  readonly solvedCases?: string[];
+  readonly evidenceCatalog?: string[];
+  readonly labTools?: Record<string, number>;
+  readonly detectiveRank?: number;
+  readonly ownedVinyls?: string[];
+  readonly setlistRatings?: Record<string, number>;
+  readonly venueUnlocks?: string[];
+  readonly crowdFame?: number;
+  readonly enshrinedRelics?: string[];
+  readonly blessingRanks?: Record<string, number>;
+  readonly pantheonTiers?: string[];
+  readonly devotionPoints?: number;
 }
 
 export type MetaSaveData<TExtra extends Record<string, unknown> = Record<string, never>> =
@@ -396,6 +416,42 @@ function buildMetaDefaults(metaProgression: string): MetaSaveBase {
         unlockedBlueprints: [],
         techTiers: {},
         researchPoints: 0,
+      };
+    case 'clinic-wing-expansion':
+      return {
+        schema: 'clinic-wing-expansion',
+        ...base,
+        clinicWings: [],
+        patientsCured: 0,
+        staffRoster: {},
+        clinicReputation: 0,
+      };
+    case 'forensic-case-archive':
+      return {
+        schema: 'forensic-case-archive',
+        ...base,
+        solvedCases: [],
+        evidenceCatalog: [],
+        labTools: {},
+        detectiveRank: 1,
+      };
+    case 'record-crate-vinyls':
+      return {
+        schema: 'record-crate-vinyls',
+        ...base,
+        ownedVinyls: [],
+        setlistRatings: {},
+        venueUnlocks: [],
+        crowdFame: 0,
+      };
+    case 'temple-relic-pantheon':
+      return {
+        schema: 'temple-relic-pantheon',
+        ...base,
+        enshrinedRelics: [],
+        blessingRanks: {},
+        pantheonTiers: [],
+        devotionPoints: 0,
       };
     default:
       return { schema: 'custom', ...base };

@@ -17,7 +17,9 @@ export type NaturalTerrainKind2D =
   | 'wood-planks'
   | 'water-ripples'
   | 'snow-ice'
-  | 'sand-zen-rake';
+  | 'sand-zen-rake'
+  | 'jade-carving'
+  | 'runestone-slate';
 
 export function paintMeadowGrass(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
   const img = ctx.createImageData(w, h);
@@ -353,6 +355,104 @@ export function paintSandZenRake(ctx: CanvasRenderingContext2D, w: number, h: nu
   ctx.putImageData(img, 0, 0);
 }
 
+export function paintJadeCarving(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const tiles = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * tiles);
+    const sv = v * tiles - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const col = Math.floor(u * tiles);
+      const su = u * tiles - col;
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const wx = periodicFbm(u, v, 4, 3, seed + 37) - 0.5;
+      const wy = periodicFbm(u + 0.29, v + 0.17, 4, 3, seed + 131) - 0.5;
+      const cloud = periodicFbm((u + wx * 0.2 + 1) % 1, (v + wy * 0.2 + 1) % 1, 6, 4, seed + 257);
+      const vein = Math.pow(1 - Math.abs(Math.sin((u * 3 + v * 2 + cloud * 2.2) * Math.PI)), 6);
+      const tileTone = hashGrid(col, row, tiles, seed + 19);
+      const dx = Math.abs(su - 0.5);
+      const dy = Math.abs(sv - 0.5);
+      const fretOuter = edge > 0.09 && edge < 0.145;
+      const fretStep = (edge > 0.18 && edge < 0.22 && (dx < 0.28 || dy < 0.28)) || (dx + dy > 0.22 && dx + dy < 0.28);
+      const boss = Math.max(dx, dy) < 0.14;
+      const carved = fretOuter || fretStep ? 1 : 0;
+      const i = (y * w + x) * 4;
+      if (edge < 0.036) {
+        const g = 0.58 + (edge / 0.036) * 0.42;
+        d[i] = clampByte(16 * g);
+        d[i + 1] = clampByte(44 * g);
+        d[i + 2] = clampByte(38 * g);
+      } else {
+        const [jr, jg, jb] = mix3(24, 92, 68, 72, 168, 126, cloud * 0.72 + tileTone * 0.28);
+        const [vr, vg, vb] = mix3(jr, jg, jb, 168, 228, 194, Math.min(0.85, vein * 0.75 + (boss ? 0.18 : 0)));
+        const [r, g, b] = carved ? mix3(vr, vg, vb, 18, 62, 52, 0.54) : [vr, vg, vb];
+        const bevel = edge < 0.078 ? (su < 0.08 || sv < 0.08 ? 1.18 : 0.76) : 1.0;
+        const sheen = (0.9 + (1 - su) * 0.08 + (1 - sv) * 0.09) * bevel;
+        d[i] = clampByte(r * sheen);
+        d[i + 1] = clampByte(g * sheen);
+        d[i + 2] = clampByte(b * sheen);
+      }
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function paintRunestoneSlate(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number): void {
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const rows = 4;
+  const cols = 4;
+  for (let y = 0; y < h; y += 1) {
+    const v = y / h;
+    const row = Math.floor(v * rows);
+    const sv = v * rows - row;
+    for (let x = 0; x < w; x += 1) {
+      const u = x / w;
+      const ux = u * cols + (row & 1 ? 0.5 : 0);
+      const col = wrapMod(Math.floor(ux), cols);
+      const su = ux - Math.floor(ux);
+      const edge = Math.min(su, 1 - su, sv, 1 - sv);
+      const slabTone = hashGrid(col, row, cols, seed + 43);
+      const glyphKind = Math.floor(hashGrid(col, row, cols, seed + 211) * 4);
+      const slate = periodicFbm(u, v, 6, 4, seed + 79);
+      const cleave = periodicNoise(u * 0.5, v * 4, 32, seed + 307);
+      const grit = (hashGrid(x, y, w, seed + 887) - 0.5) * 11;
+      const inBox = su > 0.24 && su < 0.76 && sv > 0.2 && sv < 0.8;
+      const cx = su - 0.5;
+      const cy = sv - 0.5;
+      let rune = false;
+      if (inBox) {
+        const stave = Math.abs(cx) < 0.028;
+        const branchA = glyphKind === 0 && Math.abs(Math.abs(cx) - (0.22 - cy)) < 0.026 && cy < 0.18;
+        const branchB = glyphKind === 1 && ((cx > 0 && Math.abs(cx - (cy + 0.14)) < 0.026) || (cx > 0 && Math.abs(cx - (cy - 0.08)) < 0.026));
+        const branchC = glyphKind === 2 && Math.abs(Math.abs(cx) + Math.abs(cy) - 0.19) < 0.028;
+        const branchD = glyphKind === 3 && (Math.abs(cx - cy * 0.85) < 0.026 || Math.abs(cx + cy * 0.85) < 0.026);
+        rune = stave || branchA || branchB || branchC || branchD;
+      }
+      const i = (y * w + x) * 4;
+      if (edge < 0.032) {
+        const ao = 0.55 + (edge / 0.032) * 0.45;
+        d[i] = clampByte(24 * ao);
+        d[i + 1] = clampByte(30 * ao);
+        d[i + 2] = clampByte(38 * ao);
+      } else {
+        const [sr, sg, sb] = mix3(54, 62, 74, 96, 108, 122, slate * 0.62 + slabTone * 0.38);
+        const shade = (0.86 + (cleave - 0.5) * 0.2) * (edge < 0.064 ? (su < 0.07 || sv < 0.07 ? 1.14 : 0.76) : 1);
+        const [r, g, b] = rune ? mix3(sr * shade, sg * shade, sb * shade, 154, 198, 224, 0.58) : [sr * shade, sg * shade, sb * shade];
+        d[i] = clampByte(r + grit);
+        d[i + 1] = clampByte(g + grit);
+        d[i + 2] = clampByte(b + grit * 1.1);
+      }
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, TerrainPainter2D>> = {
   'meadow-grass': paintMeadowGrass,
   cobblestone: paintCobblestone,
@@ -362,4 +462,6 @@ export const NATURAL_TERRAIN_PAINTERS_2D: Readonly<Record<NaturalTerrainKind2D, 
   'water-ripples': paintWaterRipples,
   'snow-ice': paintSnowIce,
   'sand-zen-rake': paintSandZenRake,
+  'jade-carving': paintJadeCarving,
+  'runestone-slate': paintRunestoneSlate,
 };

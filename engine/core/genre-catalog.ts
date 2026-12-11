@@ -1,6 +1,6 @@
 /**
  * Comprehensive Universal Genre, Play Style, Camera, and Viewport Catalog.
- * Covers 88 game genres, 36 play styles, 28 camera perspectives, and 3 viewport orientations.
+ * Covers 100 game genres, 40 play styles, 32 camera perspectives, and 3 viewport orientations.
  * Pure TypeScript data — zero DOM or renderer dependencies.
  */
 
@@ -95,6 +95,18 @@ export const GENRE_IDS = [
   'ice-sliding-puzzle',
   'balloon-physics-float',
   'crowd-swarm-commander',
+  'pinball-roguelike',
+  'survivors-bullet-heaven-3d',
+  'rhythm-tactics-dungeon',
+  'deck-city-builder',
+  'ferry-boat-harbor-sim',
+  'hospital-clinic-tycoon',
+  'detective-forensics-lab',
+  'music-dj-turntable',
+  'domino-chain-physics',
+  'origami-fold-puzzle',
+  'archery-wind-range',
+  'mech-tactical-squad',
   'custom',
 ] as const;
 
@@ -136,6 +148,10 @@ export const PLAY_STYLE_IDS = [
   'merge-drag-stack',
   'swarm-rally-beacon',
   'airspace-vector-draw',
+  'beat-grid-step',
+  'origami-crease-fold',
+  'turntable-scratch-cue',
+  'bow-draw-wind-aim',
   'custom',
 ] as const;
 
@@ -169,6 +185,10 @@ export const CAMERA_STYLE_IDS = [
   'subterranean-dig-follow',
   'radar-scope-ortho',
   'over-the-shoulder-3d',
+  'isometric-rotatable-4dir',
+  'first-person-cockpit-3d',
+  'macro-tabletop-closeup',
+  'multi-lane-perspective',
   'custom',
 ] as const;
 
@@ -385,12 +405,32 @@ export const PLAY_STYLE_RECIPES: Readonly<Record<PlayStyleId, PlayStyleRecipe>> 
   'swarm-rally-beacon': {
     id: 'swarm-rally-beacon', label: 'Swarm Rally Beacon', inputs: ['mouse', 'touch', 'keyboard', 'gamepad'],
     touchLayout: 'stick-buttons', pointerLock: false, pointerFirst: true, pauseFriendly: false, defaultTickRate: 60,
-    extraPrimitives: ['SpatialHash2D', 'steerFlock'],
+    extraPrimitives: ['SpatialHash2D', 'flocking2D'],
   },
   'airspace-vector-draw': {
     id: 'airspace-vector-draw', label: 'Airspace Vector Draw', inputs: ['mouse', 'touch', 'keyboard'],
     touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: true, defaultTickRate: 60,
     extraPrimitives: ['SpatialHash2D', 'createFsm'],
+  },
+  'beat-grid-step': {
+    id: 'beat-grid-step', label: 'Beat-Grid Step', inputs: ['keyboard', 'gamepad', 'mouse', 'touch'],
+    touchLayout: 'stick-buttons', pointerLock: false, pointerFirst: false, pauseFriendly: false, defaultTickRate: 120,
+    extraPrimitives: ['createAudioDirector', 'createActionBuffer'],
+  },
+  'origami-crease-fold': {
+    id: 'origami-crease-fold', label: 'Origami Crease & Fold', inputs: ['mouse', 'touch', 'keyboard'],
+    touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: true, defaultTickRate: 60,
+    extraPrimitives: ['createHistoryStack', 'createJuice'],
+  },
+  'turntable-scratch-cue': {
+    id: 'turntable-scratch-cue', label: 'Turntable Scratch & Cue', inputs: ['mouse', 'touch', 'keyboard', 'gamepad'],
+    touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: false, defaultTickRate: 120,
+    extraPrimitives: ['createAudioDirector', 'createScoreTracker'],
+  },
+  'bow-draw-wind-aim': {
+    id: 'bow-draw-wind-aim', label: 'Bow Draw & Wind Aim', inputs: ['mouse', 'touch', 'keyboard', 'gamepad'],
+    touchLayout: 'tap-only', pointerLock: false, pointerFirst: true, pauseFriendly: false, defaultTickRate: 60,
+    extraPrimitives: ['createJuice', 'createActionBuffer'],
   },
   custom: {
     id: 'custom', label: 'Custom Play Style', inputs: ['keyboard', 'mouse', 'gamepad', 'touch'],
@@ -427,6 +467,10 @@ export const CAMERA_STYLE_RECIPES: Readonly<Record<CameraStyleId, CameraStyleRec
   'subterranean-dig-follow': { id: 'subterranean-dig-follow', label: 'Subterranean Dig Follow', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['2d', 'canvas2d'] },
   'radar-scope-ortho': { id: 'radar-scope-ortho', label: 'Radar Scope Ortho', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['canvas2d', '2d'] },
   'over-the-shoulder-3d': { id: 'over-the-shoulder-3d', label: 'Over-The-Shoulder 3D', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d'] },
+  'isometric-rotatable-4dir': { id: 'isometric-rotatable-4dir', label: 'Isometric Rotatable 4-Dir', requires3D: false, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d', '2d', 'canvas2d'] },
+  'first-person-cockpit-3d': { id: 'first-person-cockpit-3d', label: 'First-Person 3D Cockpit', requires3D: true, preferPortrait: false, worldPlane: 'xz', recommendedModes: ['3d'] },
+  'macro-tabletop-closeup': { id: 'macro-tabletop-closeup', label: 'Macro Tabletop Close-Up', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['canvas2d', '2d', '3d'] },
+  'multi-lane-perspective': { id: 'multi-lane-perspective', label: 'Multi-Lane Perspective', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['2d', 'canvas2d', '3d'] },
   custom: { id: 'custom', label: 'Custom Camera', requires3D: false, preferPortrait: false, worldPlane: 'xy', recommendedModes: ['canvas2d', '2d', '3d', 'custom'] },
 };
 
@@ -517,12 +561,24 @@ const RAW_GENRES: Readonly<Record<GenreId, GRow>> = {
   'photography-safari': ['Photography Safari', 'narrative-rpg', 'camera-viewfinder-snap', 'viewfinder-lens-zoom', '2d', 'gouache-storybook', 'cozy-chiptune', 'landscape', 48, 5, false, 'docs/genres/photography-exploration.md', ['createRegistry', 'createSaveStore', 'CameraRig2D', 'createJuice']],
   'language-cipher-decode': ['Language Cipher Decode', 'pointer-puzzle', 'pointer-tactile', 'fixed-board', 'canvas2d', 'copperplate-etching', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/time-loop-deduction.md', ['createStageCanvas2D', 'createHistoryStack', 'createRegistry', 'createSaveStore']],
   'pet-tamagotchi-care': ['Virtual Pet Care', 'narrative-rpg', 'pointer-tactile', 'fixed-board', 'canvas2d', 'pastel-crayon-sketch', 'cozy-chiptune', 'portrait', 36, 3, false, 'docs/genres/creature-collector.md', ['createStageCanvas2D', 'createFsm', 'createSaveStore', 'createJuice']],
-  'gladiator-arena-mgmt': ['Gladiator Arena Mgmt', 'tactical-strategy', 'realtime-with-pause', 'isometric', '2d', 'marble-neoclassical', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/tactics-td.md', ['createRegistry', 'createFsm', 'createSaveStore', 'SpatialHash2D']],
+  'gladiator-arena-mgmt': ['Gladiator Arena Mgmt', 'tactical-strategy', 'realtime-with-pause', 'isometric', '2d', 'marble-neoclassical', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/gladiator-arena-mgmt.md', ['createRegistry', 'createFsm', 'createSaveStore', 'SpatialHash2D']],
   'mech-garage-customizer': ['Mech Garage Customizer', 'physics-builder', 'drag-and-drop', 'orbital-3d', '3d', 'sci-fi-industrial', 'tactical-ambient', 'landscape', 48, 5, false, 'docs/genres/physics-sandbox.md', ['createStage3D', 'createInventory', 'createRegistry', 'createSaveStore']],
   'laser-mirror-optics': ['Laser Mirror Optics', 'pointer-puzzle', 'tile-rotate-connect', 'fixed-board', 'canvas2d', 'isometric-bauhaus', 'tactical-ambient', 'any', 36, 3, false, 'docs/genres/pipe-circuit-optics.md', ['createStageCanvas2D', 'createHistoryStack', 'createJuice', 'bakeProceduralSurface']],
   'ice-sliding-puzzle': ['Ice Sliding Puzzle', 'pointer-puzzle', 'grid-step-turn', 'fixed-board', 'canvas2d', 'frosted-glass', 'cozy-chiptune', 'any', 36, 3, false, 'docs/genres/puzzle-board.md', ['createStageCanvas2D', 'createHistoryStack', 'createSaveStore', 'createJuice']],
   'balloon-physics-float': ['Balloon Physics Float', 'physics-builder', 'one-button-timing', 'side-view', '2d', 'pastel-crayon-sketch', 'cozy-chiptune', 'landscape', 48, 5, false, 'docs/genres/physics-sandbox.md', ['overlapCircle2D', 'springStep', 'createJuice', 'ParticleSystem2D']],
-  'crowd-swarm-commander': ['Crowd Swarm Commander', 'tactical-strategy', 'swarm-rally-beacon', 'top-down', '2d', 'cel-comic-noir', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/tactics-td.md', ['SpatialHash2D', 'flocking2D', 'createWaveDirector', 'createJuice']],
+  'crowd-swarm-commander': ['Crowd Swarm Commander', 'tactical-strategy', 'swarm-rally-beacon', 'top-down', '2d', 'cel-comic-noir', 'arcade-drive', 'landscape', 48, 5, false, 'docs/genres/crowd-swarm-commander.md', ['SpatialHash2D', 'flocking2D', 'createWaveDirector', 'createJuice']],
+  'pinball-roguelike': ['Pinball Roguelike', 'avatar-action', 'realtime-action', 'vertical-scroll', '2d', 'mayan-jade-carving', 'arcade-drive', 'portrait', 48, 5, false, 'docs/genres/arcade-pinball-breaker.md', ['resolveCircleCircleBounce2D', 'resolveCircleAABBBounce2D', 'createDeck', 'createJuice']],
+  'survivors-bullet-heaven-3d': ['3D Bullet-Heaven Survivors', 'avatar-action', 'realtime-action', 'third-person-orbit', '3d', 'biopunk-chitin-glow', 'arcade-drive', 'landscape', 48, 5, true, 'docs/genres/action-shooter.md', ['createStage3D', 'SpatialHash3D', 'createWaveDirector', 'createBurstParticles3D']],
+  'rhythm-tactics-dungeon': ['Rhythm Tactics Dungeon', 'tactical-strategy', 'beat-grid-step', 'top-down', '2d', 'mayan-jade-carving', 'synthwave-pulse', 'landscape', 48, 5, false, 'docs/genres/rhythm-tactics-dungeon.md', ['createAudioDirector', 'findPathGrid', 'createActionBuffer', 'createJuice']],
+  'deck-city-builder': ['Deck City Builder', 'tactical-strategy', 'deck-grid-placement', 'isometric-rotatable-4dir', '2d', 'isometric-paper-craft', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/deck-city-builder.md', ['createDeck', 'draftWeightedUnique', 'findPathGrid', 'createSaveStore']],
+  'ferry-boat-harbor-sim': ['Ferry Boat Harbor Sim', 'physics-builder', 'vehicle-steering', 'top-down-rotating', '2d', 'cartographic-atlas', 'cozy-chiptune', 'landscape', 48, 5, false, 'docs/genres/submarine-naval-sim.md', ['SpatialHash2D', 'createQuestTracker', 'createSaveStore', 'createJuice']],
+  'hospital-clinic-tycoon': ['Hospital Clinic Tycoon', 'tactical-strategy', 'realtime-with-pause', 'isometric-rotatable-4dir', '2d', 'bauhaus-poster-bold', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/hospital-clinic-tycoon.md', ['findPathGrid', 'createRegistry', 'createFsm', 'createSaveStore']],
+  'detective-forensics-lab': ['Detective Forensics Lab', 'narrative-rpg', 'pointer-tactile', 'macro-tabletop-closeup', 'canvas2d', 'noir-charcoal-sketch', 'tactical-ambient', 'landscape', 36, 3, false, 'docs/genres/detective-forensics-lab.md', ['createStageCanvas2D', 'createHistoryStack', 'createDialogueRunner', 'createSaveStore']],
+  'music-dj-turntable': ['Music DJ Turntable', 'avatar-action', 'turntable-scratch-cue', 'multi-lane-perspective', '2d', 'neon-arcade-carpet', 'synthwave-pulse', 'landscape', 48, 5, false, 'docs/genres/music-rhythm-sandbox.md', ['createAudioDirector', 'createScoreTracker', 'createActionBuffer', 'createJuice']],
+  'domino-chain-physics': ['Domino Chain Physics', 'physics-builder', 'drag-and-drop', 'macro-tabletop-closeup', '2d', 'isometric-paper-craft', 'cozy-chiptune', 'landscape', 36, 3, false, 'docs/genres/domino-chain-physics.md', ['SpatialHash2D', 'resolveCircleCircleBounce2D', 'createHistoryStack', 'createJuice']],
+  'origami-fold-puzzle': ['Origami Fold Puzzle', 'pointer-puzzle', 'origami-crease-fold', 'macro-tabletop-closeup', 'canvas2d', 'chinese-gongbi-silk', 'cozy-chiptune', 'any', 36, 3, false, 'docs/genres/origami-fold-puzzle.md', ['createStageCanvas2D', 'createHistoryStack', 'bakeProceduralSurface', 'createJuice']],
+  'archery-wind-range': ['Archery Wind Range', 'avatar-action', 'bow-draw-wind-aim', 'side-parallax-zoom', '2d', 'greek-terracotta-vase', 'tactical-ambient', 'landscape', 48, 5, false, 'docs/genres/archery-wind-range.md', ['overlapCircle2D', 'createScoreTracker', 'createActionBuffer', 'createJuice']],
+  'mech-tactical-squad': ['Mech Tactical Squad', 'tactical-strategy', 'turn-based', 'isometric-rotatable-4dir', '3d', 'cyber-hologram-ui', 'tactical-ambient', 'landscape', 48, 5, false, 'docs/genres/mech-tactical-squad.md', ['createStage3D', 'findPathHex', 'createTurnQueue', 'createStatusEffectManager']],
   custom: ['Custom Game', 'custom', 'custom', 'custom', 'canvas2d', 'custom', 'none', 'landscape', 36, 3, false, 'docs/API.md', ['defineGame', 'createRng', 'createJuice', 'createSaveStore']],
 };
 

@@ -84,10 +84,10 @@ export const ART_RULES: readonly PromptRule<ArtStyleId>[] = [
   [/\b(?:industrial|dieselpunk|brushed[- ]?steel|mech bay)\b/i, 'sci-fi-industrial'],
   [/\b(?:diorama(?!\s+zoom)|miniature|tilt[- ]?shift)\b/i, 'isometric-diorama'],
   [/\b(?:bauhaus|minimalist|swiss|monolith(?!\s+bar))\b/i, 'minimalist-bauhaus'],
-  [/\b(?:crt|scanline|phosphor|retro(?!\s+(?:lcd|space|1970s|1980s|pixel)))\b/i, 'retro-crt'],
+  [/\b(?:crt|scanline|phosphor|retro(?!\s+(?:lcd|space|1970s|1980s|pixel|mono)))\b/i, 'retro-crt'],
   [/\b(?:neon(?!\s+rain)|cyberpunk|cyber(?!\s+amber)|hologram)\b/i, 'neon-cyber'],
   [/\b(?:orbital(?!\s+(?:gravity|planet))|deep[- ]?space|starfield|hdr)\b/i, 'orbital-hdr'],
-  [/\b(?:tactical(?!\s+(?:flanking|grid|deliberate|pause|bezel|pan))|military|radar(?!\s+(?:scope|strip)))\b/i, 'tactical-clean'],
+  [/\b(?:tactical(?!\s+(?:flanking|grid|deliberate|pause|bezel|pan|mech|multi))|military|radar(?!\s+(?:scope|strip)))\b/i, 'tactical-clean'],
   [/\b(?:sunny|cartoon|stylized|bright)\b/i, 'sunny-stylized'],
 ];
 
@@ -283,13 +283,13 @@ export const SETTING_RULES: readonly PromptRule<SettingId>[] = [
   [/\b(?:western|cowboy|frontier|outlaw|saloon)\b/i, 'western-frontier'],
   [/\b(?:post[- ]?apocalyptic|wasteland|zombie|mad max|scrap)\b/i, 'post-apocalyptic'],
   [/\b(?:ancient|roman|greek|antiquity)\b/i, 'historical-ancient'],
-  [/\b(?:dark medieval|medieval|castle|knight|dungeon)\b/i, 'dark-medieval'],
-  [/\b(?:fantasy(?!\s+console)|wizard|dragon|magic|elf|potion)\b/i, 'high-fantasy'],
   [/\b(?:cyberpunk|megacity|hacker|neon city)\b/i, 'cyberpunk-metro'],
+  [/\b(?:dark medieval|medieval|castle|knight|dungeon)\b/i, 'dark-medieval'],
+  [/\b(?:(?<!power\s)fantasy(?!\s+console)|wizard|dragon|magic|elf|potion)\b/i, 'high-fantasy'],
   [/\b(?:space(?!\s+drone)|galaxy|starship|orbital(?!\s+gravity)|planet|alien|sci[- ]?fi)\b/i, 'sci-fi-space'],
   [/\b(?:farm|garden|bakery|cafe|cottage|village|pastoral(?!\s+warm))\b/i, 'cozy-pastoral'],
-  [/\b(?:city|urban|metro|street|modern)\b/i, 'modern-urban'],
-  [/\b(?:abstract|geometric|minimal(?!\s+(?:clean|floating|foley|vfx|hud|zen)))\b/i, 'abstract-geometric'],
+  [/\b(?:city(?!\s*[- ]?builder)|urban|metro|street(?!\s+style)|modern)\b/i, 'modern-urban'],
+  [/\b(?:abstract|geometric|minimal(?!\s+(?:clean|floating|foley|vfx|hud|zen|corner)))\b/i, 'abstract-geometric'],
 ];
 
 export const LOOP_RULES: readonly PromptRule<LoopStyleId>[] = [

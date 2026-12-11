@@ -1,5 +1,5 @@
 /**
- * Universal 28-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × EconomyModel × NarrativeDelivery × PhysicsFeel × CameraJuice`).
+ * Universal 32-Axis Composable Game Matrix (`Genre × ArtStyle × PlayStyle × Camera × ... × ProgressionCurve × WorldScale × SoundMix × UiDensity`).
  * Deterministic blueprint composer shared by `@engine/matrix`, `tools/new-game.mjs`, and game cartridges.
  * Pure TypeScript — zero DOM, Canvas, or Three.js dependencies.
  */
@@ -25,9 +25,11 @@ import {
   META_PROGRESSION_IDS, META_PROGRESSION_RECIPES, NARRATIVE_DELIVERY_IDS, NARRATIVE_DELIVERY_RECIPES,
   PACING_IDS, PACING_RECIPES, PHYSICS_FEEL_IDS, PHYSICS_FEEL_RECIPES,
   PHYSICS_MODEL_IDS, PHYSICS_MODEL_RECIPES, PLAYER_MODE_IDS, PLAYER_MODE_RECIPES,
-  SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES, SETTING_IDS, SETTING_RECIPES,
-  TONE_IDS, TONE_RECIPES, VFX_DENSITY_IDS, VFX_DENSITY_RECIPES,
-  WORLD_GEN_IDS, WORLD_GEN_RECIPES,
+  PROGRESSION_CURVE_IDS, PROGRESSION_CURVE_RECIPES, SESSION_LENGTH_IDS, SESSION_LENGTH_RECIPES,
+  SETTING_IDS, SETTING_RECIPES, SOUND_MIX_IDS, SOUND_MIX_RECIPES,
+  TONE_IDS, TONE_RECIPES, UI_DENSITY_IDS, UI_DENSITY_RECIPES,
+  VFX_DENSITY_IDS, VFX_DENSITY_RECIPES, WORLD_GEN_IDS, WORLD_GEN_RECIPES,
+  WORLD_SCALE_IDS, WORLD_SCALE_RECIPES,
   inferAiBehaviorForGenreAndLoop, inferAudioForArtAndSetting, inferCameraJuiceForCameraToneAndVfx,
   inferColorPaletteMoodForArtAndSetting, inferCombatStyleForGenreAndPlay,
   inferControlSchemeForPlay, inferDifficultyForGenreAndLoop, inferEconomyForGenreAndLoop,
@@ -35,13 +37,14 @@ import {
   inferLightingMoodForSettingAndArt, inferLoopForGenre,
   inferMetaProgressionForGenreAndLoop, inferNarrativeForGenreAndTone, inferPacingForGenreAndLoop,
   inferPhysicsFeelForPhysicsPlayAndGenre, inferPhysicsForGenreAndPlay, inferPlayerModeForGenre,
-  inferSessionLengthForLoopAndPacing, inferSettingForGenre,
-  inferToneForSettingAndArt, inferVfxDensityForArtAndTone, inferWorldGenForGenreAndLoop,
+  inferProgressionCurveForGenreAndLoop, inferSessionLengthForLoopAndPacing, inferSettingForGenre,
+  inferSoundMixForAudioAndPacing, inferToneForSettingAndArt, inferUiDensityForGenreHudAndOrientation,
+  inferVfxDensityForArtAndTone, inferWorldGenForGenreAndLoop, inferWorldScaleForGenreAndWorldGen,
   isAiBehaviorId, isAudioStyleId, isCameraJuiceId, isColorPaletteMoodId, isCombatStyleId,
   isControlSchemeId, isDifficultyCurveId, isEconomyModelId, isFailStateStyleId, isHudStyleId,
   isLightingMoodId, isLoopStyleId, isMetaProgressionId, isNarrativeDeliveryId, isPacingId,
-  isPhysicsFeelId, isPhysicsModelId, isPlayerModeId, isSessionLengthId, isSettingId,
-  isToneId, isVfxDensityId, isWorldGenId,
+  isPhysicsFeelId, isPhysicsModelId, isPlayerModeId, isProgressionCurveId, isSessionLengthId,
+  isSettingId, isSoundMixId, isToneId, isUiDensityId, isVfxDensityId, isWorldGenId, isWorldScaleId,
   type AiBehaviorId, type AiBehaviorRecipe, type AudioStyleId, type AudioStyleRecipe,
   type CameraJuiceId, type CameraJuiceRecipe, type ColorPaletteMoodId, type ColorPaletteMoodRecipe,
   type CombatStyleId, type CombatStyleRecipe, type ControlSchemeId, type ControlSchemeRecipe,
@@ -50,9 +53,11 @@ import {
   type LightingMoodRecipe, type LoopStyleId, type LoopStyleRecipe, type MetaProgressionRecipe,
   type NarrativeDeliveryId, type NarrativeDeliveryRecipe, type PacingId, type PacingRecipe,
   type PhysicsFeelId, type PhysicsFeelRecipe, type PhysicsModelId, type PhysicsModelRecipe,
-  type PlayerModeId, type PlayerModeRecipe, type SessionLengthId, type SessionLengthRecipe,
-  type SettingId, type SettingRecipe, type ToneId, type ToneRecipe,
-  type VfxDensityId, type VfxDensityRecipe, type WorldGenId, type WorldGenRecipe,
+  type PlayerModeId, type PlayerModeRecipe, type ProgressionCurveId, type ProgressionCurveRecipe,
+  type SessionLengthId, type SessionLengthRecipe, type SettingId, type SettingRecipe,
+  type SoundMixId, type SoundMixRecipe, type ToneId, type ToneRecipe,
+  type UiDensityId, type UiDensityRecipe, type VfxDensityId, type VfxDensityRecipe,
+  type WorldGenId, type WorldGenRecipe, type WorldScaleId, type WorldScaleRecipe,
 } from './matrix-axes.ts';
 import type {
   ActiveDevice, GameRenderMode, GenreProfile, LightingMoodId,
@@ -72,6 +77,8 @@ export interface GameMatrixInput {
   readonly vfxDensity?: VfxDensityId; readonly sessionLength?: SessionLengthId;
   readonly economyModel?: EconomyModelId; readonly narrativeDelivery?: NarrativeDeliveryId;
   readonly physicsFeel?: PhysicsFeelId; readonly cameraJuice?: CameraJuiceId;
+  readonly progressionCurve?: ProgressionCurveId; readonly worldScale?: WorldScaleId;
+  readonly soundMix?: SoundMixId; readonly uiDensity?: UiDensityId;
   readonly archetype?: ScaffoldArchetype; readonly profile?: GenreProfile; readonly preset?: VisualPresetId;
   readonly music?: MusicMoodId; readonly orientation?: ViewportOrientation;
   readonly genreLabel?: string; readonly themeOverrides?: ShellThemeOverrides;
@@ -99,6 +106,8 @@ export interface ComposedGameBlueprint {
   readonly combatStyle: CombatStyleId; readonly aiBehavior: AiBehaviorId; readonly vfxDensity: VfxDensityId;
   readonly sessionLength: SessionLengthId; readonly economyModel: EconomyModelId;
   readonly narrativeDelivery: NarrativeDeliveryId; readonly physicsFeel: PhysicsFeelId; readonly cameraJuice: CameraJuiceId;
+  readonly progressionCurve: ProgressionCurveId; readonly worldScale: WorldScaleId;
+  readonly soundMix: SoundMixId; readonly uiDensity: UiDensityId;
   readonly mode: GameRenderMode; readonly preset: VisualPresetId; readonly musicMood: MusicMoodId;
   readonly orientation: ViewportOrientation; readonly viewport: BlueprintViewport;
   readonly archetype: ScaffoldArchetype; readonly templateName: StarterTemplateName;
@@ -116,6 +125,8 @@ export interface ComposedGameBlueprint {
     readonly combatStyle: CombatStyleRecipe; readonly aiBehavior: AiBehaviorRecipe; readonly vfxDensity: VfxDensityRecipe;
     readonly sessionLength: SessionLengthRecipe; readonly economyModel: EconomyModelRecipe;
     readonly narrativeDelivery: NarrativeDeliveryRecipe; readonly physicsFeel: PhysicsFeelRecipe; readonly cameraJuice: CameraJuiceRecipe;
+    readonly progressionCurve: ProgressionCurveRecipe; readonly worldScale: WorldScaleRecipe;
+    readonly soundMix: SoundMixRecipe; readonly uiDensity: UiDensityRecipe;
   };
 }
 
@@ -135,12 +146,14 @@ export interface MatrixAxesSummary {
   readonly aiBehaviors: readonly AiBehaviorId[]; readonly vfxDensities: readonly VfxDensityId[];
   readonly sessionLengths: readonly SessionLengthId[]; readonly economyModels: readonly EconomyModelId[];
   readonly narrativeDeliveries: readonly NarrativeDeliveryId[]; readonly physicsFeels: readonly PhysicsFeelId[];
-  readonly cameraJuices: readonly CameraJuiceId[];
+  readonly cameraJuices: readonly CameraJuiceId[]; readonly progressionCurves: readonly ProgressionCurveId[];
+  readonly worldScales: readonly WorldScaleId[]; readonly soundMixes: readonly SoundMixId[];
+  readonly uiDensities: readonly UiDensityId[];
   readonly orientations: readonly ViewportOrientation[]; readonly renderModes: readonly GameRenderMode[];
 }
 
 const MODE_PRIMITIVES: Readonly<Record<GameRenderMode, readonly string[]>> = {
-  '2d': ['createStage2D', 'getPalette2DForArtStyle', 'bakeTerrain'],
+  '2d': ['createStage2D', 'getPalette2DForArtStyle', 'bakeTerrainTexture2D'],
   '3d': ['createStage3D', 'applyArtStyle3D', 'bakeProceduralPbrMaterial'],
   canvas2d: ['createStageCanvas2D', 'bakeProceduralSurface'],
   custom: ['defineGame'],
@@ -151,6 +164,7 @@ const RENDER_MODES: readonly GameRenderMode[] = ['2d', '3d', 'canvas2d', 'custom
 const STATUS_EFFECT_GENRES: ReadonlySet<GenreId> = new Set<GenreId>([
   'tactical-srpg', 'turn-based-jrpg', 'action-rpg-soulslike', 'topdown-rpg-roguelike',
   'card-deckbuilder', 'deck-tactics-grid', 'alchemy-potion-craft', 'tower-climb-roguelike',
+  'rhythm-tactics-dungeon', 'mech-tactical-squad',
 ]);
 
 function resolveGenreId(input: GameMatrixInput): GenreId {
@@ -187,8 +201,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   const genreId = resolveGenreId(input);
   const g = GENRE_RECIPES[genreId];
 
-  const settingId: SettingId =
-    input.setting && isSettingId(input.setting) ? input.setting : inferSettingForGenre(genreId);
+  const settingId: SettingId = input.setting && isSettingId(input.setting) ? input.setting : inferSettingForGenre(genreId);
   const s = SETTING_RECIPES[settingId];
 
   const artId: ArtStyleId =
@@ -203,8 +216,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
             : g.defaultArtStyle;
   const a = ART_STYLE_RECIPES[artId];
 
-  const playId: PlayStyleId =
-    input.play && isPlayStyleId(input.play) ? input.play : g.defaultPlayStyle;
+  const playId: PlayStyleId = input.play && isPlayStyleId(input.play) ? input.play : g.defaultPlayStyle;
   const p = PLAY_STYLE_RECIPES[playId];
 
   const cameraId: CameraStyleId =
@@ -215,48 +227,25 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
         : g.defaultCamera;
   const c = CAMERA_STYLE_RECIPES[cameraId];
 
-  const loopId: LoopStyleId =
-    input.loop && isLoopStyleId(input.loop) ? input.loop : inferLoopForGenre(genreId);
+  const loopId: LoopStyleId = input.loop && isLoopStyleId(input.loop) ? input.loop : inferLoopForGenre(genreId);
   const l = LOOP_STYLE_RECIPES[loopId];
-
-  const audioId: AudioStyleId =
-    input.audio && isAudioStyleId(input.audio) ? input.audio : inferAudioForArtAndSetting(artId, settingId);
+  const audioId: AudioStyleId = input.audio && isAudioStyleId(input.audio) ? input.audio : inferAudioForArtAndSetting(artId, settingId);
   const au = AUDIO_STYLE_RECIPES[audioId];
-
-  const physicsId: PhysicsModelId =
-    input.physics && isPhysicsModelId(input.physics) ? input.physics : inferPhysicsForGenreAndPlay(genreId, playId);
+  const physicsId: PhysicsModelId = input.physics && isPhysicsModelId(input.physics) ? input.physics : inferPhysicsForGenreAndPlay(genreId, playId);
   const ph = PHYSICS_MODEL_RECIPES[physicsId];
-
-  const playersId: PlayerModeId =
-    input.players && isPlayerModeId(input.players) ? input.players : inferPlayerModeForGenre(genreId, loopId);
+  const playersId: PlayerModeId = input.players && isPlayerModeId(input.players) ? input.players : inferPlayerModeForGenre(genreId, loopId);
   const pm = PLAYER_MODE_RECIPES[playersId];
-
-  const difficultyId: DifficultyCurveId =
-    input.difficulty && isDifficultyCurveId(input.difficulty) ? input.difficulty : inferDifficultyForGenreAndLoop(genreId, loopId);
+  const difficultyId: DifficultyCurveId = input.difficulty && isDifficultyCurveId(input.difficulty) ? input.difficulty : inferDifficultyForGenreAndLoop(genreId, loopId);
   const df = DIFFICULTY_CURVE_RECIPES[difficultyId];
-
-  const worldGenId: WorldGenId =
-    input.worldGen && isWorldGenId(input.worldGen) ? input.worldGen : inferWorldGenForGenreAndLoop(genreId, loopId);
+  const worldGenId: WorldGenId = input.worldGen && isWorldGenId(input.worldGen) ? input.worldGen : inferWorldGenForGenreAndLoop(genreId, loopId);
   const wg = WORLD_GEN_RECIPES[worldGenId];
-
-  const hudStyleId: HudStyleId =
-    input.hudStyle && isHudStyleId(input.hudStyle) ? input.hudStyle : inferHudStyleForArtAndGenre(artId, genreId);
+  const hudStyleId: HudStyleId = input.hudStyle && isHudStyleId(input.hudStyle) ? input.hudStyle : inferHudStyleForArtAndGenre(artId, genreId);
   const hs = HUD_STYLE_RECIPES[hudStyleId];
-
-  const toneId: ToneId =
-    input.tone && isToneId(input.tone) ? input.tone : inferToneForSettingAndArt(settingId, artId);
+  const toneId: ToneId = input.tone && isToneId(input.tone) ? input.tone : inferToneForSettingAndArt(settingId, artId);
   const tn = TONE_RECIPES[toneId];
-
-  const lightingMoodId: LightingMoodId =
-    input.lightingMood && isLightingMoodId(input.lightingMood)
-      ? input.lightingMood
-      : inferLightingMoodForSettingAndArt(settingId, artId);
+  const lightingMoodId: LightingMoodId = input.lightingMood && isLightingMoodId(input.lightingMood) ? input.lightingMood : inferLightingMoodForSettingAndArt(settingId, artId);
   const lm = LIGHTING_MOOD_RECIPES[lightingMoodId];
-
-  const metaProgressionId: MetaProgressionId =
-    input.metaProgression && isMetaProgressionId(input.metaProgression)
-      ? input.metaProgression
-      : inferMetaProgressionForGenreAndLoop(genreId, loopId);
+  const metaProgressionId: MetaProgressionId = input.metaProgression && isMetaProgressionId(input.metaProgression) ? input.metaProgression : inferMetaProgressionForGenreAndLoop(genreId, loopId);
   const mp = META_PROGRESSION_RECIPES[metaProgressionId];
 
   const mode: GameRenderMode =
@@ -276,136 +265,70 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       : c.preferPortrait
         ? 'portrait'
         : g.defaultOrientation;
+  const viewport: BlueprintViewport = orientation === 'portrait'
+    ? { width: 720, height: 1280, orientation }
+    : { width: 1280, height: 720, orientation };
 
-  const viewport: BlueprintViewport =
-    orientation === 'portrait'
-      ? { width: 720, height: 1280, orientation }
-      : { width: 1280, height: 720, orientation };
-
-  const pacingId: PacingId =
-    input.pacing && isPacingId(input.pacing) ? input.pacing : inferPacingForGenreAndLoop(genreId, loopId);
+  const pacingId: PacingId = input.pacing && isPacingId(input.pacing) ? input.pacing : inferPacingForGenreAndLoop(genreId, loopId);
   const pc = PACING_RECIPES[pacingId];
-
   const explicitControlScheme = Boolean(input.controlScheme && isControlSchemeId(input.controlScheme));
-  const controlSchemeId: ControlSchemeId =
-    input.controlScheme && isControlSchemeId(input.controlScheme)
-      ? input.controlScheme
-      : inferControlSchemeForPlay(playId, orientation);
+  const controlSchemeId: ControlSchemeId = input.controlScheme && isControlSchemeId(input.controlScheme) ? input.controlScheme : inferControlSchemeForPlay(playId, orientation);
   const cs = CONTROL_SCHEME_RECIPES[controlSchemeId];
-
-  const colorPaletteMoodId: ColorPaletteMoodId =
-    input.colorPaletteMood && isColorPaletteMoodId(input.colorPaletteMood)
-      ? input.colorPaletteMood
-      : inferColorPaletteMoodForArtAndSetting(artId, settingId);
+  const colorPaletteMoodId: ColorPaletteMoodId = input.colorPaletteMood && isColorPaletteMoodId(input.colorPaletteMood) ? input.colorPaletteMood : inferColorPaletteMoodForArtAndSetting(artId, settingId);
   const cm = COLOR_PALETTE_MOOD_RECIPES[colorPaletteMoodId];
-
-  const failStateStyleId: FailStateStyleId =
-    input.failStateStyle && isFailStateStyleId(input.failStateStyle)
-      ? input.failStateStyle
-      : inferFailStateForGenreLoopAndDifficulty(genreId, loopId, difficultyId);
+  const failStateStyleId: FailStateStyleId = input.failStateStyle && isFailStateStyleId(input.failStateStyle) ? input.failStateStyle : inferFailStateForGenreLoopAndDifficulty(genreId, loopId, difficultyId);
   const fs = FAIL_STATE_STYLE_RECIPES[failStateStyleId];
-
-  const combatStyleId: CombatStyleId =
-    input.combatStyle && isCombatStyleId(input.combatStyle)
-      ? input.combatStyle
-      : inferCombatStyleForGenreAndPlay(genreId, playId);
+  const combatStyleId: CombatStyleId = input.combatStyle && isCombatStyleId(input.combatStyle) ? input.combatStyle : inferCombatStyleForGenreAndPlay(genreId, playId);
   const cb = COMBAT_STYLE_RECIPES[combatStyleId];
-
-  const aiBehaviorId: AiBehaviorId =
-    input.aiBehavior && isAiBehaviorId(input.aiBehavior)
-      ? input.aiBehavior
-      : inferAiBehaviorForGenreAndLoop(genreId, loopId);
+  const aiBehaviorId: AiBehaviorId = input.aiBehavior && isAiBehaviorId(input.aiBehavior) ? input.aiBehavior : inferAiBehaviorForGenreAndLoop(genreId, loopId);
   const ai = AI_BEHAVIOR_RECIPES[aiBehaviorId];
-
-  const vfxDensityId: VfxDensityId =
-    input.vfxDensity && isVfxDensityId(input.vfxDensity)
-      ? input.vfxDensity
-      : inferVfxDensityForArtAndTone(artId, toneId);
+  const vfxDensityId: VfxDensityId = input.vfxDensity && isVfxDensityId(input.vfxDensity) ? input.vfxDensity : inferVfxDensityForArtAndTone(artId, toneId);
   const vf = VFX_DENSITY_RECIPES[vfxDensityId];
-
-  const sessionLengthId: SessionLengthId =
-    input.sessionLength && isSessionLengthId(input.sessionLength)
-      ? input.sessionLength
-      : inferSessionLengthForLoopAndPacing(loopId, pacingId);
+  const sessionLengthId: SessionLengthId = input.sessionLength && isSessionLengthId(input.sessionLength) ? input.sessionLength : inferSessionLengthForLoopAndPacing(loopId, pacingId);
   const sl = SESSION_LENGTH_RECIPES[sessionLengthId];
-
-  const economyModelId: EconomyModelId =
-    input.economyModel && isEconomyModelId(input.economyModel)
-      ? input.economyModel
-      : inferEconomyForGenreAndLoop(genreId, loopId);
+  const economyModelId: EconomyModelId = input.economyModel && isEconomyModelId(input.economyModel) ? input.economyModel : inferEconomyForGenreAndLoop(genreId, loopId);
   const em = ECONOMY_MODEL_RECIPES[economyModelId];
-
-  const narrativeDeliveryId: NarrativeDeliveryId =
-    input.narrativeDelivery && isNarrativeDeliveryId(input.narrativeDelivery)
-      ? input.narrativeDelivery
-      : inferNarrativeForGenreAndTone(genreId, toneId, loopId);
+  const narrativeDeliveryId: NarrativeDeliveryId = input.narrativeDelivery && isNarrativeDeliveryId(input.narrativeDelivery) ? input.narrativeDelivery : inferNarrativeForGenreAndTone(genreId, toneId, loopId);
   const nd = NARRATIVE_DELIVERY_RECIPES[narrativeDeliveryId];
-
-  const physicsFeelId: PhysicsFeelId =
-    input.physicsFeel && isPhysicsFeelId(input.physicsFeel)
-      ? input.physicsFeel
-      : inferPhysicsFeelForPhysicsPlayAndGenre(physicsId, playId, genreId);
+  const physicsFeelId: PhysicsFeelId = input.physicsFeel && isPhysicsFeelId(input.physicsFeel) ? input.physicsFeel : inferPhysicsFeelForPhysicsPlayAndGenre(physicsId, playId, genreId);
   const pf = PHYSICS_FEEL_RECIPES[physicsFeelId];
-
-  const cameraJuiceId: CameraJuiceId =
-    input.cameraJuice && isCameraJuiceId(input.cameraJuice)
-      ? input.cameraJuice
-      : inferCameraJuiceForCameraToneAndVfx(cameraId, toneId, vfxDensityId);
+  const cameraJuiceId: CameraJuiceId = input.cameraJuice && isCameraJuiceId(input.cameraJuice) ? input.cameraJuice : inferCameraJuiceForCameraToneAndVfx(cameraId, toneId, vfxDensityId);
   const cj = CAMERA_JUICE_RECIPES[cameraJuiceId];
+  const progressionCurveId: ProgressionCurveId = input.progressionCurve && isProgressionCurveId(input.progressionCurve) ? input.progressionCurve : inferProgressionCurveForGenreAndLoop(genreId, loopId);
+  const prc = PROGRESSION_CURVE_RECIPES[progressionCurveId];
+  const worldScaleId: WorldScaleId = input.worldScale && isWorldScaleId(input.worldScale) ? input.worldScale : inferWorldScaleForGenreAndWorldGen(genreId, worldGenId, cameraId);
+  const ws = WORLD_SCALE_RECIPES[worldScaleId];
+  const soundMixId: SoundMixId = input.soundMix && isSoundMixId(input.soundMix) ? input.soundMix : inferSoundMixForAudioAndPacing(audioId, pacingId, toneId);
+  const sm = SOUND_MIX_RECIPES[soundMixId];
+  const uiDensityId: UiDensityId = input.uiDensity && isUiDensityId(input.uiDensity) ? input.uiDensity : inferUiDensityForGenreHudAndOrientation(genreId, hudStyleId, orientation);
+  const ud = UI_DENSITY_RECIPES[uiDensityId];
 
   const genreProfile: GenreProfile = input.profile ?? g.genreProfile;
   const preset: VisualPresetId = input.preset ?? a.basePreset;
-  const themeOverrides: ShellThemeOverrides = {
-    ...a.themeOverrides,
-    ...(input.themeOverrides ?? {}),
-  };
+  const themeOverrides: ShellThemeOverrides = { ...a.themeOverrides, ...(input.themeOverrides ?? {}) };
 
   const audioDrivenByInput = Boolean(
-    (input.audio && isAudioStyleId(input.audio)) ||
-    (input.art && isArtStyleId(input.art)) ||
-    (input.setting && isSettingId(input.setting)),
+    (input.audio && isAudioStyleId(input.audio)) || (input.art && isArtStyleId(input.art)) || (input.setting && isSettingId(input.setting)),
   );
   const musicMood: MusicMoodId =
-    input.music ??
-    (input.archetype === 'blank'
-      ? 'none'
-      : audioDrivenByInput
-        ? au.musicMood
-        : g.defaultMusicMood);
+    input.music ?? (input.archetype === 'blank' ? 'none' : audioDrivenByInput ? au.musicMood : g.defaultMusicMood);
 
   const genreLabel = input.genreLabel?.trim() || g.label;
-
-  const { archetype, templateName } = resolveArchetypeAndTemplate(
-    input.archetype,
-    mode,
-    genreId,
-    p.pointerFirst,
-  );
+  const { archetype, templateName } = resolveArchetypeAndTemplate(input.archetype, mode, genreId, p.pointerFirst);
 
   const inputs: readonly ActiveDevice[] = explicitControlScheme ? cs.primaryDevices : p.inputs;
   const touchLayout: TouchLayoutKind = explicitControlScheme ? cs.touchLayout : p.touchLayout;
   const pointerLock = p.pointerLock && mode === '3d' && cameraId !== 'first-person-grid';
   const trackPlayerStuck =
-    g.trackPlayerStuck &&
-    !p.pointerFirst &&
-    playId !== 'turn-based' &&
-    playId !== 'grid-step-turn' &&
-    playId !== 'command-queue-program' &&
-    playId !== 'typing-text' &&
-    playId !== 'idle-incremental' &&
-    playId !== 'narrative-choice' &&
-    playId !== 'dialogue-cross-examine' &&
-    playId !== 'deck-grid-placement' &&
-    playId !== 'tile-rotate-connect' &&
-    playId !== 'merge-drag-stack' &&
-    playId !== 'airspace-vector-draw';
+    g.trackPlayerStuck && !p.pointerFirst && playId !== 'turn-based' && playId !== 'grid-step-turn' &&
+    playId !== 'command-queue-program' && playId !== 'typing-text' && playId !== 'idle-incremental' &&
+    playId !== 'narrative-choice' && playId !== 'dialogue-cross-examine' && playId !== 'deck-grid-placement' &&
+    playId !== 'tile-rotate-connect' && playId !== 'merge-drag-stack' && playId !== 'airspace-vector-draw' &&
+    playId !== 'origami-crease-fold' && playId !== 'turntable-scratch-cue' && playId !== 'bow-draw-wind-aim';
 
   const craftTargets: BlueprintCraftTargets = {
-    minFocalPx: g.minFocalPx,
-    minDepthLayers: g.minDepthLayers,
-    bloomStrength: a.bloomStrength,
-    bloomThreshold: a.bloomThreshold,
-    pixelArt: a.pixelArt,
+    minFocalPx: g.minFocalPx, minDepthLayers: g.minDepthLayers,
+    bloomStrength: a.bloomStrength, bloomThreshold: a.bloomThreshold, pixelArt: a.pixelArt,
   };
 
   const extraAutoPrimitives: string[] = [];
@@ -423,51 +346,48 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   }
   if (worldGenId === 'dungeon-bsp-rooms') extraAutoPrimitives.push('generateBspDungeon');
   if (worldGenId === 'cave-cellular-automata') extraAutoPrimitives.push('generateCellularCave');
-  if (economyModelId === 'market-supply-demand' || loopId === 'trade-route-arbitrage') {
-    extraAutoPrimitives.push('createMarketEconomy');
-  }
-  if (
-    loopId === 'contract-gig-board' || loopId === 'narrative-chapters' || loopId === 'photo-album-expedition' ||
-    narrativeDeliveryId === 'procedural-chronicle-log' || narrativeDeliveryId === 'branching-choice-tree'
-  ) {
+  if (economyModelId === 'market-supply-demand' || loopId === 'trade-route-arbitrage') extraAutoPrimitives.push('createMarketEconomy');
+  if (loopId === 'contract-gig-board' || loopId === 'narrative-chapters' || loopId === 'photo-album-expedition' || loopId === 'forensics-lab-case' || narrativeDeliveryId === 'procedural-chronicle-log' || narrativeDeliveryId === 'branching-choice-tree') {
     extraAutoPrimitives.push('createQuestTracker');
   }
-  if (
-    genreId === 'mining-drill-dig' || genreId === 'pipe-circuit-routing' || genreId === 'ice-sliding-puzzle' ||
-    worldGenId === 'mineral-vein-strata' || worldGenId === 'circuit-logic-board'
-  ) {
+  if (genreId === 'mining-drill-dig' || genreId === 'pipe-circuit-routing' || genreId === 'ice-sliding-puzzle' || worldGenId === 'mineral-vein-strata' || worldGenId === 'circuit-logic-board') {
     extraAutoPrimitives.push('floodFill2D');
   }
-  if (
-    combatStyleId === 'stealth-takedown' || genreId === 'laser-mirror-optics' ||
-    genreId === 'dungeon-crawler-fp' || genreId === 'horror-stealth'
-  ) {
+  if (combatStyleId === 'stealth-takedown' || genreId === 'laser-mirror-optics' || genreId === 'dungeon-crawler-fp' || genreId === 'horror-stealth') {
     extraAutoPrimitives.push('computeShadowcastFov2D');
   }
   if (genreId === 'crowd-swarm-commander' || physicsId === 'crowd-flow-field' || genreId === 'tower-defense') {
     extraAutoPrimitives.push('dijkstraMap2D');
   }
-  if (
-    economyModelId === 'score-multiplier-chain' || loopId === 'time-attack-trial' ||
-    loopId === 'endless-score-chase' || loopId === 'delivery-shift-rush'
-  ) {
+  if (economyModelId === 'score-multiplier-chain' || loopId === 'time-attack-trial' || loopId === 'endless-score-chase' || loopId === 'delivery-shift-rush' || loopId === 'dj-crowd-hype-set') {
     extraAutoPrimitives.push('createScoreTracker');
   }
-  if (
-    genreId === 'rhythm-music' || genreId === 'rhythm-runner' || genreId === 'time-loop-puzzle' ||
-    loopId === 'time-loop-reset-knowledge' || loopId === 'boss-rush'
-  ) {
+  if (genreId === 'rhythm-music' || genreId === 'rhythm-runner' || genreId === 'rhythm-tactics-dungeon' || genreId === 'music-dj-turntable' || genreId === 'time-loop-puzzle' || loopId === 'time-loop-reset-knowledge' || loopId === 'boss-rush') {
     extraAutoPrimitives.push('createTimeline');
+  }
+  if (aiBehaviorId === 'tactical-flanking' || aiBehaviorId === 'stealth-patrol-alert' || aiBehaviorId === 'utility-colony-needs' || aiBehaviorId === 'boss-phase-scripted' || genreId === 'mech-tactical-squad' || genreId === 'hospital-clinic-tycoon') {
+    extraAutoPrimitives.push('createBehaviorTree');
+  }
+  if (economyModelId === 'gacha-loot-drops' || loopId === 'roguelike-run' || loopId === 'extraction-expedition' || genreId === 'pinball-roguelike' || genreId === 'survivors-bullet-heaven-3d') {
+    extraAutoPrimitives.push('createLootTable');
+  }
+  if (worldGenId === 'procedural-track-spline' || physicsId === 'rail-track-spline' || physicsId === 'arrow-wind-ballistics' || aiBehaviorId === 'racing-spline-rival' || genreId === 'ferry-boat-harbor-sim' || genreId === 'archery-wind-range') {
+    extraAutoPrimitives.push('createSpline2D');
+  }
+  if (genreId === 'rts-4x' || genreId === 'mech-tactical-squad' || genreId === 'submarine-sonar-sim' || genreId === 'dungeon-crawler-fp' || genreId === 'horror-stealth' || worldGenId === 'procedural-rooms' || worldGenId === 'dungeon-bsp-rooms') {
+    extraAutoPrimitives.push('createFogOfWar2D');
+  }
+  if (!cb.nonViolent && (combatStyleId === 'melee-combo-parry' || combatStyleId === 'projectile-ranged' || combatStyleId === 'turn-tactical-grid' || genreId === 'survivors-bullet-heaven-3d' || genreId === 'mech-tactical-squad' || genreId === 'rhythm-tactics-dungeon')) {
+    extraAutoPrimitives.push('resolveDamage');
+  }
+  if (ws.usesMinimap || genreId === 'ferry-boat-harbor-sim' || genreId === 'air-traffic-control') {
+    extraAutoPrimitives.push('drawMinimap2D');
   }
 
   const enginePrimitives = Array.from(
     new Set<string>([
-      ...MODE_PRIMITIVES[mode],
-      ...g.enginePrimitives,
-      ...p.extraPrimitives,
-      ...ph.primitives,
-      ...wg.primitives,
-      ...extraAutoPrimitives,
+      ...MODE_PRIMITIVES[mode], ...g.enginePrimitives, ...p.extraPrimitives,
+      ...ph.primitives, ...wg.primitives, ...extraAutoPrimitives,
     ]),
   );
 
@@ -520,6 +440,12 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
   if (economyModelId === 'market-supply-demand' && sessionLengthId === 'micro-2min') {
     warnings.push('Economy model "market-supply-demand" paired with "micro-2min" session — dynamic market cycles rarely mature in 2-minute bursts.');
   }
+  if (soundMixId === 'streamer-safe-no-music' && pacingId === 'rhythm-locked') {
+    warnings.push('Sound mix "streamer-safe-no-music" paired with "rhythm-locked" pacing — beat-locked gameplay requires audible music cues.');
+  }
+  if (uiDensityId === 'zero-chrome-diegetic' && (genreId === 'sports-management-gm' || genreId === 'hospital-clinic-tycoon')) {
+    warnings.push(`UI density "zero-chrome-diegetic" paired with "${genreId}" — management sims typically require structured multi-panel HUD chrome.`);
+  }
 
   return {
     genre: genreId, genreLabel, genreProfile, art: artId, play: playId, camera: cameraId,
@@ -529,7 +455,8 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
     controlScheme: controlSchemeId, colorPaletteMood: colorPaletteMoodId, failStateStyle: failStateStyleId,
     combatStyle: combatStyleId, aiBehavior: aiBehaviorId, vfxDensity: vfxDensityId,
     sessionLength: sessionLengthId, economyModel: economyModelId, narrativeDelivery: narrativeDeliveryId,
-    physicsFeel: physicsFeelId, cameraJuice: cameraJuiceId,
+    physicsFeel: physicsFeelId, cameraJuice: cameraJuiceId, progressionCurve: progressionCurveId,
+    worldScale: worldScaleId, soundMix: soundMixId, uiDensity: uiDensityId,
     mode, preset, musicMood, orientation, viewport, archetype, templateName, themeOverrides,
     inputs, touchLayout, pointerLock, trackPlayerStuck, tickRate: p.defaultTickRate,
     craftTargets, enginePrimitives, playbook: g.playbook, warnings,
@@ -539,6 +466,7 @@ export function composeGameBlueprint(input: GameMatrixInput = {}): ComposedGameB
       metaProgression: mp, pacing: pc, controlScheme: cs, colorPaletteMood: cm, failStateStyle: fs,
       combatStyle: cb, aiBehavior: ai, vfxDensity: vf, sessionLength: sl,
       economyModel: em, narrativeDelivery: nd, physicsFeel: pf, cameraJuice: cj,
+      progressionCurve: prc, worldScale: ws, soundMix: sm, uiDensity: ud,
     },
   };
 }
@@ -554,6 +482,8 @@ export function listMatrixAxes(): MatrixAxesSummary {
     combatStyles: COMBAT_STYLE_IDS, aiBehaviors: AI_BEHAVIOR_IDS, vfxDensities: VFX_DENSITY_IDS,
     sessionLengths: SESSION_LENGTH_IDS, economyModels: ECONOMY_MODEL_IDS,
     narrativeDeliveries: NARRATIVE_DELIVERY_IDS, physicsFeels: PHYSICS_FEEL_IDS,
-    cameraJuices: CAMERA_JUICE_IDS, orientations: VIEWPORT_ORIENTATIONS, renderModes: RENDER_MODES,
+    cameraJuices: CAMERA_JUICE_IDS, progressionCurves: PROGRESSION_CURVE_IDS,
+    worldScales: WORLD_SCALE_IDS, soundMixes: SOUND_MIX_IDS, uiDensities: UI_DENSITY_IDS,
+    orientations: VIEWPORT_ORIENTATIONS, renderModes: RENDER_MODES,
   };
 }

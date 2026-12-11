@@ -1,5 +1,5 @@
 /**
- * Deterministic Natural-Language Prompt → 28-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
+ * Deterministic Natural-Language Prompt → 32-Axis Matrix Suggester (`suggestMatrixFromPrompt`).
  * Matches plain-English game concepts (e.g. "dark gothic turn-based hex card roguelike")
  * into structured `GameMatrixInput` fields without external APIs or randomness.
  */
@@ -9,9 +9,15 @@ import type { CameraStyleId, GenreId, PlayStyleId, ViewportOrientation } from '.
 import type {
   AiBehaviorId, AudioStyleId, CameraJuiceId, ColorPaletteMoodId, CombatStyleId, ControlSchemeId,
   DifficultyCurveId, EconomyModelId, FailStateStyleId, HudStyleId, LoopStyleId,
-  NarrativeDeliveryId, PacingId, PhysicsFeelId, PhysicsModelId, PlayerModeId, SessionLengthId,
-  SettingId, ToneId, VfxDensityId, WorldGenId,
+  NarrativeDeliveryId, PacingId, PhysicsFeelId, PhysicsModelId, PlayerModeId, ProgressionCurveId,
+  SessionLengthId, SettingId, SoundMixId, ToneId, UiDensityId, VfxDensityId, WorldGenId, WorldScaleId,
 } from './matrix-axes.ts';
+import {
+  ART_RULES_EXT, AUDIO_RULES_EXT, CAMERA_RULES_EXT, GENRE_RULES_EXT, HUD_RULES_EXT,
+  LIGHTING_MOOD_RULES_EXT, LOOP_RULES_EXT, META_PROGRESSION_RULES_EXT, PHYSICS_RULES_EXT,
+  PLAY_RULES_EXT, PROGRESSION_CURVE_RULES, SETTING_RULES_EXT, SOUND_MIX_RULES,
+  TONE_RULES_EXT, UI_DENSITY_RULES, WORLD_SCALE_RULES,
+} from './matrix-prompt-rules-ext.ts';
 import {
   ART_RULES, AUDIO_RULES, CAMERA_RULES, GENRE_RULES, LOOP_RULES,
   PHYSICS_RULES, PLAY_RULES, SETTING_RULES, type PromptRule,
@@ -24,6 +30,13 @@ function matchFirst<T extends string>(text: string, rules: readonly PromptRule<T
     if (re.test(text)) return id;
   }
   return undefined;
+}
+function matchTwo<T extends string>(
+  text: string,
+  primary: readonly PromptRule<T>[],
+  fallback: readonly PromptRule<T>[],
+): T | undefined {
+  return matchFirst(text, primary) ?? matchFirst(text, fallback);
 }
 
 const PLAYER_RULES: readonly PromptRule<PlayerModeId>[] = [
@@ -336,7 +349,7 @@ const CAMERA_JUICE_RULES: readonly PromptRule<CameraJuiceId>[] = [
   [/\b(?:locked[- ]?static|static[- ]?camera|fixed[- ]?static[- ]?cam)\b/i, 'locked-static'],
 ];
 
-/** Deterministically infer matching 28-axis matrix inputs from a free-text prompt. */
+/** Deterministically infer matching 32-axis matrix inputs from a free-text prompt. */
 export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const text = String(prompt || '').trim();
   if (!text) return {};
@@ -367,25 +380,27 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
     vfxDensity?: VfxDensityId; sessionLength?: SessionLengthId;
     economyModel?: EconomyModelId; narrativeDelivery?: NarrativeDeliveryId;
     physicsFeel?: PhysicsFeelId; cameraJuice?: CameraJuiceId;
+    progressionCurve?: ProgressionCurveId; worldScale?: WorldScaleId;
+    soundMix?: SoundMixId; uiDensity?: UiDensityId;
   } = {};
 
-  const art = matchFirst(text, ART_RULES); if (art) out.art = art;
-  const genre = matchFirst(text, GENRE_RULES); if (genre) out.genre = genre;
-  const play = matchFirst(text, PLAY_RULES); if (play) out.play = play;
-  const camera = matchFirst(text, CAMERA_RULES); if (camera) out.camera = camera;
+  const art = matchTwo(text, ART_RULES_EXT, ART_RULES); if (art) out.art = art;
+  const genre = matchTwo(text, GENRE_RULES_EXT, GENRE_RULES); if (genre) out.genre = genre;
+  const play = matchTwo(text, PLAY_RULES_EXT, PLAY_RULES); if (play) out.play = play;
+  const camera = matchTwo(text, CAMERA_RULES_EXT, CAMERA_RULES); if (camera) out.camera = camera;
   if (mode) out.mode = mode;
   if (orientation) out.orientation = orientation;
-  const setting = matchFirst(text, SETTING_RULES); if (setting) out.setting = setting;
-  const loop = matchFirst(text, LOOP_RULES); if (loop) out.loop = loop;
-  const audio = matchFirst(text, AUDIO_RULES); if (audio) out.audio = audio;
-  const physics = matchFirst(text, PHYSICS_RULES); if (physics) out.physics = physics;
+  const setting = matchTwo(text, SETTING_RULES_EXT, SETTING_RULES); if (setting) out.setting = setting;
+  const loop = matchTwo(text, LOOP_RULES_EXT, LOOP_RULES); if (loop) out.loop = loop;
+  const audio = matchTwo(text, AUDIO_RULES_EXT, AUDIO_RULES); if (audio) out.audio = audio;
+  const physics = matchTwo(text, PHYSICS_RULES_EXT, PHYSICS_RULES); if (physics) out.physics = physics;
   const players = matchFirst(text, PLAYER_RULES); if (players) out.players = players;
   const difficulty = matchFirst(text, DIFFICULTY_RULES); if (difficulty) out.difficulty = difficulty;
   const worldGen = matchFirst(text, WORLDGEN_RULES); if (worldGen) out.worldGen = worldGen;
-  const hudStyle = matchFirst(text, HUD_RULES); if (hudStyle) out.hudStyle = hudStyle;
-  const tone = matchFirst(text, TONE_RULES); if (tone) out.tone = tone;
-  const lightingMood = matchFirst(text, LIGHTING_MOOD_RULES); if (lightingMood) out.lightingMood = lightingMood;
-  const metaProgression = matchFirst(text, META_PROGRESSION_RULES); if (metaProgression) out.metaProgression = metaProgression;
+  const hudStyle = matchTwo(text, HUD_RULES_EXT, HUD_RULES); if (hudStyle) out.hudStyle = hudStyle;
+  const tone = matchTwo(text, TONE_RULES_EXT, TONE_RULES); if (tone) out.tone = tone;
+  const lightingMood = matchTwo(text, LIGHTING_MOOD_RULES_EXT, LIGHTING_MOOD_RULES); if (lightingMood) out.lightingMood = lightingMood;
+  const metaProgression = matchTwo(text, META_PROGRESSION_RULES_EXT, META_PROGRESSION_RULES); if (metaProgression) out.metaProgression = metaProgression;
   const pacing = matchFirst(text, PACING_RULES); if (pacing) out.pacing = pacing;
   const controlScheme = matchFirst(text, CONTROL_SCHEME_RULES); if (controlScheme) out.controlScheme = controlScheme;
   const colorPaletteMood = matchFirst(text, COLOR_PALETTE_MOOD_RULES); if (colorPaletteMood) out.colorPaletteMood = colorPaletteMood;
@@ -398,5 +413,9 @@ export function suggestMatrixFromPrompt(prompt: string): GameMatrixInput {
   const narrativeDelivery = matchFirst(text, NARRATIVE_DELIVERY_RULES); if (narrativeDelivery) out.narrativeDelivery = narrativeDelivery;
   const physicsFeel = matchFirst(text, PHYSICS_FEEL_RULES); if (physicsFeel) out.physicsFeel = physicsFeel;
   const cameraJuice = matchFirst(text, CAMERA_JUICE_RULES); if (cameraJuice) out.cameraJuice = cameraJuice;
+  const progressionCurve = matchFirst(text, PROGRESSION_CURVE_RULES); if (progressionCurve) out.progressionCurve = progressionCurve;
+  const worldScale = matchFirst(text, WORLD_SCALE_RULES); if (worldScale) out.worldScale = worldScale;
+  const soundMix = matchFirst(text, SOUND_MIX_RULES); if (soundMix) out.soundMix = soundMix;
+  const uiDensity = matchFirst(text, UI_DENSITY_RULES); if (uiDensity) out.uiDensity = uiDensity;
   return out;
 }

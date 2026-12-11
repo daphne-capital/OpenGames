@@ -41,7 +41,15 @@ export const DEFAULT_PBR_COLORS: Readonly<Record<ArtPbrGroundKind, { readonly ba
   'sand-zen-rake': { base: 0xeae5d9, accent: 0xb8afa0 },
   'marble-vein': { base: 0xf0ede8, accent: 0x7e7a76 },
   'copper-plate': { base: 0xc4734a, accent: 0x4e2618 },
+  'jade-carving': { base: 0x2d8a68, accent: 0xa4e2c2 },
+  'greek-terracotta': { base: 0xc46038, accent: 0x1d181a },
+  'runestone-slate': { base: 0x4b5563, accent: 0xa8c8dc },
 };
+
+const MEANDER_PBR_8X8: readonly number[] = [
+  0b11111110, 0b10000010, 0b10111010, 0b10101010,
+  0b10100010, 0b10111110, 0b10000000, 0b11111111,
+];
 
 /** Evaluates a pure, deterministic per-pixel PBR height/ORM/albedo sample at tileable UV `(u, v)`. */
 export function evaluatePbrSample(kind: ArtPbrGroundKind, u: number, v: number, seed: number): PbrPixelSample {
@@ -466,6 +474,100 @@ export function evaluatePbrSample(kind: ArtPbrGroundKind, u: number, v: number, 
       shade: (0.78 + tone * 0.22 + (brush - 0.5) * 0.14) * (0.68 + 0.32 * bevel) * (1 - etch * 0.28),
       accentMix: clamp01(etch * 0.88 + (1 - bevel) * 0.55),
       bumpStrength: 3.6,
+    };
+  }
+  if (kind === 'jade-carving') {
+    const tiles = 4;
+    const col = Math.floor(u * tiles);
+    const row = Math.floor(v * tiles);
+    const su = u * tiles - col;
+    const sv = v * tiles - row;
+    const edge = Math.min(su, 1 - su, sv, 1 - sv);
+    const bevel = smoothstep(0.018, 0.068, edge);
+    const dx = Math.abs(su - 0.5);
+    const dy = Math.abs(sv - 0.5);
+    const fret = smoothstep(0.085, 0.1, edge) * (1 - smoothstep(0.135, 0.15, edge));
+    const diamond = 1 - smoothstep(0.018, 0.042, Math.abs(dx + dy - 0.25));
+    const groove = Math.max(fret, diamond * 0.9);
+    const cloud = fbmTileable2D(u * 5, v * 5, 5, seed + 131, 4);
+    const vein = Math.pow(1 - Math.abs(Math.sin((u * 3 + v * 2 + cloud * 2.2) * Math.PI)), 5);
+    const crystal = worleyTileable2D(u * 14, v * 14, 14, seed + 353);
+    const h = clamp01(bevel * (0.74 + cloud * 0.16 + crystal.f1 * 0.1 - groove * 0.38));
+    return {
+      h,
+      ao: clamp01((0.46 + bevel * 0.54) * (1 - groove * 0.34)),
+      rough: clamp01(0.2 + groove * 0.36 + (1 - bevel) * 0.32 + (cloud - 0.5) * 0.1),
+      metal: 0.06,
+      shade: (0.76 + cloud * 0.24 + hash2D(col, row, seed + 19) * 0.1) * (0.68 + 0.32 * bevel) * (1 - groove * 0.24),
+      accentMix: clamp01(vein * 0.78 + (Math.max(dx, dy) < 0.14 ? 0.22 : 0) - groove * 0.35),
+      bumpStrength: 3.8,
+    };
+  }
+  if (kind === 'greek-terracotta') {
+    const bv = (v * 4) % 1;
+    const inFrieze = bv >= 0.14 && bv < 0.42;
+    const my = Math.min(7, Math.floor(((bv - 0.14) / 0.28) * 8));
+    const mx = Math.floor(u * 32) & 7;
+    const keyOn = inFrieze && (((MEANDER_PBR_8X8[my] ?? 0) >> (7 - mx)) & 1) === 1 ? 1 : 0;
+    const wave =
+      bv > 0.56 && bv < 0.86 ? 1 - smoothstep(0.018, 0.036, Math.abs(bv - 0.71 - Math.sin(u * Math.PI * 8) * 0.08)) : 0;
+    const rule =
+      Math.max(1 - smoothstep(0.01, 0.026, Math.abs(bv - 0.1)), 1 - smoothstep(0.01, 0.026, Math.abs(bv - 0.46)));
+    const motif = Math.max(keyOn, wave);
+    const clay = fbmTileable2D(u * 6, v * 6, 6, seed + 53, 3);
+    const wheel = 0.5 + 0.5 * Math.sin((v * 64 + (clay - 0.5) * 1.4) * Math.PI * 2);
+    const pores = worleyTileable2D(u * 22, v * 22, 22, seed + 419);
+    const pit = smoothstep(0.06, 0.2, pores.f1);
+    const h = clamp01(0.42 + clay * 0.18 + wheel * 0.14 + pit * 0.12 + motif * 0.24 + rule * 0.1);
+    return {
+      h,
+      ao: clamp01(0.56 + pit * 0.24 + (1 - motif * 0.18) * 0.2),
+      rough: clamp01(0.82 - motif * 0.52 - rule * 0.16 + (1 - pit) * 0.1),
+      metal: 0.04,
+      shade: 0.78 + clay * 0.22 + wheel * 0.12 - (1 - pit) * 0.14,
+      accentMix: clamp01(motif * 0.94 + rule * 0.42),
+      bumpStrength: 3.6,
+    };
+  }
+  if (kind === 'runestone-slate') {
+    const tiles = 4;
+    const row = Math.floor(v * tiles);
+    const ux = u * tiles + (row & 1 ? 0.5 : 0);
+    const col = wrapMod(Math.floor(ux), tiles);
+    const su = ux - Math.floor(ux);
+    const sv = v * tiles - row;
+    const joint = smoothstep(0.016, 0.056, Math.min(su, 1 - su, sv, 1 - sv));
+    const glyphKind = Math.floor(hash2D(col, row, seed + 211) * 4);
+    const cx = su - 0.5;
+    const cy = sv - 0.5;
+    const inBox = su > 0.24 && su < 0.76 && sv > 0.2 && sv < 0.8;
+    let rune = 0;
+    if (inBox) {
+      const stave = 1 - smoothstep(0.016, 0.034, Math.abs(cx));
+      const b0 = glyphKind === 0 && cy < 0.18 ? 1 - smoothstep(0.014, 0.032, Math.abs(Math.abs(cx) - (0.22 - cy))) : 0;
+      const b1 =
+        glyphKind === 1 && cx > 0
+          ? Math.max(1 - smoothstep(0.014, 0.032, Math.abs(cx - (cy + 0.14))), 1 - smoothstep(0.014, 0.032, Math.abs(cx - (cy - 0.08))))
+          : 0;
+      const b2 = glyphKind === 2 ? 1 - smoothstep(0.016, 0.034, Math.abs(Math.abs(cx) + Math.abs(cy) - 0.19)) : 0;
+      const b3 =
+        glyphKind === 3
+          ? Math.max(1 - smoothstep(0.014, 0.032, Math.abs(cx - cy * 0.85)), 1 - smoothstep(0.014, 0.032, Math.abs(cx + cy * 0.85)))
+          : 0;
+      rune = Math.max(stave, b0, b1, b2, b3);
+    }
+    const slate = fbmTileable2D(u * 6, v * 6, 6, seed + 79, 4);
+    const cleave = valueNoiseTileable2D(u * 8, v * 36, 36, seed + 307);
+    const pits = worleyTileable2D(u * 18, v * 18, 18, seed + 613);
+    const h = clamp01(joint * (0.58 + slate * 0.24 + cleave * 0.14 + smoothstep(0.06, 0.2, pits.f1) * 0.08) - rune * 0.42);
+    return {
+      h,
+      ao: clamp01((0.42 + joint * 0.58) * (1 - rune * 0.36)),
+      rough: clamp01(0.88 - rune * 0.32 + (1 - cleave) * 0.08),
+      metal: clamp01(0.06 + rune * 0.14),
+      shade: (0.72 + slate * 0.26 + (cleave - 0.5) * 0.14) * (0.64 + 0.36 * joint),
+      accentMix: clamp01(rune * 0.82 + (1 - joint) * 0.24),
+      bumpStrength: 4.2,
     };
   }
   const cells = worleyTileable2D(u * 10, v * 10, 10, seed + 809);

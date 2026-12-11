@@ -4,7 +4,7 @@ Opt-in craft guide for lane-based rhythm games, beat-synced action, and musical 
 
 ## Recommended Stack
 - **Scaffold**: `--genre-id rhythm-music --play rhythm-timing --physics arcade-kinematic` (`tickRate: 120` Hz default)
-- **Engine Primitives**: `createAudioDirector`, `playTone` / `playChord`, `Pool`, `createJuice`, `ParticleSystem2D`
+- **Engine Primitives**: `createAudioDirector` (`audio.playTone` / `audio.playChord`), `Pool`, `createJuice`, `ParticleSystem2D`
 
 ## Timing & Audio-Sync Craft
 - **120 Hz Precision**: Keep `meta.tickRate: 120` (`8.33 ms` tick) so judgement windows stay rock-solid and deterministic in both browser and headless `sim.mjs`.

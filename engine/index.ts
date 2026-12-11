@@ -34,9 +34,13 @@ export {
   NARRATIVE_DELIVERY_IDS,
   PACING_IDS,
   PHYSICS_FEEL_IDS,
+  PROGRESSION_CURVE_IDS,
   SESSION_LENGTH_IDS,
+  SOUND_MIX_IDS,
   TONE_IDS,
+  UI_DENSITY_IDS,
   VFX_DENSITY_IDS,
+  WORLD_SCALE_IDS,
   getRuntimeAiBehavior,
   getRuntimeAudioStyle,
   getRuntimeCameraJuice,
@@ -50,9 +54,13 @@ export {
   getRuntimeNarrativeDelivery,
   getRuntimePacing,
   getRuntimePhysicsFeel,
+  getRuntimeProgressionCurve,
   getRuntimeSessionLength,
+  getRuntimeSoundMix,
   getRuntimeToneScale,
+  getRuntimeUiDensity,
   getRuntimeVfxDensity,
+  getRuntimeWorldScale,
   isAiBehaviorId,
   isAudioStyleId,
   isCameraJuiceId,
@@ -67,9 +75,13 @@ export {
   isNarrativeDeliveryId,
   isPacingId,
   isPhysicsFeelId,
+  isProgressionCurveId,
   isSessionLengthId,
+  isSoundMixId,
   isToneId,
+  isUiDensityId,
   isVfxDensityId,
+  isWorldScaleId,
   resolveTelegraphSec,
   type AiBehaviorId,
   type AudioStyleId,
@@ -83,6 +95,7 @@ export {
   type NarrativeDeliveryId,
   type PacingId,
   type PhysicsFeelId,
+  type ProgressionCurveId,
   type RuntimeAiBehavior,
   type RuntimeAudioStyle,
   type RuntimeCameraJuice,
@@ -96,11 +109,18 @@ export {
   type RuntimeNarrativeDelivery,
   type RuntimePacing,
   type RuntimePhysicsFeel,
+  type RuntimeProgressionCurve,
   type RuntimeSessionLength,
+  type RuntimeSoundMix,
+  type RuntimeUiDensity,
   type RuntimeVfxDensity,
+  type RuntimeWorldScale,
   type SessionLengthId,
+  type SoundMixId,
   type ToneId,
+  type UiDensityId,
   type VfxDensityId,
+  type WorldScaleId,
 } from './core/runtime-recipes.ts';
 
 /** Lean browser-safe alias backed by `runtime-recipes.ts`. */
@@ -174,6 +194,11 @@ export * from './core/grid-algo.ts';
 export * from './core/combo-score.ts';
 export * from './core/noise-3d.ts';
 export * from './core/timeline.ts';
+export * from './core/behavior-tree.ts';
+export * from './core/loot-table.ts';
+export * from './core/spline.ts';
+export * from './core/spatial-fog.ts';
+export * from './core/combat-math.ts';
 export * from './core/harness-bridge.ts';
 export * from './assets/deferred-stream.ts';
 export * from './assets/asset-loader.ts';
@@ -186,5 +211,6 @@ export {
   HUD_STYLE_CSS_TOKENS,
   applyColorPaletteMoodTokens,
   applyHudStyleTokens,
+  applyUiDensityTokens,
   type HudStyleCssTokens,
 } from './ui/theme.ts';

@@ -1,9 +1,8 @@
 /**
- * Extended WebGL2 fragment shader presets (10-22) for `tools/lib/backdrop-shader.mjs`:
+ * Extended WebGL2 fragment shader presets (10-19) for `tools/lib/backdrop-shader.mjs`:
  *   10 = blueprint-grid, 11 = halftone-comic, 12 = chalkboard-slate, 13 = desert-mosaic,
  *   14 = vector-grid, 15 = aurora-glass, 16 = sunlit-ocean,
- *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern,
- *   20 = zen-garden-mist, 21 = neoclassical-sky, 22 = submerged-sonar.
+ *   17 = neon-rain-alley, 18 = foggy-gaslamp, 19 = crystalline-cavern.
  */
 
 export const BACKDROP_GLSL_EXT = `
@@ -216,79 +215,6 @@ vec3 renderCrystallineCavern(vec2 uv) {
   }
   float mote = hash21(floor(uv * vec2(260.0, 150.0)));
   if (mote > 0.994) col += vec3(0.44, 0.90, 0.98) * fract(mote * 613.1) * 0.72;
-  return col;
-}
-
-vec3 renderZenGardenMist(vec2 uv) {
-  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
-  vec3 col = mix(vec3(0.86, 0.87, 0.82), vec3(0.70, 0.77, 0.75), smoothstep(0.28, 0.98, uv.y));
-  float sunD = length((uv - vec2(0.72, 0.74)) * aspect);
-  col += vec3(0.18, 0.16, 0.11) * exp(-sunD * 4.2);
-  col = mix(col, vec3(0.96, 0.94, 0.86), smoothstep(0.072, 0.058, sunD) * 0.72);
-  for (int m = 0; m < 3; m++) {
-    float fm = float(m);
-    float ridge = 0.52 - fm * 0.095 + (fbm(vec2(uv.x * (2.6 + fm * 1.3) + fm * 6.4 + uSeed, fm * 2.7)) - 0.5) * 0.11;
-    if (uv.y < ridge) {
-      vec3 pine = mix(vec3(0.46, 0.54, 0.50), vec3(0.20, 0.28, 0.24), fm / 2.0);
-      col = mix(col, pine, 0.65 + fm * 0.12);
-    }
-  }
-  float mist = fbm(vec2(uv.x * 3.8 + uSeed, uv.y * 6.2));
-  col = mix(col, vec3(0.90, 0.91, 0.88), smoothstep(0.36, 0.82, mist) * exp(-abs(uv.y - 0.36) * 6.5) * 0.72);
-  if (uv.y < 0.28) {
-    float sway = sin(uv.x * 12.566 + uSeed) * 0.28;
-    float rake = 0.5 + 0.5 * sin((uv.y * 52.0 + sway) * 6.2831);
-    float grit = fbm(uv * 38.0 + uSeed);
-    vec3 sand = mix(vec3(0.75, 0.73, 0.68), vec3(0.90, 0.88, 0.83), rake * 0.72 + grit * 0.28);
-    float rockD = length((uv - vec2(0.34, 0.14)) * aspect * vec2(0.85, 1.45));
-    col = mix(col, sand, smoothstep(0.28, 0.24, uv.y));
-    if (rockD < 0.085) col = mix(vec3(0.24, 0.26, 0.25), vec3(0.44, 0.48, 0.43), smoothstep(0.085, 0.02, rockD));
-  }
-  return col;
-}
-
-vec3 renderNeoclassicalSky(vec2 uv) {
-  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
-  vec3 col = mix(vec3(0.93, 0.87, 0.76), vec3(0.26, 0.52, 0.82), smoothstep(0.18, 0.96, uv.y));
-  float sunD = length((uv - vec2(0.28, 0.76)) * aspect);
-  col += vec3(0.34, 0.26, 0.14) * exp(-sunD * 3.8);
-  float cloud = fbm(vec2(uv.x * 3.4 + uSeed, uv.y * 5.6));
-  col = mix(col, vec3(0.97, 0.94, 0.88), smoothstep(0.46, 0.76, cloud) * smoothstep(0.32, 0.90, uv.y) * 0.65);
-  float hill = 0.30 + (fbm(vec2(uv.x * 2.4 + uSeed, 1.9)) - 0.5) * 0.09;
-  if (uv.y < hill) col = mix(col, vec3(0.56, 0.58, 0.52), 0.78);
-  float inTemple = step(0.18, uv.x) * step(uv.x, 0.82);
-  float pedH = 0.34 + max(0.0, 1.0 - abs(uv.x - 0.5) / 0.32) * 0.085;
-  float colX = fract((uv.x - 0.18) * 15.625);
-  float pillar = inTemple * step(0.16, uv.y) * step(uv.y, 0.32) * step(0.28, colX) * step(colX, 0.72);
-  float cornice = inTemple * step(0.315, uv.y) * step(uv.y, pedH);
-  float plinth = step(uv.y, 0.18);
-  if (pillar > 0.5 || cornice > 0.5 || plinth > 0.5) {
-    float vein = pow(1.0 - abs(sin((uv.x * 5.0 + uv.y * 7.0 + fbm(uv * 6.0 + uSeed) * 2.4) * 3.14159)), 5.0);
-    vec3 marble = mix(vec3(0.91, 0.89, 0.85), vec3(0.54, 0.52, 0.50), vein * 0.45);
-    float shade = pillar > 0.5 ? 0.84 + 0.18 * sin(colX * 3.14159) : (plinth > 0.5 ? 0.78 + uv.y * 0.7 : 0.92);
-    col = mix(col, marble * shade, 0.92);
-  }
-  return col;
-}
-
-vec3 renderSubmergedSonar(vec2 uv) {
-  vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
-  vec2 p = (uv - vec2(0.5, 0.48)) * aspect;
-  float r = length(p);
-  float ang = atan(p.y, p.x);
-  vec3 col = mix(vec3(0.015, 0.055, 0.09), vec3(0.03, 0.16, 0.22), smoothstep(0.0, 0.95, uv.y));
-  float bathy = fbm(vec2(uv.x * 5.2 + uSeed, uv.y * 4.4));
-  float contour = 1.0 - smoothstep(0.0, 0.032, abs(fract(bathy * 7.0) - 0.5));
-  col += vec3(0.04, 0.24, 0.30) * contour * 0.42;
-  float rings = 1.0 - smoothstep(0.0, 0.018, abs(fract(r * 6.0) - 0.5));
-  float spokes = (1.0 - smoothstep(0.0, 0.014, abs(fract((ang / 6.28318 + 0.5) * 12.0) - 0.5))) * smoothstep(0.04, 0.18, r);
-  float sweepAng = fract(ang / 6.28318 + 0.22 + uSeed * 0.13);
-  float beam = exp(-sweepAng * 5.8) * smoothstep(0.75, 0.06, r);
-  col += vec3(0.08, 0.82, 0.74) * (rings * 0.34 + spokes * 0.18 + beam * 0.42);
-  float reef = 0.18 + (fbm(vec2(uv.x * 4.0 + uSeed, 2.1)) - 0.5) * 0.12;
-  if (uv.y < reef) col = mix(col, vec3(0.02, 0.07, 0.10), 0.78);
-  float blip = hash21(floor(uv * vec2(180.0, 110.0)));
-  if (blip > 0.9955 && r < 0.62) col += vec3(0.28, 0.96, 0.84) * (0.55 + 0.45 * fract(blip * 521.3));
   return col;
 }
 `;

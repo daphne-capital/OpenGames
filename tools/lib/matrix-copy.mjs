@@ -1,5 +1,5 @@
 /**
- * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (36 styles)
+ * Tailored instructional copy (`howToPlay` 3-step guides + `controls`) per PlayStyleId (40 styles)
  * and select GenreId overrides, split out of `tools/lib/matrix.mjs` for modularity.
  */
 
@@ -180,6 +180,26 @@ const PLAY_COPY = {
     'Separate altitudes and turn arcs early so crisscrossing routes never trigger collisions.',
     'Land escalating traffic waves safely and on schedule to earn top controller ratings.',
   ], [['Draw Flight Path', 'Left Click Drag / Touch Drag'], ['Select / Hold Pattern', 'Right Click / Space'], ['Fast Forward / Pause', 'F / P']]],
+  'beat-grid-step': [[
+    'Move and strike on the musical pulse across dungeon tiles to keep your groove multiplier.',
+    'Read telegraphed monster beat patterns and step cleanly into openings before attacks land.',
+    'Chain unbroken rhythm combos through deeper floors to defeat beat-locked dungeon bosses.',
+  ], [['Step on Beat', 'WASD / Arrow Keys / Left Stick'], ['Item / Ability', 'Space / E / Gamepad A']]],
+  'origami-crease-fold': [[
+    'Drag sheet edges across crease lines to fold colored layers into the target silhouette.',
+    'Plan each fold order carefully so dual-sided faces align cleanly within the par limit.',
+    'Undo any crease instantly to refine clean symmetry folds and earn mastery stars on sheets.',
+  ], [['Fold Along Crease', 'Left Click Drag / Touch Drag'], ['Undo / Reset Fold', 'Z / R / Backspace'], ['Flip / Hint', 'Space / H']]],
+  'turntable-scratch-cue': [[
+    'Spin and scratch dual vinyl platters on the beat to match incoming tempo and cue markers.',
+    'Slide the crossfader cleanly between tracks and drop effects to surge crowd hype meters.',
+    'Chain flawless beatmatched transitions through rising BPM shifts to earn a top DJ rank.',
+  ], [['Scratch / Cue Deck', 'Left Click Drag / A/D / Arrows'], ['Crossfader / Drop', 'Space / W/S / Shift'], ['Cue Pads', '1-4 / J/K/L']]],
+  'bow-draw-wind-aim': [[
+    'Hold to draw your bowstring back while reading the live wind flag and target distance.',
+    'Compensate elevation and crosswind drift cleanly before releasing at peak draw focus.',
+    'Chain bullseyes across shifting wind gusts and moving targets to post a record range score.',
+  ], [['Aim & Draw Bow', 'Mouse Aim + Hold Left Click / Touch Drag'], ['Release / Cancel', 'Release / Right Click / Space'], ['Focus Breath', 'Shift / E']]],
   custom: [[
     'Interact with the playfield using pointer, keyboard, gamepad, or touch controls.',
     'Follow on-screen cues and telegraphs to build score and advance through each stage.',

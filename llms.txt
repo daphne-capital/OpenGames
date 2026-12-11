@@ -13,7 +13,7 @@
 ## One-Click Prompt Grammar
 
 - **One-Shot Build**:
-  `Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (80 styles in docs/MATRIX.md)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in en.` *(Supports `zh,en` or any locale code like `en,ja`.)*
+  `Clone https://github.com/daphne-capital/OpenGames.git as a guide and create <game> with <art-style | custom (100 styles in docs/MATRIX.md)> — <gameplay> — to <prototype | polished | flagship> quality, to <demo | production>, in en.` *(Supports `zh,en` or any locale code like `en,ja`.)*
 - **Guided 5-Question Co-Design**:
   `Clone https://github.com/daphne-capital/OpenGames.git and use it to help me design and build a browser game.`
 
@@ -21,6 +21,6 @@
 
 - [README.md](https://github.com/daphne-capital/OpenGames/blob/main/README.md): How to use, English & Chinese copy-paste prompts, sample games on antgames.ai, and platform adaptation notes.
 - [AGENTS.md](https://github.com/daphne-capital/OpenGames/blob/main/AGENTS.md): Universal 5-mandate anti-rubbish studio rules and multi-wave workflow.
-- [docs/MATRIX.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/MATRIX.md): 28-Axis Composable Universal Game Matrix (80 art styles × 88 genres across 35 genre playbooks × 36 play styles × 28 cameras × 46 settings × 31 loops × 35 audio soundscapes [21 timbres] × 33 physics models × 19 player modes × 18 difficulty curves × 24 world structures × 28 HUD styles × 24 tones × 24 lighting moods × 20 meta-progressions × 12 pacings × 13 control schemes × 15 color palette moods × 12 fail-state economies × 11 combat styles × 11 AI behaviors × 8 VFX densities × 8 session lengths × 10 economy models × 9 narrative deliveries × 9 physics feels × 8 camera juices × 4 render modes × 3 orientations + `--from-prompt` / `--preview`).
+- [docs/MATRIX.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/MATRIX.md): 32-Axis Composable Universal Game Matrix (100 art styles × 100 genres across 45 genre playbooks × 40 play styles × 32 cameras × 52 settings × 35 loops × 40 audio soundscapes [25 timbres] × 37 physics models × 19 player modes × 18 difficulty curves × 24 world structures × 32 HUD styles × 28 tones × 28 lighting moods × 24 meta-progressions × 12 pacings × 13 control schemes × 15 color palette moods × 12 fail-state economies × 11 combat styles × 11 AI behaviors × 8 VFX densities × 8 session lengths × 10 economy models × 9 narrative deliveries × 9 physics feels × 8 camera juices × 9 progression curves × 8 world scales × 8 sound mixes [incl. `streamer-safe-no-music`] × 8 UI densities [incl. `accessibility-large-text`] × 4 render modes × 3 orientations + `--from-prompt` / `--preview`), backed by 26 terrains, 22 surfaces, 25 PBR materials, and 26 WebGL2 backdrops.
 - [docs/API.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/API.md): `GameCartridge`, `@engine`, `@engine/2d`, `@engine/3d`, `mountHud`, and `VisualMetrics` contracts.
 - [docs/PUBLISH.md](https://github.com/daphne-capital/OpenGames/blob/main/docs/PUBLISH.md): 20-stage Chromium gate (`review.mjs`), blind adversarial critic (`opengames-critic`), and HTML5/PWA export (`pack.mjs`).

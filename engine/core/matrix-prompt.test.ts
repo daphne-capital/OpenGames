@@ -420,7 +420,7 @@ test('expanded Axes 3-24 prompt rules resolve cleanly (settings, loops, audio, p
   assert.equal(suggestMatrixFromPrompt('energy action points economy').economyModel, 'energy-action-points');
 });
 
-test('cross-axis cohesion warnings catch all 16 incompatible combinations including Axes 17-28', () => {
+test('cross-axis cohesion warnings catch all 18 incompatible combinations including Axes 17-32', () => {
   const warned = composeGameBlueprint({ camera: 'first-person', mode: 'canvas2d', art: 'pixel-8bit' });
   assert.ok(warned.warnings.some((w) => w.includes('first-person')));
 
@@ -464,7 +464,160 @@ test('cross-axis cohesion warnings catch all 16 incompatible combinations includ
     vfxDensity: 'reduced-accessibility',
     economyModel: 'market-supply-demand',
     sessionLength: 'micro-2min',
+    soundMix: 'streamer-safe-no-music',
+    pacing: 'rhythm-locked',
+    uiDensity: 'zero-chrome-diegetic',
+    genre: 'sports-management-gm',
   });
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('punched-impact-shake')));
   assert.ok(phase3Warnings.warnings.some((w) => w.includes('market-supply-demand')));
+  assert.ok(phase3Warnings.warnings.some((w) => w.includes('streamer-safe-no-music')));
+  assert.ok(phase3Warnings.warnings.some((w) => w.includes('zero-chrome-diegetic')));
+});
+
+test('all 20 new art styles, 12 new genres, expanded Axes 3-28, and Axes 29-32 resolve cleanly', () => {
+  // 20 new art styles (80 -> 100)
+  assert.equal(suggestMatrixFromPrompt('cartographic atlas harbor voyage').art, 'cartographic-atlas');
+  assert.equal(suggestMatrixFromPrompt('retro c64 palette dungeon crawler').art, 'retro-c64-palette');
+  assert.equal(suggestMatrixFromPrompt('retro dos vga 256-color adventure').art, 'retro-dos-vga');
+  assert.equal(suggestMatrixFromPrompt('claymation felt stop motion platformer').art, 'claymation-felt-stop');
+  assert.equal(suggestMatrixFromPrompt('cyber hologram ui tactical defense').art, 'cyber-hologram-ui');
+  assert.equal(suggestMatrixFromPrompt('bauhaus poster bold geometric puzzle').art, 'bauhaus-poster-bold');
+  assert.equal(suggestMatrixFromPrompt('chinese gongbi silk martial adventure').art, 'chinese-gongbi-silk');
+  assert.equal(suggestMatrixFromPrompt('persian miniature gold courtyard strategy').art, 'persian-miniature-gold');
+  assert.equal(suggestMatrixFromPrompt('mayan jade carving temple crawler').art, 'mayan-jade-carving');
+  assert.equal(suggestMatrixFromPrompt('art nouveau mucha botanical tarot').art, 'art-nouveau-mucha');
+  assert.equal(suggestMatrixFromPrompt('noir charcoal sketch mystery thriller').art, 'noir-charcoal-sketch');
+  assert.equal(suggestMatrixFromPrompt('pop art screenprint arcade brawler').art, 'pop-art-screenprint');
+  assert.equal(suggestMatrixFromPrompt('chalk pastel twilight cozy adventure').art, 'chalk-pastel-twilight');
+  assert.equal(suggestMatrixFromPrompt('neon arcade carpet pinball hall').art, 'neon-arcade-carpet');
+  assert.equal(suggestMatrixFromPrompt('greek terracotta vase archery trial').art, 'greek-terracotta-vase');
+  assert.equal(suggestMatrixFromPrompt('nordic runestone fjord saga').art, 'nordic-runestone');
+  assert.equal(suggestMatrixFromPrompt('isometric paper craft miniature town').art, 'isometric-paper-craft');
+  assert.equal(suggestMatrixFromPrompt('biopunk chitin glow hive shooter').art, 'biopunk-chitin-glow');
+  assert.equal(suggestMatrixFromPrompt('pastel risograph zine indie puzzle').art, 'pastel-risograph-zine');
+  assert.equal(suggestMatrixFromPrompt('monochrome manga tone samurai duel').art, 'monochrome-manga-tone');
+
+  // 12 new genres (88 -> 100)
+  assert.equal(suggestMatrixFromPrompt('neon pinball roguelike bounce deck').genre, 'pinball-roguelike');
+  assert.equal(suggestMatrixFromPrompt('3d bullet heaven survivors arena').genre, 'survivors-bullet-heaven-3d');
+  assert.equal(suggestMatrixFromPrompt('mayan rhythm tactics dungeon necrodancer').genre, 'rhythm-tactics-dungeon');
+  assert.equal(suggestMatrixFromPrompt('persian deck city builder card kingdom').genre, 'deck-city-builder');
+  assert.equal(suggestMatrixFromPrompt('coastal ferry boat harbor sim').genre, 'ferry-boat-harbor-sim');
+  assert.equal(suggestMatrixFromPrompt('metro hospital clinic tycoon triage').genre, 'hospital-clinic-tycoon');
+  assert.equal(suggestMatrixFromPrompt('noir detective forensics lab case').genre, 'detective-forensics-lab');
+  assert.equal(suggestMatrixFromPrompt('club music dj turntable scratch game').genre, 'music-dj-turntable');
+  assert.equal(suggestMatrixFromPrompt('tactile domino chain physics puzzle').genre, 'domino-chain-physics');
+  assert.equal(suggestMatrixFromPrompt('zen origami fold puzzle blueprint').genre, 'origami-fold-puzzle');
+  assert.equal(suggestMatrixFromPrompt('aegean archery wind range bow target').genre, 'archery-wind-range');
+  assert.equal(suggestMatrixFromPrompt('sci-fi mech tactical squad like into the breach').genre, 'mech-tactical-squad');
+
+  // Expanded Axes 3-28 + Axes 29-32 multi-slot combinations
+  const temple32 = suggestMatrixFromPrompt(
+    'mayan jungle temple rhythm tactics dungeon with beat grid step, isometric rotatable 4dir, marimba jungle pulse, carved stone tablet, reverent ceremonial tone, jade canopy dapple, temple relic pantheon, risk curse tradeoff, multi room dungeon, music driven groove, and minimal corner chips',
+  );
+  assert.equal(temple32.setting, 'mayan-jungle-temple');
+  assert.equal(temple32.genre, 'rhythm-tactics-dungeon');
+  assert.equal(temple32.play, 'beat-grid-step');
+  assert.equal(temple32.camera, 'isometric-rotatable-4dir');
+  assert.equal(temple32.audio, 'marimba-jungle-pulse');
+  assert.equal(temple32.hudStyle, 'carved-stone-tablet');
+  assert.equal(temple32.tone, 'reverent-ceremonial');
+  assert.equal(temple32.lightingMood, 'jade-canopy-dapple');
+  assert.equal(temple32.metaProgression, 'temple-relic-pantheon');
+  assert.equal(temple32.progressionCurve, 'risk-curse-tradeoff');
+  assert.equal(temple32.worldScale, 'multi-room-dungeon');
+  assert.equal(temple32.soundMix, 'music-driven-groove');
+  assert.equal(temple32.uiDensity, 'minimal-corner-chips');
+
+  const hospital32 = suggestMatrixFromPrompt(
+    'busy metro hospital clinic tycoon with triage shift survival, medical triage chart, clinical urgent tone, clinic wing expansion, linear steady, compact arena scale, punchy sfx forward, and spreadsheet strategy rich',
+  );
+  assert.equal(hospital32.setting, 'busy-metro-hospital');
+  assert.equal(hospital32.loop, 'triage-shift-survival');
+  assert.equal(hospital32.hudStyle, 'medical-triage-chart');
+  assert.equal(hospital32.tone, 'clinical-urgent');
+  assert.equal(hospital32.metaProgression, 'clinic-wing-expansion');
+  assert.equal(hospital32.progressionCurve, 'linear-steady');
+  assert.equal(hospital32.worldScale, 'compact-arena');
+  assert.equal(hospital32.soundMix, 'punchy-sfx-forward');
+  assert.equal(hospital32.uiDensity, 'spreadsheet-strategy-rich');
+
+  const dj32 = suggestMatrixFromPrompt(
+    'music dj turntable with turntable scratch cue, multi lane perspective, dj crowd hype set, turntable breakbeat, dj mixer deck, swagger street style, club strobe magenta, record crate vinyls, flat skill pure, single screen board, and mobile thumb large',
+  );
+  assert.equal(dj32.play, 'turntable-scratch-cue');
+  assert.equal(dj32.camera, 'multi-lane-perspective');
+  assert.equal(dj32.loop, 'dj-crowd-hype-set');
+  assert.equal(dj32.audio, 'turntable-breakbeat');
+  assert.equal(dj32.hudStyle, 'dj-mixer-deck');
+  assert.equal(dj32.tone, 'swagger-street-style');
+  assert.equal(dj32.lightingMood, 'club-strobe-magenta');
+  assert.equal(dj32.metaProgression, 'record-crate-vinyls');
+  assert.equal(dj32.progressionCurve, 'flat-skill-pure');
+  assert.equal(dj32.worldScale, 'single-screen-board');
+  assert.equal(dj32.uiDensity, 'mobile-thumb-large');
+
+  const harbor32 = suggestMatrixFromPrompt(
+    'harbor ferry archipelago ferry boat harbor sim with accordion harbor waltz, ferry wake buoyancy, planetary archipelago, asmr tactile quiet, horizontal sidegrades, and accessibility large text',
+  );
+  assert.equal(harbor32.setting, 'harbor-ferry-archipelago');
+  assert.equal(harbor32.audio, 'accordion-harbor-waltz');
+  assert.equal(harbor32.physics, 'ferry-wake-buoyancy');
+  assert.equal(harbor32.worldScale, 'planetary-archipelago');
+  assert.equal(harbor32.soundMix, 'asmr-tactile-quiet');
+  assert.equal(harbor32.progressionCurve, 'horizontal-sidegrades');
+  assert.equal(harbor32.uiDensity, 'accessibility-large-text');
+
+  const origami32 = suggestMatrixFromPrompt(
+    'origami fold puzzle with origami crease fold, macro tabletop closeup, fold par blueprint, origami hinge fold, playful tactile, art nouveau filigree, balanced studio mix, and balanced arcade bar',
+  );
+  assert.equal(origami32.play, 'origami-crease-fold');
+  assert.equal(origami32.camera, 'macro-tabletop-closeup');
+  assert.equal(origami32.loop, 'fold-par-blueprint');
+  assert.equal(origami32.physics, 'origami-hinge-fold');
+  assert.equal(origami32.tone, 'playful-tactile');
+  assert.equal(origami32.hudStyle, 'art-nouveau-filigree');
+  assert.equal(origami32.soundMix, 'balanced-studio');
+  assert.equal(origami32.uiDensity, 'balanced-arcade-bar');
+
+  const archery32 = suggestMatrixFromPrompt(
+    'ancient greece aegean archery wind range with bow draw wind aim, first person cockpit 3d, arrow wind ballistics, aegean sunset amber, diminishing mastery, open zone region, retro mono crunch, and tactical multi panel',
+  );
+  assert.equal(archery32.setting, 'ancient-greece-aegean');
+  assert.equal(archery32.play, 'bow-draw-wind-aim');
+  assert.equal(archery32.camera, 'first-person-cockpit-3d');
+  assert.equal(archery32.physics, 'arrow-wind-ballistics');
+  assert.equal(archery32.lightingMood, 'aegean-sunset-amber');
+  assert.equal(archery32.progressionCurve, 'diminishing-mastery');
+  assert.equal(archery32.worldScale, 'open-zone-region');
+  assert.equal(archery32.soundMix, 'retro-mono-crunch');
+  assert.equal(archery32.uiDensity, 'tactical-multi-panel');
+  assert.notEqual(archery32.art, 'retro-crt');
+  assert.notEqual(archery32.art, 'tactical-clean');
+
+  const nordic32 = suggestMatrixFromPrompt(
+    'nordic fjord longhouse with ethereal choir hymn, nordic fjord twilight, forensic case archive, forensics lab case, domino rigid cascade, rock paper scissors counter, scrolling corridor, atmospheric reverb bed, and zero chrome diegetic',
+  );
+  assert.equal(nordic32.setting, 'nordic-fjord-longhouse');
+  assert.equal(nordic32.audio, 'ethereal-choir-hymn');
+  assert.equal(nordic32.lightingMood, 'nordic-fjord-twilight');
+  assert.equal(nordic32.metaProgression, 'forensic-case-archive');
+  assert.equal(nordic32.loop, 'forensics-lab-case');
+  assert.equal(nordic32.physics, 'domino-rigid-cascade');
+  assert.equal(nordic32.progressionCurve, 'rock-paper-scissors-counter');
+  assert.equal(nordic32.worldScale, 'scrolling-corridor');
+  assert.equal(nordic32.soundMix, 'atmospheric-reverb-bed');
+  assert.equal(nordic32.uiDensity, 'zero-chrome-diegetic');
+
+  const persian32 = suggestMatrixFromPrompt(
+    'persian palace courtyard with sitar mystic raga, exponential power fantasy, cosmic star sector, and streamer safe no music',
+  );
+  assert.equal(persian32.setting, 'persian-palace-courtyard');
+  assert.equal(persian32.audio, 'sitar-mystic-raga');
+  assert.equal(persian32.progressionCurve, 'exponential-power-fantasy');
+  assert.equal(persian32.worldScale, 'cosmic-star-sector');
+  assert.equal(persian32.soundMix, 'streamer-safe-no-music');
+
+  assert.equal(suggestMatrixFromPrompt('seasonal prestige reset idle game').progressionCurve, 'seasonal-prestige-reset');
 });

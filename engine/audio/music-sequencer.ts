@@ -33,6 +33,10 @@ export const MUSIC_TIMBRE_VOICES: Readonly<Record<MusicTimbreId, TimbreVoice>> =
   'brass-fanfare': { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 1.08, arpDecay: 1.12, hatGainScale: 0.68, kickGainScale: 1.28 },
   'steel-drum': { bassWave: 'triangle', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.94, arpDecay: 0.64, hatGainScale: 0.92, kickGainScale: 0.78 },
   'sub-bass-dub': { bassWave: 'sine', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.46, arpDecay: 0.88, hatGainScale: 0.74, kickGainScale: 1.38 },
+  'marimba-wood': { bassWave: 'sine', arpWave: 'triangle', padWave: 'sine', cutoffScale: 0.84, arpDecay: 0.38, hatGainScale: 0.72, kickGainScale: 1.12 },
+  'sitar-drone': { bassWave: 'sawtooth', arpWave: 'sawtooth', padWave: 'sawtooth', cutoffScale: 0.92, arpDecay: 1.32, hatGainScale: 0.48, kickGainScale: 0.76 },
+  'accordion-folk': { bassWave: 'triangle', arpWave: 'sawtooth', padWave: 'triangle', cutoffScale: 0.88, arpDecay: 0.96, hatGainScale: 0.56, kickGainScale: 0.68 },
+  'choir-pad': { bassWave: 'sine', arpWave: 'sine', padWave: 'triangle', cutoffScale: 0.64, arpDecay: 1.65, hatGainScale: 0.14, kickGainScale: 0.28 },
 };
 
 interface MoodConfig {

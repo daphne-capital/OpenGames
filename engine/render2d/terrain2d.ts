@@ -30,6 +30,9 @@ export const TERRAIN_KINDS_2D: readonly TerrainKind2D[] = [
   'sand-zen-rake',
   'marble-vein',
   'copper-plate',
+  'jade-carving',
+  'greek-terracotta',
+  'runestone-slate',
 ] as const;
 
 export const TERRAIN_PAINTERS: Readonly<Record<TerrainKind2D, TerrainPainter2D>> = {

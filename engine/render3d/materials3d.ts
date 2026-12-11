@@ -14,6 +14,7 @@ export const PROCEDURAL_PBR_KINDS: readonly ProceduralPbrKind[] = [
   'woven-textile', 'drafting-grid', 'voxel-grid', 'concrete-slabs',
   'porcelain-tile', 'fresco-plaster', 'circuit-trace',
   'sand-zen-rake', 'marble-vein', 'copper-plate',
+  'jade-carving', 'greek-terracotta', 'runestone-slate',
 ] as const;
 
 export interface LoadTexture3DOptions {

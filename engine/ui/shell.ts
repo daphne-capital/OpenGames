@@ -3,7 +3,7 @@ import type { ControlSchemeId, FailStateStyleId } from '../core/runtime-recipes.
 import type { AudioDirectorInterface, GameMeta, GameMode, QualityTier, VisualPresetId, WorldInspection } from '../core/types.ts';
 import { createMenuFocus } from '../input/menu-focus.ts';
 import type { I18nController } from './i18n.ts';
-import { applyColorPaletteMoodTokens, applyHudStyleTokens, applyVisualPreset, injectShellTheme } from './theme.ts';
+import { applyColorPaletteMoodTokens, applyHudStyleTokens, applyUiDensityTokens, applyVisualPreset, injectShellTheme } from './theme.ts';
 
 export interface GameShellOptions {
   readonly uiRoot: HTMLElement;
@@ -165,6 +165,8 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   applyHudStyleTokens(shellEl, meta.hudStyle);
   applyColorPaletteMoodTokens(uiRoot, meta.colorPaletteMood);
   applyColorPaletteMoodTokens(shellEl, meta.colorPaletteMood);
+  applyUiDensityTokens(uiRoot, meta.uiDensity);
+  applyUiDensityTokens(shellEl, meta.uiDensity);
   shellEl.dataset['ogTone'] = meta.tone ?? 'custom';
   if (meta.pacing) shellEl.dataset['ogPacing'] = meta.pacing;
   if (meta.controlScheme) shellEl.dataset['ogControls'] = meta.controlScheme;
@@ -177,6 +179,9 @@ export function createGameShell(opts: GameShellOptions): GameShellController {
   if (meta.narrativeDelivery) shellEl.dataset['ogNarrative'] = meta.narrativeDelivery;
   if (meta.physicsFeel) shellEl.dataset['ogFeel'] = meta.physicsFeel;
   if (meta.cameraJuice) shellEl.dataset['ogCamJuice'] = meta.cameraJuice;
+  if (meta.progressionCurve) shellEl.dataset['ogProgCurve'] = meta.progressionCurve;
+  if (meta.worldScale) shellEl.dataset['ogWorldScale'] = meta.worldScale;
+  if (meta.soundMix) shellEl.dataset['ogSoundMix'] = meta.soundMix;
   uiRoot.dataset['ogQuality'] = quality;
   uiRoot.appendChild(shellEl);
 

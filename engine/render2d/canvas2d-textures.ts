@@ -2,7 +2,7 @@
  * Cached procedural surface, 9-slice frame, and SVG sprite baker for Canvas2D / WebGL2 games.
  * Generates tactile parchment, wood, stone, linen, water, dithered pixel, halftone, blueprint,
  * chalk, ceramic mosaic, woven-felt, concrete, frosted-glass, porcelain, fresco, circuit,
- * zen-sand, marble, and copper textures once at boot.
+ * zen-sand, marble, copper, jade, terracotta-pottery, and runestone textures once at boot.
  */
 
 import type { ArtSurfaceKind } from '../core/art-recipes.ts';
@@ -31,6 +31,9 @@ export const PROCEDURAL_SURFACE_KINDS: readonly ProceduralSurfaceKind[] = [
   'zen-sand',
   'marble',
   'copper',
+  'jade',
+  'terracotta-pottery',
+  'runestone',
 ] as const;
 
 export interface ProceduralSurfaceOptions {
@@ -75,6 +78,9 @@ const DEFAULTS: Readonly<Record<ProceduralSurfaceKind, { base: readonly [number,
   'zen-sand': { base: [236, 232, 222], accent: [186, 178, 162] },
   marble: { base: [242, 240, 236], accent: [132, 128, 124] },
   copper: { base: [186, 108, 72], accent: [74, 38, 24] },
+  jade: { base: [42, 128, 96], accent: [152, 224, 184] },
+  'terracotta-pottery': { base: [194, 96, 56], accent: [28, 22, 24] },
+  runestone: { base: [74, 84, 96], accent: [164, 198, 218] },
 };
 
 const BAYER_4X4: readonly (readonly number[])[] = [
@@ -212,6 +218,47 @@ export function synthesizeSurfacePixels(
         const hatch = (h1 < 0.24 ? 0.58 : 0) + (n1 < 0.52 && h2 < 0.2 ? 0.28 : 0);
         const brush = Math.sin(y * 0.45 + n1 * 1.8) * 0.09;
         t = seam ? 0.9 : 0.12 + hatch + brush + (n2 - 0.5) * 0.1;
+      } else if (kind === 'jade') {
+        const rx = x & 15;
+        const ry = y & 15;
+        const seam = rx === 0 || ry === 0;
+        const fret = rx === 2 || rx === 14 || ry === 2 || ry === 14;
+        const cloud = 0.5 + 0.5 * Math.sin(x * 0.09 + Math.cos(y * 0.08) * 1.9 + n1 * 2.5);
+        const vein = Math.pow(1 - Math.abs(Math.sin(x * 0.11 + y * 0.07 + cloud * 2.2)), 5);
+        t = seam ? 0.02 : fret ? 0.14 : 0.2 + cloud * 0.38 + vein * 0.42 + (n2 - 0.5) * 0.08;
+      } else if (kind === 'terracotta-pottery') {
+        const ry = y & 15;
+        const mx = x & 7;
+        const my = ry - 4;
+        const meander =
+          my >= 0 &&
+          my < 8 &&
+          (my === 0 ||
+            my === 7 ||
+            (mx === 0 && my < 7) ||
+            (mx === 6 && my < 6) ||
+            (my === 2 && mx >= 2 && mx <= 4) ||
+            (mx === 2 && my >= 2 && my <= 5) ||
+            (my === 5 && mx >= 2 && mx <= 6));
+        const rule = ry === 2 || ry === 13;
+        const wheel = Math.sin(y * 0.58 + n1 * 1.3) * 0.08;
+        t = meander ? 0.92 : rule ? 0.72 : 0.12 + wheel + (n2 - 0.5) * 0.14;
+      } else if (kind === 'runestone') {
+        const row = y >> 4;
+        const rx = (x + (row & 1 ? 8 : 0)) & 15;
+        const ry = y & 15;
+        const col = (x + (row & 1 ? 8 : 0)) >> 4;
+        const seam = rx === 0 || ry === 0;
+        const glyph = Math.floor(hash2D(col, row, seed + 211) * 3);
+        const inBox = rx >= 4 && rx <= 12 && ry >= 3 && ry <= 13;
+        const stave = inBox && rx === 8;
+        const spur =
+          inBox &&
+          ((glyph === 0 && Math.abs(Math.abs(rx - 8) - (8 - ry)) <= 0) ||
+            (glyph === 1 && rx >= 8 && (rx - 8 === ry - 5 || rx - 8 === ry - 9)) ||
+            (glyph === 2 && Math.abs(rx - 8) + Math.abs(ry - 8) === 3));
+        const slate = Math.sin(y * 0.42 + n1 * 2.1) * 0.1;
+        t = seam ? 0.04 : stave || spur ? 0.88 : 0.24 + slate + (n2 - 0.5) * 0.2;
       } else {
         const bayer = ((BAYER_4X4[y & 3]?.[x & 3] ?? 0) + 0.5) / 16;
         const grad = y / Math.max(1, h - 1);

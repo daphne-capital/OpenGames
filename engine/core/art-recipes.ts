@@ -1,11 +1,12 @@
 /**
- * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 80 styles).
+ * Comprehensive Art Direction Recipe Catalog (`ART_STYLE_IDS`, 100 styles).
  * Single source of truth for `@engine`, `shell.ts`, `@engine/2d`, `@engine/3d`, and `tools/new-game.mjs`.
  * Pure TypeScript data — zero DOM or Three.js imports.
  */
 
 import { DEFAULT_OUTLINE_NONE, RAW_ART, type CompactArtDef } from './art-recipes-data.ts';
 import { RAW_ART_EXT } from './art-recipes-data-ext.ts';
+import { RAW_ART_EXT2 } from './art-recipes-data-ext2.ts';
 import type { ShellThemeOverrides, VisualPresetId } from './types.ts';
 
 export const ART_STYLE_IDS = [
@@ -27,6 +28,10 @@ export const ART_STYLE_IDS = [
   'isometric-bauhaus', 'vaporwave-mallsoft', 'copperplate-etching', 'folk-paper-cutout', 'retro-cga-4color',
   'retro-amiga-copper', 'neon-synth-grid', 'pastel-crayon-sketch', 'woodcut-grimoire', 'biolum-coral-reef',
   'cel-comic-noir', 'marble-neoclassical', 'steampunk-blueprint', 'ceramic-kintsugi', 'minimal-zen-sand',
+  'cartographic-atlas', 'retro-c64-palette', 'retro-dos-vga', 'claymation-felt-stop', 'cyber-hologram-ui',
+  'bauhaus-poster-bold', 'chinese-gongbi-silk', 'persian-miniature-gold', 'mayan-jade-carving', 'art-nouveau-mucha',
+  'noir-charcoal-sketch', 'pop-art-screenprint', 'chalk-pastel-twilight', 'neon-arcade-carpet', 'greek-terracotta-vase',
+  'nordic-runestone', 'isometric-paper-craft', 'biopunk-chitin-glow', 'pastel-risograph-zine', 'monochrome-manga-tone',
   'custom',
 ] as const;
 
@@ -36,31 +41,38 @@ export type ArtStyleExtId =
   | 'retro-cga-4color' | 'retro-amiga-copper' | 'neon-synth-grid' | 'pastel-crayon-sketch'
   | 'woodcut-grimoire' | 'biolum-coral-reef' | 'cel-comic-noir' | 'marble-neoclassical'
   | 'steampunk-blueprint' | 'ceramic-kintsugi' | 'minimal-zen-sand';
-export type ArtStyleBaseId = Exclude<ArtStyleId, ArtStyleExtId>;
+export type ArtStyleExt2Id =
+  | 'cartographic-atlas' | 'retro-c64-palette' | 'retro-dos-vga' | 'claymation-felt-stop'
+  | 'cyber-hologram-ui' | 'bauhaus-poster-bold' | 'chinese-gongbi-silk' | 'persian-miniature-gold'
+  | 'mayan-jade-carving' | 'art-nouveau-mucha' | 'noir-charcoal-sketch' | 'pop-art-screenprint'
+  | 'chalk-pastel-twilight' | 'neon-arcade-carpet' | 'greek-terracotta-vase' | 'nordic-runestone'
+  | 'isometric-paper-craft' | 'biopunk-chitin-glow' | 'pastel-risograph-zine' | 'monochrome-manga-tone';
+export type ArtStyleBaseId = Exclude<ArtStyleId, ArtStyleExtId | ArtStyleExt2Id>;
 export type ArtTypographyKind = 'sans' | 'mono' | 'serif' | 'rounded' | 'display';
 export type ArtSurfaceKind =
   | 'parchment' | 'wood' | 'stone' | 'linen' | 'water' | 'pixel-dither'
   | 'halftone' | 'blueprint' | 'chalk' | 'mosaic' | 'woven-felt'
   | 'concrete' | 'frosted-glass' | 'porcelain' | 'fresco' | 'circuit'
-  | 'zen-sand' | 'marble' | 'copper';
+  | 'zen-sand' | 'marble' | 'copper' | 'jade' | 'terracotta-pottery' | 'runestone';
 export type ArtTerrain2DKind =
   | 'meadow-grass' | 'cobblestone' | 'dark-metal-deck' | 'desert-sand' | 'deep-space-nebula'
   | 'wood-planks' | 'water-ripples' | 'snow-ice' | 'paper-grain'
   | 'halftone-paper' | 'blueprint-grid' | 'mosaic-tile' | 'woven-fabric' | 'brass-rivets' | 'dither-matrix'
   | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
-  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate';
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate';
 export type ArtPbrGroundKind =
   | 'panel-armor' | 'weathered-basalt' | 'verdant-terrain' | 'brushed-alloy' | 'energy-shield'
   | 'wood-planks' | 'stone-masonry' | 'snow-ice' | 'volcanic-rock'
   | 'terracotta-clay' | 'ceramic-mosaic' | 'riveted-brass' | 'woven-textile' | 'drafting-grid'
   | 'voxel-grid' | 'concrete-slabs' | 'porcelain-tile' | 'fresco-plaster' | 'circuit-trace'
-  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate';
+  | 'sand-zen-rake' | 'marble-vein' | 'copper-plate' | 'jade-carving' | 'greek-terracotta' | 'runestone-slate';
 export type ArtBackdropPresetId =
   | 'twilight-sky' | 'deep-nebula' | 'parchment-map' | 'forest-canopy' | 'gothic-cathedral'
   | 'synthwave-horizon' | 'abyssal-ocean' | 'watercolor-meadow' | 'art-deco-sunburst'
   | 'sumi-ink-mountains' | 'blueprint-grid' | 'halftone-comic' | 'chalkboard-slate' | 'desert-mosaic'
   | 'vector-grid' | 'aurora-glass' | 'sunlit-ocean' | 'neon-rain-alley' | 'foggy-gaslamp' | 'crystalline-cavern'
-  | 'zen-garden-mist' | 'neoclassical-sky' | 'submerged-sonar';
+  | 'zen-garden-mist' | 'neoclassical-sky' | 'submerged-sonar'
+  | 'jade-temple-mist' | 'aegean-vase-sunset' | 'nordic-fjord-runes';
 export type ArtOutlineStyle =
   | 'none' | 'ink' | 'chalk' | 'stitch' | 'grout' | 'gold' | 'drafting'
   | 'vinyl' | 'neon';
@@ -168,6 +180,9 @@ function defaultBackdropFor(d: CompactArtDef): ArtBackdropPresetId {
   if (d.terrain2dKind === 'sand-zen-rake') return 'zen-garden-mist';
   if (d.terrain2dKind === 'marble-vein') return 'neoclassical-sky';
   if (d.terrain2dKind === 'copper-plate') return 'parchment-map';
+  if (d.terrain2dKind === 'jade-carving') return 'jade-temple-mist';
+  if (d.terrain2dKind === 'greek-terracotta') return 'aegean-vase-sunset';
+  if (d.terrain2dKind === 'runestone-slate') return 'nordic-fjord-runes';
   return 'twilight-sky';
 }
 
@@ -207,6 +222,7 @@ function buildRecipe(id: ArtStyleId, d: CompactArtDef): ArtStyleRecipe {
 const ALL_RAW_ART: Readonly<Record<ArtStyleId, CompactArtDef>> = /*#__PURE__*/ {
   ...RAW_ART,
   ...RAW_ART_EXT,
+  ...RAW_ART_EXT2,
 };
 
 export const ART_STYLE_RECIPES: Readonly<Record<ArtStyleId, ArtStyleRecipe>> = /*#__PURE__*/ Object.fromEntries(

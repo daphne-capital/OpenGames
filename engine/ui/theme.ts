@@ -1,9 +1,12 @@
 import { ART_FONT_STACKS } from '../core/art-recipes.ts';
 import {
   getRuntimeColorPaletteMood,
+  getRuntimeUiDensity,
   isColorPaletteMoodId,
+  isUiDensityId,
   type ColorPaletteMoodId,
   type HudStyleId,
+  type UiDensityId,
 } from '../core/runtime-recipes.ts';
 import type { ShellThemeOverrides, VisualPresetId } from '../core/types.ts';
 
@@ -43,6 +46,10 @@ export const HUD_STYLE_CSS_TOKENS: Readonly<Record<HudStyleId, HudStyleCssTokens
   'atc-radar-strip': { radius: '2px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 0 14px var(--og-glow, rgba(56, 232, 160, 0.34))', blur: 'none' },
   'zen-calligraphy-bar': { radius: '6px', borderWidth: '1px', borderStyle: 'solid', shadow: '0 4px 16px rgba(24, 22, 18, 0.20)', blur: 'blur(6px)' },
   'gladiator-banner-crest': { radius: '6px', borderWidth: '3px', borderStyle: 'double', shadow: '0 8px 22px rgba(32, 16, 8, 0.46)', blur: 'none' },
+  'art-nouveau-filigree': { radius: '16px', borderWidth: '2px', borderStyle: 'double', shadow: '0 8px 22px rgba(196, 154, 72, 0.30)', blur: 'blur(6px)' },
+  'medical-triage-chart': { radius: '6px', borderWidth: '2px', borderStyle: 'solid', shadow: '0 4px 16px rgba(14, 116, 144, 0.28)', blur: 'blur(8px)' },
+  'dj-mixer-deck': { radius: '4px', borderWidth: '2px', borderStyle: 'ridge', shadow: '0 0 18px var(--og-glow, rgba(244, 114, 182, 0.42))', blur: 'blur(8px)' },
+  'carved-stone-tablet': { radius: '3px', borderWidth: '3px', borderStyle: 'groove', shadow: '0 6px 18px rgba(16, 20, 18, 0.56)', blur: 'none' },
   custom: { radius: 'var(--og-radius-sm, 10px)', borderWidth: '1px', borderStyle: 'solid', shadow: '0 6px 18px rgba(0, 0, 0, 0.32)', blur: 'blur(8px)' },
 };
 
@@ -171,7 +178,7 @@ const SHELL_CSS = `
 .og-shell, .og-shell * { box-sizing: border-box; }
 .og-shell {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
-  font-family: var(--og-font, ${SANS_FONT}); font-size: 16px; line-height: 1.4;
+  font-family: var(--og-font, ${SANS_FONT}); font-size: calc(16px * var(--og-font-scale, 1)); line-height: 1.4;
   color: var(--og-fg, #f8fafc); user-select: none; z-index: 10;
 }
 .og-hidden { display: none !important; }
@@ -186,14 +193,19 @@ const SHELL_CSS = `
 .og-hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .og-chip {
   background: var(--og-surface); border: 1px solid var(--og-border);
-  border-radius: var(--og-radius-sm); padding: 6px 12px; font-size: 16px; font-weight: 700;
+  border-radius: var(--og-radius-sm);
+  padding: calc(6px * var(--og-hud-scale, 1)) calc(12px * var(--og-hud-scale, 1));
+  font-size: calc(16px * var(--og-font-scale, 1)); font-weight: 700;
   color: var(--og-fg); backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(0,0,0,0.32);
   white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
 }
 .og-chip-accent { border-color: var(--og-accent); }
 .og-icon-btn {
-  pointer-events: auto; min-width: 44px; min-height: 40px; padding: 6px 12px;
-  font-size: 16px; font-weight: 800; font-family: inherit; color: var(--og-fg);
+  pointer-events: auto;
+  min-width: max(44px, var(--og-touch-min, 44px));
+  min-height: max(40px, var(--og-touch-min, 40px));
+  padding: calc(6px * var(--og-hud-scale, 1)) calc(12px * var(--og-hud-scale, 1));
+  font-size: calc(16px * var(--og-font-scale, 1)); font-weight: 800; font-family: inherit; color: var(--og-fg);
   background: var(--og-surface-strong); border: 1px solid var(--og-border);
   border-radius: var(--og-radius-sm); cursor: pointer; backdrop-filter: blur(10px);
 }
@@ -218,7 +230,9 @@ const SHELL_CSS = `
 .og-hint { margin: 0; font-size: 16px; font-weight: 700; color: var(--og-accent); }
 .og-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 2px; }
 .og-btn {
-  min-height: 46px; padding: 10px 22px; font-size: 17px; font-weight: 700; font-family: inherit;
+  min-height: max(46px, var(--og-touch-min, 46px));
+  padding: calc(10px * var(--og-hud-scale, 1)) calc(22px * var(--og-hud-scale, 1));
+  font-size: calc(17px * var(--og-font-scale, 1)); font-weight: 700; font-family: inherit;
   border-radius: var(--og-radius-sm); border: 1px solid var(--og-border);
   background: var(--og-btn-bg); color: var(--og-fg); cursor: pointer;
   transition: transform 0.08s ease, border-color 0.14s ease;
@@ -278,8 +292,10 @@ const SHELL_CSS = `
   align-items: flex-end; pointer-events: none;
 }
 .og-touch-btn {
-  width: 66px; height: 66px; border-radius: 50%; background: rgba(10, 16, 28, 0.64);
-  border: 2px solid var(--og-accent); color: var(--og-fg); font-size: 16px; font-weight: 800;
+  width: max(66px, calc(66px * var(--og-hud-scale, 1)), var(--og-touch-min, 44px));
+  height: max(66px, calc(66px * var(--og-hud-scale, 1)), var(--og-touch-min, 44px));
+  border-radius: 50%; background: rgba(10, 16, 28, 0.64);
+  border: 2px solid var(--og-accent); color: var(--og-fg); font-size: calc(16px * var(--og-font-scale, 1)); font-weight: 800;
   display: flex; align-items: center; justify-content: center;
   pointer-events: auto; touch-action: none; user-select: none; cursor: pointer;
 }
@@ -333,6 +349,16 @@ export function applyHudStyleTokens(target: HTMLElement, hudStyle?: HudStyleId):
   s.setProperty('--og-hud-border-style', tok.borderStyle);
   s.setProperty('--og-hud-shadow', tok.shadow);
   s.setProperty('--og-hud-blur', tok.blur);
+}
+
+export function applyUiDensityTokens(target: HTMLElement, densityId?: UiDensityId): void {
+  const id: UiDensityId = isUiDensityId(densityId) ? densityId : 'custom';
+  const density = getRuntimeUiDensity(id);
+  target.dataset['ogUiDensity'] = id;
+  const s = target.style;
+  s.setProperty('--og-hud-scale', String(density.hudScale));
+  s.setProperty('--og-font-scale', String(density.fontScale));
+  s.setProperty('--og-touch-min', `${density.minTouchPx}px`);
 }
 
 const PALETTE_SURFACE_OVERRIDES: Partial<Record<ColorPaletteMoodId, { readonly uiFg: string; readonly uiSurface: string; readonly uiAccentInk?: string }>> = {

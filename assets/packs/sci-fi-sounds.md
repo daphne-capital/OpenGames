@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/sci-fi-sounds/) · [Download ZIP](https://antgames.ai/assets/packs/sci-fi-sounds.zip) · [JSON manifest](https://antgames.ai/assets/sci-fi-sounds/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/sci-fi-sounds/) · [JSON manifest](https://antgames.ai/assets/sci-fi-sounds/index.json)
 
 # Sci-fi sound effects
 
@@ -26,4 +26,4 @@ node tools/assets.mjs fetch sci-fi-sounds/boss-charge --out my-game/assets
 | [Shield up](https://antgames.ai/assets/files/sci-fi-sounds/shield-up.wav) | Shield up in stereo. Extended space cue, 2.33 seconds. | WAV · 2.328 s · 447 KB | `sci-fi-sounds/shield-up` |
 | [Unlock](https://antgames.ai/assets/files/sci-fi-sounds/unlock.wav) | Unlock in stereo. Extended reward cue, 2.65 seconds. | WAV · 2.649 s · 509 KB | `sci-fi-sounds/unlock` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

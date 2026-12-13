@@ -1,36 +1,57 @@
 # Ant Games downloads for game developers and AI agents
 
 Use https://antgames.ai/assets/index.json to choose a collection. Read only its manifest URL to get the matching assets. No account or key is required.
-For local search across all assets, read https://antgames.ai/assets/catalog.json once. Filter its assets array by genre, type, name, tags, description, format and constraints. Types include model, background, sprite, icon, portrait, texture, music, sound.
-Every record includes a stable pack/item id, absolute download url, descriptive page, bytes, sha256 and license. Download the url, verify sha256 and keep the extension. Do not use the preview as a substitute.
+For local search across all assets, read https://antgames.ai/assets/catalog.json once. Filter its assets array by genre, type, name, tags, description, format and constraints. Types include model, environment, background, sprite, tileset, ui, icon, portrait, texture, material, hdri, music, sound, ambience.
+Every record includes a stable pack/item id, absolute download url, descriptive page, bytes, sha256, licenseId, license (URL) and licenseName. Download the url, verify sha256 and keep the extension. Do not use the preview as a substitute.
+Every file is an Ant Games original (licenseId antgames): free in personal and commercial projects, credit optional, no standalone redistribution, repackaging or resale (https://antgames.ai/assets/license.txt).
+Files are downloaded one at a time; there are no archives. A material's maps and a kit's parts are separate files joined by related IDs. HDR files are Radiance RGBE equirectangular maps.
 Images include width, height and alpha. Models include triangles, animations, skinned and glTF extensions. Use a Draco decoder when KHR_draco_mesh_compression is listed. Audio includes seconds, channels and sampleRate. Music includes bpm and key when available. Follow related IDs for matching maps or artwork.
 Example selection in OpenGames (from the repository root)
 node tools/assets.mjs search fox --genre casual --type model --limit 3 --json
 node tools/assets.mjs fetch casual-models/fox --out my-game/assets
 OpenGames documentation and local catalog at https://github.com/daphne-capital/OpenGames/tree/main/assets
 
-Personal and commercial projects are allowed. Credit is optional. No standalone redistribution, repackaging or resale. See https://antgames.ai/assets/license.txt
+Personal and commercial projects are allowed for every file. Credit is optional. Do not redistribute a file on its own outside a project.
 
 ## Collection manifests
 
-- Sci-fi backgrounds (15 background) https://antgames.ai/assets/sci-fi-backgrounds/index.json
-- Fantasy sprites (22 sprite) https://antgames.ai/assets/fantasy-sprites/index.json
-- Casual 3D models (27 model) https://antgames.ai/assets/casual-models/index.json
-- Sci-fi portraits (6 portrait) https://antgames.ai/assets/sci-fi-portraits/index.json
-- Adventure backgrounds (6 background) https://antgames.ai/assets/adventure-backgrounds/index.json
-- Fantasy icons (17 icon) https://antgames.ai/assets/fantasy-icons/index.json
-- Sci-fi 3D models (5 model) https://antgames.ai/assets/sci-fi-models/index.json
-- Casual icons (22 icon) https://antgames.ai/assets/casual-icons/index.json
-- Adventure music (6 music) https://antgames.ai/assets/adventure-music/index.json
-- Fantasy backgrounds (9 background) https://antgames.ai/assets/fantasy-backgrounds/index.json
+- Sci-fi backgrounds (42 background) https://antgames.ai/assets/sci-fi-backgrounds/index.json
+- Fantasy sprites (46 sprite) https://antgames.ai/assets/fantasy-sprites/index.json
+- Casual 3D models (111 model) https://antgames.ai/assets/casual-models/index.json
+- Sci-fi portraits (11 portrait) https://antgames.ai/assets/sci-fi-portraits/index.json
+- Adventure backgrounds (14 background) https://antgames.ai/assets/adventure-backgrounds/index.json
+- Fantasy icons (57 icon) https://antgames.ai/assets/fantasy-icons/index.json
+- Sci-fi 3D models (20 model) https://antgames.ai/assets/sci-fi-models/index.json
+- Casual icons (281 icon) https://antgames.ai/assets/casual-icons/index.json
+- Adventure music (12 music) https://antgames.ai/assets/adventure-music/index.json
+- Fantasy backgrounds (13 background) https://antgames.ai/assets/fantasy-backgrounds/index.json
 - Strategy icons (12 icon) https://antgames.ai/assets/strategy-icons/index.json
-- Casual portraits (8 portrait) https://antgames.ai/assets/casual-portraits/index.json
-- Sci-fi textures (8 texture) https://antgames.ai/assets/sci-fi-textures/index.json
+- Casual portraits (12 portrait) https://antgames.ai/assets/casual-portraits/index.json
+- Sci-fi textures (15 texture) https://antgames.ai/assets/sci-fi-textures/index.json
 - Horror sprites (6 sprite) https://antgames.ai/assets/horror-sprites/index.json
-- Sci-fi icons (6 icon) https://antgames.ai/assets/sci-fi-icons/index.json
-- Simulation music (4 music) https://antgames.ai/assets/simulation-music/index.json
-- Casual music (6 music) https://antgames.ai/assets/casual-music/index.json
+- Sci-fi icons (28 icon) https://antgames.ai/assets/sci-fi-icons/index.json
+- Simulation music (8 music) https://antgames.ai/assets/simulation-music/index.json
+- Casual music (15 music) https://antgames.ai/assets/casual-music/index.json
 - Arcade sound effects (15 sound) https://antgames.ai/assets/arcade-sounds/index.json
 - Simulation sound effects (14 sound) https://antgames.ai/assets/simulation-sounds/index.json
 - Adventure sound effects (15 sound) https://antgames.ai/assets/adventure-sounds/index.json
 - Sci-fi sound effects (11 sound) https://antgames.ai/assets/sci-fi-sounds/index.json
+- Sci-fi sprites (123 sprite) https://antgames.ai/assets/sci-fi-sprites/index.json
+- Casual sprites (270 sprite) https://antgames.ai/assets/casual-sprites/index.json
+- Casual backgrounds (2 background) https://antgames.ai/assets/casual-backgrounds/index.json
+- Adventure icons (25 icon) https://antgames.ai/assets/adventure-icons/index.json
+- Adventure sprites (3 sprite) https://antgames.ai/assets/adventure-sprites/index.json
+- Adventure textures (5 texture) https://antgames.ai/assets/adventure-textures/index.json
+- Adventure 3D models (8 model) https://antgames.ai/assets/adventure-models/index.json
+- Fantasy 3D models (4 model) https://antgames.ai/assets/fantasy-models/index.json
+- Fantasy portraits (2 portrait) https://antgames.ai/assets/fantasy-portraits/index.json
+- Simulation backgrounds (2 background) https://antgames.ai/assets/simulation-backgrounds/index.json
+- Simulation 3D models (6 model) https://antgames.ai/assets/simulation-models/index.json
+- Simulation sprites (1 sprite) https://antgames.ai/assets/simulation-sprites/index.json
+- Simulation icons (5 icon) https://antgames.ai/assets/simulation-icons/index.json
+- Strategy 3D models (2 model) https://antgames.ai/assets/strategy-models/index.json
+- Sci-fi UI elements (2 ui) https://antgames.ai/assets/sci-fi-ui/index.json
+- Sci-fi music (17 music) https://antgames.ai/assets/sci-fi-music/index.json
+- Fantasy music (4 music) https://antgames.ai/assets/fantasy-music/index.json
+- Strategy music (2 music) https://antgames.ai/assets/strategy-music/index.json
+- Horror music (1 music) https://antgames.ai/assets/horror-music/index.json

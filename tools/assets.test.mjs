@@ -6,7 +6,8 @@ test('asset selection respects file budgets and geometry constraints',()=>{
  const results=search('fox',{genre:'casual',type:'model','max-triangles':20000,'max-kb':250});
  assert.equal(results[0].id,'casual-models/fox');
  assert.ok(results.every(r=>r.bytes<=250000&&r.triangles<=20000));
- assert.equal(search('fox',{type:'model','no-draco':true}).length,0);
+ const plain=search('fox',{type:'model','no-draco':true});
+ assert.ok(plain.length>0&&plain.every(r=>!r.extensions.includes('KHR_draco_mesh_compression')));
  assert.equal(search('fox',{type:'sound'}).length,0);
 });
 test('sprite, audio and background search uses technical metadata',()=>{
@@ -28,7 +29,8 @@ test('published assets are present in the local and web indexes',async()=>{
     assert.ok(guide.includes(a.url));
     assert.ok(a.url.startsWith('https://antgames.ai/assets/files/'+a.id+'.'));
     assert.match(a.sha256,/^[a-f0-9]{64}$/);
-    assert.equal(a.license,index.license.url);
+    assert.equal(a.license,index.licenses[a.licenseId].url);
+    assert.equal(a.licenseId,'antgames');
    }
  }
 });

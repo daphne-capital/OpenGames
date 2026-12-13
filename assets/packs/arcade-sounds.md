@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/arcade-sounds/) · [Download ZIP](https://antgames.ai/assets/packs/arcade-sounds.zip) · [JSON manifest](https://antgames.ai/assets/arcade-sounds/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/arcade-sounds/) · [JSON manifest](https://antgames.ai/assets/arcade-sounds/index.json)
 
 # Arcade sound effects
 
@@ -30,4 +30,4 @@ node tools/assets.mjs fetch arcade-sounds/achievement --out my-game/assets
 | [Wave clear](https://antgames.ai/assets/files/arcade-sounds/wave-clear.wav) | Wave clear in stereo. One-shot arcade cue, 1.33 seconds. | WAV · 1.332 s · 235 KB | `arcade-sounds/wave-clear` |
 | [Wave horn](https://antgames.ai/assets/files/arcade-sounds/wave-horn.wav) | Wave horn in stereo. One-shot arcade cue, 1.30 seconds. | WAV · 1.304 s · 230 KB | `arcade-sounds/wave-horn` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

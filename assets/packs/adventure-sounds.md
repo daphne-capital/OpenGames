@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/adventure-sounds/) · [Download ZIP](https://antgames.ai/assets/packs/adventure-sounds.zip) · [JSON manifest](https://antgames.ai/assets/adventure-sounds/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/adventure-sounds/) · [JSON manifest](https://antgames.ai/assets/adventure-sounds/index.json)
 
 # Adventure sound effects
 
@@ -30,4 +30,4 @@ node tools/assets.mjs fetch adventure-sounds/bird-wing --out my-game/assets
 | [Water trickle](https://antgames.ai/assets/files/adventure-sounds/water-trickle.wav) | Water trickle in stereo. Short adventure cue, 0.64 seconds. | WAV · 0.636 s · 122 KB | `adventure-sounds/water-trickle` |
 | [Wizard chime](https://antgames.ai/assets/files/adventure-sounds/wizard-chime.wav) | Wizard chime in stereo. One-shot adventure cue, 1.14 seconds. | WAV · 1.143 s · 219 KB | `adventure-sounds/wizard-chime` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

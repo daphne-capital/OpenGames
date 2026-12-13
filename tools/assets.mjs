@@ -12,13 +12,13 @@ node tools/assets.mjs packs [--genre fantasy] [--type sprite] [--json]
 node tools/assets.mjs search [words] [--genre sci-fi] [--type model] [--limit 10] [--json]
 node tools/assets.mjs show <pack/item> [--json]
 node tools/assets.mjs fetch <pack/item> [...] --out <directory> [--json]
-node tools/assets.mjs pack <pack> --out <directory> [--json]
 
 Search filters include --format glb, --max-kb 500, --max-triangles 20000,
 --min-width 1024, --transparent, --no-draco, --max-seconds 2.
 Run packs to see available genre and type pairs. Search works offline.
-Free personal and commercial project use. Credit optional. No standalone
-repackaging, redistribution or resale. https://antgames.ai/assets/license.txt`;
+Every file is free for personal and commercial projects, credit optional.
+Every file is an Ant Games original (licenseId antgames): no standalone
+repackaging, redistribution or resale (https://antgames.ai/assets/license.txt).`;
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const match=(a,b)=>norm(a).replaceAll(' ','')===norm(b).replaceAll(' ','');
 function parse(argv){
@@ -62,12 +62,12 @@ export function search(words,f={}){
  return selected.sort((a,b)=>b.score-a.score||a.r.bytes-b.r.bytes).slice(0,f.limit??10).map(x=>x.r);
 }
 const digest=b=>createHash('sha256').update(b).digest('hex');
-async function getFile(row,dir,zip){
- const url=zip?row.zip:row.url, size=zip?row.zipBytes:row.bytes, expected=zip?row.zipSha256:row.sha256;
- if(!/^https:\/\/antgames\.ai\/assets\/(?:files\/[a-z0-9-]+\/[a-z0-9-]+\.(?:glb|png|webp|jpg|mp3|wav)|packs\/[a-z0-9-]+\.zip)$/.test(url))throw Error('Invalid asset address');
- const filename=path.basename(url);
- const dest=path.resolve(dir,zip?filename:row.id.split('/')[0]+'--'+filename);
- const details={id:row.id,path:dest,bytes:size,sha256:expected,license:catalog.license.url};
+// One file at a time: the library has no archives.
+async function getFile(row,dir){
+ const url=row.url, size=row.bytes, expected=row.sha256;
+ if(!/^https:\/\/antgames\.ai\/assets\/files\/[a-z0-9-]+\/[a-z0-9-]+\.(?:glb|png|webp|jpg|mp3|wav|ogg|hdr)$/.test(url))throw Error('Invalid asset address');
+ const dest=path.resolve(dir,row.id.split('/')[0]+'--'+path.basename(url));
+ const details={id:row.id,path:dest,bytes:size,sha256:expected,licenseId:row.licenseId,license:row.license};
  let data;
  try{data=await fs.readFile(dest)}catch(e){if(e.code!=='ENOENT')throw e}
  if(data){
@@ -88,22 +88,20 @@ async function main([cmd,...args]){
  const print=(list,fmt)=>console.log(f.json?JSON.stringify(list):list.map(fmt).join('\n')||'No matches.');
  switch(cmd){
  case 'packs':return print(catalog.collections.filter(p=>facet(p,f)),p=>`${p.id}  ${p.genre} / ${p.category}  ${p.count} files  ${p.manifest}`);
- case 'search':return print(search(rest.join(' '),f),x=>`${x.id}  ${x.name}  ${x.format}  ${x.bytes} bytes\n  ${x.description}\n  ${x.url}`);
+ case 'search':return print(search(rest.join(' '),f),x=>`${x.id}  ${x.name}  ${x.format}  ${x.bytes} bytes  ${x.licenseId}\n  ${x.description}\n  ${x.url}`);
  case 'show':
- case 'pack':
  case 'fetch':{
-   const zip=cmd==='pack';
-   if(!rest.length||cmd!=='fetch'&&rest.length!==1)throw Error('Supply '+(zip?'one pack ID':'an asset ID'));
+   if(!rest.length||cmd!=='fetch'&&rest.length!==1)throw Error('Supply an asset ID');
    const rows=rest.map(id=>{
-     const row=(zip?catalog.collections:catalog.assets).find(r=>r.id===id);
+     const row=catalog.assets.find(r=>r.id===id);
      if(!row)throw Error('Unknown ID '+id);
      return row;
    });
    if(cmd==='show'){console.log(JSON.stringify(rows[0],null,f.json?0:2));return}
    if(!f.out)throw Error('Provide --out <directory>');
    const results=[];
-   for(const row of rows)results.push(await getFile(row,f.out,zip));
-   return print(results,x=>`${x.status} ${x.path}\n  ${x.license}`);
+   for(const row of rows)results.push(await getFile(row,f.out));
+   return print(results,x=>`${x.status} ${x.path}\n  ${x.licenseId} ${x.license}`);
  }
  default:throw Error('Unknown command. Try node tools/assets.mjs --help');
  }

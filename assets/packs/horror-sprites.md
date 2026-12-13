@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/horror-sprites/) · [Download ZIP](https://antgames.ai/assets/packs/horror-sprites.zip) · [JSON manifest](https://antgames.ai/assets/horror-sprites/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/horror-sprites/) · [JSON manifest](https://antgames.ai/assets/horror-sprites/index.json)
 
 # Horror sprites
 
@@ -21,4 +21,4 @@ node tools/assets.mjs fetch horror-sprites/thorn-giant --out my-game/assets
 | [Swollen horror](https://antgames.ai/assets/files/horror-sprites/swollen-horror.webp) | A heavy, swollen creature with a mottled hide and clustered growths. | WEBP · 512 × 512 · 40 KB | `horror-sprites/swollen-horror` |
 | [Wandering undead](https://antgames.ai/assets/files/horror-sprites/wandering-undead.webp) | A gaunt undead figure in torn clothes with a lurching stance. | WEBP · 512 × 512 · 36 KB | `horror-sprites/wandering-undead` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

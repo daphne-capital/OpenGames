@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/simulation-sounds/) · [Download ZIP](https://antgames.ai/assets/packs/simulation-sounds.zip) · [JSON manifest](https://antgames.ai/assets/simulation-sounds/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/simulation-sounds/) · [JSON manifest](https://antgames.ai/assets/simulation-sounds/index.json)
 
 # Simulation sound effects
 
@@ -29,4 +29,4 @@ node tools/assets.mjs fetch simulation-sounds/avalanche --out my-game/assets
 | [Splash small](https://antgames.ai/assets/files/simulation-sounds/splash-small.wav) | Splash small in stereo. Short simulation cue, 0.85 seconds. | WAV · 0.854 s · 164 KB | `simulation-sounds/splash-small` |
 | [Whistle chime](https://antgames.ai/assets/files/simulation-sounds/whistle-chime.wav) | Whistle chime in stereo. One-shot simulation cue, 1.18 seconds. | WAV · 1.182 s · 227 KB | `simulation-sounds/whistle-chime` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

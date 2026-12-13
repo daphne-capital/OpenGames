@@ -1,4 +1,4 @@
-[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/strategy-icons/) · [Download ZIP](https://antgames.ai/assets/packs/strategy-icons.zip) · [JSON manifest](https://antgames.ai/assets/strategy-icons/index.json)
+[All assets](../README.md) · [Browse and preview](https://antgames.ai/assets/strategy-icons/) · [JSON manifest](https://antgames.ai/assets/strategy-icons/index.json)
 
 # Strategy icons
 
@@ -27,4 +27,4 @@ node tools/assets.mjs fetch strategy-icons/shield-tower --out my-game/assets
 | [Singularity coil](https://antgames.ai/assets/files/strategy-icons/singularity-coil.png) | A reactor holding a tiny black sphere with a bright ring around it. | PNG · 1536 × 1024 · 2.4 MB | `strategy-icons/singularity-coil` |
 | [Stabilizer ring](https://antgames.ai/assets/files/strategy-icons/stabilizer-ring.png) | A bronze and steel gyroscope with a floating center. | PNG · 1254 × 1254 · 2.2 MB | `strategy-icons/stabilizer-ring` |
 
-Personal and commercial projects are free. Credit is optional. Standalone redistribution, repackaging and resale are prohibited. [Asset license](../LICENSE.txt)
+Every file is an Ant Games original (license “Ant Games”): free in personal and commercial projects, credit optional. Standalone redistribution, repackaging and resale are prohibited. [Ant Games asset license](../LICENSE.txt)

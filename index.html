@@ -94,6 +94,8 @@
     .filter-row { display: flex; flex-wrap: wrap; gap: 4px; }
     .filter-row button { flex: 1 1 auto; justify-content: center; padding: 4px 5px; font-size: 11px; }
     .game-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .project-links { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
+    .project-links .btn { flex: 1; justify-content: center; }
     .game-item {
       padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--bg-2); cursor: pointer; transition: border-color 0.14s, transform 0.1s;
@@ -230,6 +232,10 @@
           </div>
         </div>
         <div id="gameList" class="game-list"></div>
+        <nav class="project-links" aria-label="Companion projects on GitHub">
+          <a class="btn" href="https://github.com/daphne-capital/OpenAssets" target="_blank" rel="noopener" title="Game art, models and audio">OpenAssets ↗</a>
+          <a class="btn" href="https://github.com/daphne-capital/OpenVFX" target="_blank" rel="noopener" title="Visual effects catalog">OpenVFX ↗</a>
+        </nav>
       </aside>
 
       <!-- Gallery Grid View -->

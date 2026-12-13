@@ -8,9 +8,7 @@
 **Use any LLM coding harness** (any AI coding agent), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
-**[Free game assets](assets/README.md)** · [Visual library](https://antgames.ai/assets/) · [Machine-readable index](assets/index.json)
-
-Browse 3D models, backgrounds, sprites, icons, portraits, textures, music and sound effects by genre and type. Search offline with `node tools/assets.mjs search fox --type model --json` and download individual files with verified checksums. [Reuse terms](assets/LICENSE.txt) allow personal and commercial projects with optional credit.
+**[OpenAssets](https://github.com/daphne-capital/OpenAssets)** has game art, 3D models, music and sounds. [Browse previews](https://antgames.ai/assets/), open the [JSON index](https://antgames.ai/assets/index.json), or [set up offline search and verified downloads](assets/README.md). See the [asset license](https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt) for reuse terms.
 
 **[OpenVFX](https://github.com/daphne-capital/OpenVFX)** is a companion Rust project for exploring and playing visual effects. Its [browser integration](docs/OPENVFX.md) is optional.
 

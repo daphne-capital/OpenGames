@@ -2,11 +2,11 @@
 
 ## Reusable game assets
 
-OpenAssets (https://github.com/daphne-capital/OpenAssets) maintains the CC0 1.0 art, model and audio catalog. Choose a genre and type in https://raw.githubusercontent.com/daphne-capital/OpenAssets/main/index.json and open its manifest. See https://github.com/daphne-capital/OpenAssets/blob/main/llms.txt and https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt.
+OpenAssets (https://github.com/daphne-capital/OpenAssets) maintains the CC0 1.0 art, model and audio catalog. Choose a genre and type in https://openassets.antgames.ai/index.json and open its manifest. See https://openassets.antgames.ai/llms.txt and https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt.
 
 For offline selection, run `git clone https://github.com/daphne-capital/OpenAssets.git ../OpenAssets` once from the OpenGames root. Search with `node tools/assets.mjs search fox --type model --json`. Inspect the file metadata, then use `node tools/assets.mjs fetch <pack/item> --out games/<slug>/assets` for verified downloads.
 
-OpenVFX (https://github.com/daphne-capital/OpenVFX) is the optional Rust visual effects project. See https://github.com/daphne-capital/OpenGames/blob/main/docs/OPENVFX.md for the integration notes.
+OpenVFX (https://openvfx.antgames.ai/) is the optional Rust visual effects project. See https://github.com/daphne-capital/OpenGames/blob/main/docs/OPENVFX.md for the integration notes.
 
 > OpenGames (https://github.com/daphne-capital/OpenGames) is an MIT open-source 2D WebGL2, Canvas2D, and 3D Three.js TypeScript browser game engine, headless Blender/PBR asset pipeline, 20-stage automated verification gate, and universal Markdown rule/skill studio (`AGENTS.md` + `agentskills.io`) that lets any AI coding harness build verified, playable browser games from a single prompt in any language—or automatically with `[AUTO]`.
 

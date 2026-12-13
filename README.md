@@ -2,10 +2,10 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](./LICENSE)
 [![Engine: WebGL2 & Three.js](https://img.shields.io/badge/Engine-2D%20WebGL2%20%2B%203D%20Three.js-38bdf8.svg)](https://github.com/daphne-capital/OpenGames)
-[![Works With: Any AI Coding Harness](https://img.shields.io/badge/AI%20Harnesses-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Windsurf%20%7C%20Gemini%20%7C%20Copilot-818cf8.svg)](#how-to-use--copy-paste-prompts)
+[![Works With: Any AI Coding Harness](https://img.shields.io/badge/AI%20Harnesses-Any%20AI%20coding%20agent-818cf8.svg)](#how-to-use--copy-paste-prompts)
 [![Live Showcase: antgames.ai](https://img.shields.io/badge/Play%20Live%20Games-antgames.ai-ffb23f.svg)](https://antgames.ai)
 
-**Use any LLM coding harness** (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, Copilot, or Aider), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
+**Use any LLM coding harness** (any AI coding agent), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
 **[Free game assets](assets/README.md)** · [Visual library](https://antgames.ai/assets/) · [Machine-readable index](assets/index.json)

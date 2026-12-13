@@ -12,7 +12,7 @@ Use https://antgames.ai/assets/index.json to choose a genre and type, then open 
 
 ## Supported AI Coding Harnesses (Single-Source `AGENTS.md`, Zero MCP)
 
-- Works out of the box across Claude Code, OpenAI Codex, Cursor, Windsurf, Cline, GitHub Copilot, Gemini CLI, Google Antigravity, and Aider via single-source `AGENTS.md` (< 140 lines) and 6 `agentskills.io` skills in `.agents/skills/`.
+- Works out of the box across any AI coding agent via single-source `AGENTS.md` (< 140 lines) and 6 `agentskills.io` skills in `.agents/skills/`.
 
 ## Copy-Paste Prompt Modes
 

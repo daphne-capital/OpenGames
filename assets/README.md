@@ -1,8 +1,8 @@
 # The asset library has moved to [OpenAssets](https://github.com/daphne-capital/OpenAssets)
 
-[Browse previews](https://antgames.ai/assets/) · [Pack index](https://antgames.ai/assets/index.json) · [Full catalog](https://antgames.ai/assets/catalog.json) · [Agent guide](https://github.com/daphne-capital/OpenAssets/blob/main/llms.txt) · [Asset license](https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt)
+[Browse previews](https://antgames.ai/assets/) · [Pack index](https://raw.githubusercontent.com/daphne-capital/OpenAssets/main/index.json) · [Full catalog](https://raw.githubusercontent.com/daphne-capital/OpenAssets/main/catalog.json) · [Agent guide](https://github.com/daphne-capital/OpenAssets/blob/main/llms.txt) · [CC0 1.0](https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt)
 
-The catalog, pack guides and download tool live in OpenAssets. Existing IDs and download URLs still work. You can build and play OpenGames projects without this checkout.
+Ant Games has released the assets under [CC0 1.0 Universal](https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt). The catalog, pack guides and download tool live in OpenAssets. Existing IDs and download URLs still work. You can build and play OpenGames projects without this checkout.
 
 ## Use from OpenGames
 

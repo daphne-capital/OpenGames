@@ -2,7 +2,7 @@
 
 ## Reusable game assets
 
-OpenAssets (https://github.com/daphne-capital/OpenAssets) maintains the art, model and audio catalog. Choose a genre and type in https://antgames.ai/assets/index.json and open its manifest. See https://antgames.ai/assets/llms.txt and https://antgames.ai/assets/license.txt.
+OpenAssets (https://github.com/daphne-capital/OpenAssets) maintains the CC0 1.0 art, model and audio catalog. Choose a genre and type in https://raw.githubusercontent.com/daphne-capital/OpenAssets/main/index.json and open its manifest. See https://github.com/daphne-capital/OpenAssets/blob/main/llms.txt and https://github.com/daphne-capital/OpenAssets/blob/main/LICENSE.txt.
 
 For offline selection, run `git clone https://github.com/daphne-capital/OpenAssets.git ../OpenAssets` once from the OpenGames root. Search with `node tools/assets.mjs search fox --type model --json`. Inspect the file metadata, then use `node tools/assets.mjs fetch <pack/item> --out games/<slug>/assets` for verified downloads.
 

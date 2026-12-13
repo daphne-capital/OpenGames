@@ -12,6 +12,8 @@ Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
 Browse 3D models, backgrounds, sprites, icons, portraits, textures, music and sound effects by genre and type. Search offline with `node tools/assets.mjs search fox --type model --json` and download individual files with verified checksums. [Reuse terms](assets/LICENSE.txt) allow personal and commercial projects with optional credit.
 
+**[AntVFX](https://github.com/daphne-capital/AntVFX)** is a companion Rust project for exploring and playing visual effects. Its [browser integration](docs/ANTVFX.md) is optional.
+
 <a href="https://antgames.ai/play/warship-workshop/"><img src="docs/media/warship-workshop-home.webp" alt="Warship Workshop home screen: warships fight behind the title, one of the sample games at antgames.ai" width="1000"></a>
 
 **[▶ Play Warship Workshop free](https://antgames.ai/play/warship-workshop/)** · [🎬 Watch on YouTube](https://youtu.be/9vXekMqk-tM) · [16 s MP4 with sound](docs/media/warship-workshop-home.mp4)

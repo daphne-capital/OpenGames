@@ -1,5 +1,9 @@
 # OpenGames — One-Click, Any-Harness AI Game Engine for Quality 2D & 3D Browser Games
 
+## Reusable game assets
+
+Use https://antgames.ai/assets/index.json to choose a genre and type, then open the matching manifest. Individual files have stable IDs, URLs, technical metadata, SHA-256 checksums and their own license. In a clone, run `node tools/assets.mjs search fox --type model --json`. See https://antgames.ai/assets/llms.txt and https://antgames.ai/assets/license.txt.
+
 > OpenGames (https://github.com/daphne-capital/OpenGames) is an MIT open-source 2D WebGL2, Canvas2D, and 3D Three.js TypeScript browser game engine, headless Blender/PBR asset pipeline, 20-stage automated verification gate, and universal Markdown rule/skill studio (`AGENTS.md` + `agentskills.io`) that lets any AI coding harness build verified, playable browser games from a single prompt in any language—or automatically with `[AUTO]`.
 
 - Live Showcase & Browser Game Portal: https://antgames.ai

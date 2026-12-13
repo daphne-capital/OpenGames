@@ -1,5 +1,9 @@
 # OpenGames — Universal Multi-Wave Studio Rules (`AGENTS.md`)
 
+## Reusable game assets
+
+For original art and audio, consult [the local asset index](assets/index.json) and [agent guide](assets/llms.txt). Search with `node tools/assets.mjs search <words> --genre <genre> --type <type> --json`, inspect the result's dimensions or model extensions, then fetch selected IDs with `node tools/assets.mjs fetch <id> --out games/<slug>/assets`. Only download files that suit the project. Check [the asset license](assets/LICENSE.txt) before packaging. Personal and commercial project use is free, credit is optional, and standalone redistribution, repackaging and resale are prohibited.
+
 OpenGames is a zero-server 2D & 3D TypeScript browser game engine (`@engine`, `@engine/2d`, `@engine/3d`) and studio toolchain. Games live in `games/<slug>/` and verify locally via `node tools/*.mjs`. Canonical prompt format:
 `create <game> with <style> — <gameplay> — to <prototype|polished|flagship> quality, to <demo|production>`
 

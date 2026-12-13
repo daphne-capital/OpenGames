@@ -8,6 +8,10 @@
 **Use any LLM coding harness** (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Antigravity, Cline, Copilot, or Aider), paste **one prompt in any language** — or paste **`[AUTO]`** if you're too lazy to prompt — and build a **verified, playable 2D or 3D browser game demo** (or full production title).
 Live showcase & playable games portal: **[antgames.ai](https://antgames.ai)**
 
+**[Free game assets](assets/README.md)** · [Visual library](https://antgames.ai/assets/) · [Machine-readable index](assets/index.json)
+
+Browse 3D models, backgrounds, sprites, icons, portraits, textures, music and sound effects by genre and type. Search offline with `node tools/assets.mjs search fox --type model --json` and download individual files with verified checksums. [Reuse terms](assets/LICENSE.txt) allow personal and commercial projects with optional credit.
+
 <a href="https://antgames.ai/play/warship-workshop/"><img src="docs/media/warship-workshop-home.webp" alt="Warship Workshop home screen: warships fight behind the title, one of the sample games at antgames.ai" width="1000"></a>
 
 **[▶ Play Warship Workshop free](https://antgames.ai/play/warship-workshop/)** · [🎬 Watch on YouTube](https://youtu.be/9vXekMqk-tM) · [16 s MP4 with sound](docs/media/warship-workshop-home.mp4)

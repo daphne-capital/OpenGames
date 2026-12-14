@@ -143,6 +143,22 @@ Play free in your browser — no download, no account, zero pay-to-win:
   </tr>
 </table>
 
+### Made With OpenGames
+
+Built a game with OpenGames? Open a pull request that adds one line to this list: the name, a play link, and your repository.
+
+- *Your game here*
+
+Add the badge to your own README so players can find the engine:
+
+[![Built with OpenGames](https://img.shields.io/badge/Built%20with-OpenGames-38bdf8.svg)](https://github.com/daphne-capital/OpenGames)
+
+```markdown
+[![Built with OpenGames](https://img.shields.io/badge/Built%20with-OpenGames-38bdf8.svg)](https://github.com/daphne-capital/OpenGames)
+```
+
+To start a new game from a clean copy, use **Use this template** at the top of this page. See [CONTRIBUTING.md](./CONTRIBUTING.md) to help with the engine itself.
+
 ---
 
 ## Local Commands & Docs
